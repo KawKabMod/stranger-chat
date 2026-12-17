@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, interactive-widget=resizes-content" />
+  <title>غريبين: غريبان. دردشة واحدة. | دردشة عشوائية مجهولة</title>
+  <meta name="description" content="غريبان، دردشة واحدة. اضغط ابدأ وستدردش مع شخص عشوائي من أي مكان في العالم: دردشة نصية مجهولة بدون تسجيل، ورسائلك لا تُحفظ أبدًا." />
+  <meta name="theme-color" content="#FBF5EB" />
+  <meta property="og:title" content="غريبين: غريبان. دردشة واحدة." />
+  <meta property="og:description" content="دردشة نصية عشوائية مجهولة مع شخص جديد. بدون حساب، بدون اسم، ورسائلك لا تُحفظ." />
+  <meta property="og:type" content="website" />
+  <meta property="og:locale" content="ar_AR" />
+  <link rel="icon" type="image/svg+xml" href="icon.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <!-- بوابة تأكيد السن 18+ -->
+  <div class="gate" id="ageGate" hidden role="dialog" aria-modal="true" aria-labelledby="ageGateTitle">
+    <div class="gate-card">
+      <div class="gate-icon" aria-hidden="true">١٨+</div>
+      <h2 id="ageGateTitle">هل عمرك ١٨ سنة أو أكثر؟</h2>
+      <p>هذا الموقع مخصص للبالغين فقط. من فضلك أكّد عمرك قبل الدخول.</p>
+      <div class="gate-actions">
+        <button type="button" class="btn btn-primary" id="ageYes">نعم، عمري ١٨ سنة أو أكثر</button>
+        <button type="button" class="btn btn-ghost" id="ageNo">لا، لست بالغًا</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="gate" id="ageDenied" hidden role="alertdialog" aria-modal="true" aria-labelledby="ageDeniedTitle">
+    <div class="gate-card">
+      <div class="gate-icon gate-icon--coral" aria-hidden="true">!</div>
+      <h2 id="ageDeniedTitle">نأسف، الموقع للبالغين فقط</h2>
+      <p>لا يمكنك استخدام «غريبين» إذا كان عمرك أقل من ١٨ سنة. شكرًا لتفهمك.</p>
+      <div class="gate-actions">
+        <button type="button" class="btn btn-ghost" id="ageBack">رجوع</button>
+      </div>
+    </div>
+  </div>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="/" aria-label="غريبين — الصفحة الرئيسية">
+        <svg class="brand-logo" viewBox="0 0 48 48" aria-hidden="true">
+          <rect x="3" y="6" width="28" height="21" rx="9" fill="#0E5C4A"/>
+          <path d="M10 27 L9 34 L17 28 Z" fill="#0E5C4A"/>
+          <rect x="19" y="19" width="26" height="19" rx="8" fill="#F0684A"/>
+          <path d="M37 38 L39 44 L31 38 Z" fill="#F0684A"/>
+          <circle cx="26" cy="28.5" r="1.8" fill="#FFFDF8"/>
+          <circle cx="32" cy="28.5" r="1.8" fill="#FFFDF8"/>
+          <circle cx="38" cy="28.5" r="1.8" fill="#FFFDF8"/>
+        </svg>
+        <span>غريبين</span>
+      </a>
+      <nav class="site-nav" aria-label="التنقل الرئيسي">
+        <a href="#faq">الأسئلة الشائعة</a>
+        <a href="/terms">الشروط</a>
+        <a href="/privacy">الخصوصية</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <!-- الواجهة الرئيسية -->
+    <section class="hero" id="hero">
+      <div class="container hero-inner">
+        <span class="pill">بدون تسجيل <i></i> بدون ملف شخصي <i></i> رسائلك لا تُحفظ</span>
+        <h1>غريبان.<br /><span class="hl">دردشة واحدة.</span></h1>
+        <p class="hero-sub">اضغط «ابدأ» وستُطابَق فورًا مع شخص جديد متصل الآن من أي مكان في العالم. بدون حساب، بدون اسم، ورسائلك لا تُحفظ أبدًا.</p>
+        <div class="hero-cta">
+          <button type="button" class="btn btn-primary btn-lg" id="startBtn">
+            ابدأ الدردشة
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+          <span class="online-chip" id="onlineChip"><span class="dot"></span> متصل الآن: <b id="onlineCount">٠</b></span>
+        </div>
+        <p class="fine-print">للبالغين فقط (+١٨). بالبدء أنت توافق على <a href="/terms">الشروط</a> و<a href="/privacy">سياسة الخصوصية</a>.</p>
+      </div>
+      <div class="hero-deco" aria-hidden="true">
+        <span class="bubble bubble-a">أهلًا 👋</span>
+        <span class="bubble bubble-b">إزيك؟</span>
+        <span class="bubble bubble-c">تشرفت 😄</span>
+      </div>
+    </section>
+
+    <!-- مساحة الدردشة -->
+    <section class="chat-section" id="chatSection" hidden aria-label="الدردشة">
+      <div class="container">
+        <div class="chat-card" id="chatCard">
+          <div class="chat-head">
+            <div class="chat-peer">
+              <span class="avatar" id="peerAvatar" aria-hidden="true">؟</span>
+              <div>
+                <strong id="peerName">غريب</strong>
+                <span class="peer-status" id="peerStatus"><span class="dot dot--idle"></span> غير متصل</span>
+              </div>
+            </div>
+            <div class="chat-head-actions">
+              <button type="button" class="btn btn-soft" id="skipBtn" title="انتقل إلى شخص جديد">تخطَّ ←</button>
+              <button type="button" class="btn btn-soft btn-report" id="reportBtn" title="أبلغ عن هذا الشخص">⚑ إبلاغ</button>
+            </div>
+          </div>
+
+          <div class="chat-body" id="chatBody" aria-live="polite">
+            <!-- رسائل الدردشة تُضاف هنا -->
+          </div>
+
+          <div class="typing-row" id="typingRow" hidden>
+            <span class="typing-dots" aria-hidden="true"><i></i><i></i><i></i></span> يكتب الآن…
+          </div>
+
+          <!-- شاشة الانتظار/البداية -->
+          <div class="chat-overlay" id="chatOverlay">
+            <div class="search-ring" id="searchRing" hidden aria-hidden="true"><span></span></div>
+            <h3 id="overlayTitle">جاهز للدردشة؟</h3>
+            <p id="overlayText">اضغط الزر وهنطابقك مع شخص جديد خلال ثوانٍ.</p>
+            <button type="button" class="btn btn-primary btn-lg" id="overlayAction">ابدأ الدردشة</button>
+            <button type="button" class="btn btn-ghost" id="cancelSearchBtn" hidden>إلغاء البحث</button>
+          </div>
+
+          <form class="chat-form" id="chatForm" hidden autocomplete="off">
+            <input type="text" id="msgInput" class="msg-input" placeholder="اكتب رسالتك هنا…" maxlength="1000" autocomplete="off" enterkeyhint="send" aria-label="رسالتك" />
+            <button type="submit" class="btn btn-primary send-btn" id="sendBtn" aria-label="إرسال">إرسال</button>
+          </form>
+        </div>
+        <p class="chat-note">رسائلك تُنقل مباشرة إلى الطرف الآخر ولا تُحفظ على السيرفر. كن لطيفًا؛ يمكنك التخطي أو الإبلاغ في أي وقت.</p>
+      </div>
+    </section>
+
+    <!-- المزايا -->
+    <section class="features" id="features">
+      <div class="container">
+        <div class="section-head">
+          <h2>بسيطة، سريعة، ومجهولة</h2>
+          <p>كل اللي محتاجه إنك تكون لطيف… والباقي علينا.</p>
+        </div>
+        <div class="cards-3">
+          <article class="feature-card">
+            <span class="feature-icon icon-green" aria-hidden="true">
+              <svg viewBox="0 0 24 24"><path d="M4 6h16v10H9l-5 4V6z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
+            </span>
+            <h3>نصي فقط، بدون تسجيل</h3>
+            <p>افتح الصفحة واضغط ابدأ. مفيش حساب، مفيش اسم، ومفيش ملف شخصي.</p>
+          </article>
+          <article class="feature-card">
+            <span class="feature-icon icon-coral" aria-hidden="true">
+              <svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </span>
+            <h3>تخطَّ متى شئت</h3>
+            <p>مش عاجبك الكلام؟ ضغطة واحدة على «تخطَّ» وتبدأ محادثة جديدة فورًا.</p>
+          </article>
+          <article class="feature-card">
+            <span class="feature-icon icon-amber" aria-hidden="true">
+              <svg viewBox="0 0 24 24"><path d="M5 21V4M5 4h12l-2.5 4L17 12H5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </span>
+            <h3>إبلاغ عن الإساءة</h3>
+            <p>زر الإبلاغ بيوقف المحادثة فورًا، ومش هتتطابق تاني مع الشخص اللي أبلغت عنه.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- الأسئلة الشائعة -->
+    <section class="faq" id="faq">
+      <div class="container narrow">
+        <div class="section-head">
+          <h2>الأسئلة الشائعة</h2>
+        </div>
+        <details>
+          <summary>إيه هو «غريبين»؟</summary>
+          <p>موقع مجاني بتتكلم فيه مع غريب واحد بس، واحد لواحد. اضغط ابدأ وهتتطابق عشوائيًا مع شخص تاني متصل دلوقتي من أي مكان في العالم.</p>
+        </details>
+        <details>
+          <summary>محتاج حساب؟</summary>
+          <p>لأ. مفيش تسجيل ولا اسم ولا ملف شخصي. افتح الصفحة، اضغط ابدأ وقول «أهلًا».</p>
+        </details>
+        <details>
+          <summary>محادثاتي بتتسجل؟</summary>
+          <p>لأ. الرسائل بتتبعت مباشرة بينك وبين الطرف الآخر ومش بتتخزن على السيرفر. أول ما المحادثة تخلص، بتضيع.</p>
+        </details>
+        <details>
+          <summary>لو شخص كان قليل الأدب؟</summary>
+          <p>اضغط «تخطَّ» عشان تروح لشخص جديد، أو اضغط «إبلاغ» عشان تبلّغ عنه. مش هتتطابق تاني مع الشخص اللي أبلغت عنه.</p>
+        </details>
+        <details>
+          <summary>مين يقدر يستخدم الموقع؟</summary>
+          <p>البالغون فقط: لازم يكون عمرك ١٨ سنة أو أكثر عشان تستخدم «غريبين».</p>
+        </details>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div>
+        <a class="brand brand--footer" href="/">
+          <span>غريبين</span>
+        </a>
+        <p class="footer-tag">رسائلك تُنقل بينك وبين الطرف الآخر ولا تُحفظ.</p>
+      </div>
+      <nav class="footer-nav" aria-label="روابط التذييل">
+        <a href="/terms">الشروط</a>
+        <a href="/privacy">الخصوصية</a>
+        <a href="/support">الدعم</a>
+        <a href="#faq">الأسئلة الشائعة</a>
+      </nav>
+    </div>
+    <div class="container footer-bottom">
+      <span>© <span id="year">٢٠٢٦</span> غريبين. للبالغين فقط (+١٨).</span>
+    </div>
+  </footer>
+
+  <!-- نافذة الإبلاغ -->
+  <div class="modal" id="reportModal" hidden role="dialog" aria-modal="true" aria-labelledby="reportTitle">
+    <div class="modal-card">
+      <h3 id="reportTitle">الإبلاغ عن هذا الشخص</h3>
+      <p>ليه عايز تبلّغ؟ البلاغ هيقفل المحادثة الحالية ومش هتتطابق معاه تاني.</p>
+      <div class="report-reasons" role="radiogroup" aria-label="سبب الإبلاغ">
+        <label><input type="radio" name="reason" value="رسائل مسيئة أو سب" checked /> <span>رسائل مسيئة أو سب</span></label>
+        <label><input type="radio" name="reason" value="محتوى جنسي" /> <span>محتوى جنسي</span></label>
+        <label><input type="radio" name="reason" value="تهديد أو انتحال" /> <span>تهديد أو انتحال</span></label>
+        <label><input type="radio" name="reason" value="إزعاج أو سبام" /> <span>إزعاج أو سبام</span></label>
+        <label><input type="radio" name="reason" value="سبب آخر" /> <span>سبب آخر</span></label>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-danger" id="confirmReport">إرسال البلاغ</button>
+        <button type="button" class="btn btn-ghost" id="cancelReport">إلغاء</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+  <script src="js/app.js"></script>
+</body>
+</html>
