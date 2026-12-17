@@ -1,0 +1,20 @@
+{
+  "name": "غريبين — دردشة عشوائية",
+  "short_name": "غريبين",
+  "description": "غريبان، دردشة واحدة: دردشة نصية عشوائية مجهولة بدون تسجيل.",
+  "id": "/",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "lang": "ar",
+  "dir": "rtl",
+  "background_color": "#FBF5EB",
+  "theme_color": "#FBF5EB",
+  "categories": ["social", "communication"],
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
