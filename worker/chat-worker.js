@@ -906,6 +906,13 @@ export class Lobby {
           },
         });
         if (peerOpen) safeSend(peerOpen, { type: 'friend_presence', online: true, lastSeen: 0 });
+        const queuedAsk = await this.storageGet('ask:' + state.deviceId);
+        if (queuedAsk) {
+          await this.storageDelete('ask:' + state.deviceId);
+          if (Date.now() - queuedAsk.at < 24 * 60 * 60 * 1000) {
+            safeSend(ws, { type: 'friend_ask', from: queuedAsk.from, friendId: queuedAsk.friendId });
+          }
+        }
         break;
       }
 
@@ -925,7 +932,11 @@ export class Lobby {
         if (!me) return;
         const other = record.members.find((m) => m.deviceId !== state.deviceId);
         const otherWs = other && this.findWsByDevice(other.deviceId);
-        if (!otherWs) { safeSend(ws, { type: 'error', code: 'peer_offline' }); break; }
+        if (!otherWs) {
+          await this.storagePut('ask:' + other.deviceId, { from: profileOf(state), friendId, at: Date.now() });
+          safeSend(ws, { type: 'friend_ask_sent' });
+          break;
+        }
         const otherState = this.clients.get(otherWs);
         if (otherState.partner && otherState.dmFriendId !== friendId) { safeSend(ws, { type: 'error', code: 'peer_busy' }); break; }
         this.dmAsks.set(other.deviceId, { fromWs: ws, friendId });

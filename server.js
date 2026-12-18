@@ -149,6 +149,8 @@ const dmChats = new Map();
 const dmOpen = new Map();
 /** deviceId -> { fromWs, friendId } طلبات دردشة معلقة */
 const dmAsks = new Map();
+/** deviceId -> { from, friendId, at } طلبات دردشة للطرف المش أوفلاين */
+const dmAskQueue = new Map();
 const DM_MAX_MESSAGES = 60;
 /** deviceId -> { partnerWs, timer } — نافذة إعادة اتصال قصيرة عند انقطاع النت */
 const pending = new Map();
@@ -855,6 +857,13 @@ function handleConnection(ws, req) {
           },
         });
         if (peerOpen) safeSend(peerOpen, { type: 'friend_presence', online: true, lastSeen: 0 });
+        const queuedAsk = dmAskQueue.get(state.deviceId);
+        if (queuedAsk) {
+          dmAskQueue.delete(state.deviceId);
+          if (Date.now() - queuedAsk.at < 24 * 60 * 60 * 1000) {
+            safeSend(ws, { type: 'friend_ask', from: queuedAsk.from, friendId: queuedAsk.friendId });
+          }
+        }
         break;
       }
 
@@ -874,7 +883,11 @@ function handleConnection(ws, req) {
         if (!me) return;
         const other = record.members.find((m) => m.deviceId !== state.deviceId);
         const otherWs = other && findWsByDevice(other.deviceId);
-        if (!otherWs) { safeSend(ws, { type: 'error', code: 'peer_offline' }); break; }
+        if (!otherWs) {
+          dmAskQueue.set(other.deviceId, { from: profileOf(state), friendId, at: Date.now() });
+          safeSend(ws, { type: 'friend_ask_sent' });
+          break;
+        }
         const otherState = clients.get(otherWs);
         if (otherState.partner && otherState.dmFriendId !== friendId) { safeSend(ws, { type: 'error', code: 'peer_busy' }); break; }
         dmAsks.set(other.deviceId, { fromWs: ws, friendId });

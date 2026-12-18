@@ -238,9 +238,13 @@ const assertNone = async (c, type) => {
   await assertNext(Y, 'idle');
   X.json({ type: 'message', text: 'أوفلاين', id: 'dm2' });
   assert.equal((await assertNext(X, 'ack')).state, 'sent');
+  X.json({ type: 'friend_ask', friendId: aX.friendId });
+  await assertNext(X, 'friend_ask_sent');
   Y.json({ type: 'friend_join', friendId: aY.friendId, deviceId: 'dev-y' });
   const yBack = await assertNext(Y, 'friend_history');
   assert.ok(yBack.messages.some((m) => m.id === 'dm2' && m.text === 'أوفلاين'));
+  const queuedAsk = await assertNext(Y, 'friend_ask');
+  assert.equal(queuedAsk.from.deviceId, 'dev-x');
 
   // 10هـ) طلب دردشة من صديق وقبوله
   X.json({ type: 'friend_ask', friendId: aX.friendId });
