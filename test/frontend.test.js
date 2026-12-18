@@ -531,6 +531,7 @@ const tick = () => new Promise((r) => setImmediate(r));
   assert.match(els.friendsList.children[0].children[1].children[1].textContent, /متصل/);
   ws.server({ type: 'presence', online: [], lastSeen: { 'dev-l': Date.now() - 3600000 } });
   assert.match(els.friendsList.children[0].children[1].children[1].textContent, /آخر ظهور/);
+  assert.equal(els.friendsList.children[0].children[2].textContent, 'دردشة');
   els.friendsList.children[0].dispatch('click');
   await tick();
   const friendJoin = ws.last('friend_join');

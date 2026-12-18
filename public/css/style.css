@@ -892,6 +892,11 @@ html[dir="rtl"] .icon-back { transform: scaleX(-1); }
 .friend-meta small { color: var(--muted); font-size: 0.75rem; }
 .friend-go { color: var(--faint); font-size: 1rem; }
 html[dir="rtl"] .friend-go { transform: scaleX(-1); }
+.friend-chat {
+  font-size: 0.72rem; font-weight: 500; color: var(--accent);
+  border: 1px solid var(--accent); border-radius: 999px; padding: 3px 10px;
+  background: var(--accent-soft); flex: 0 0 auto;
+}
 .friend-code {
   display: block; text-align: center; font-size: 0.9rem; font-weight: 500; letter-spacing: 0.04em;
   background: var(--bg); border: 1px dashed var(--line-strong); color: var(--accent);

@@ -118,7 +118,7 @@
       historyTitle: 'سجل الدردشات',
       historyDesc: 'آخر الناس اللي اتكلمت معاهم خلال ٢٤ ساعة. الرسائل نفسها مش بتُحفظ.',
       historyEmpty: 'مفيش دردشات حديثة.',
-      historyHint: 'محادثات الغرباء بتختفي بعد ٢٤ ساعة، ومحادثات الأصدقاء بتفضل.',
+      historyHint: 'دردشات الغرباء بتختفي من هنا بعد ٢٤ ساعة. محادثات الأصدقاء في قائمة الأصدقاء.',
       timeNow: 'الآن',
       timeMin: 'منذ {n} دقيقة',
       timeHour: 'منذ {n} ساعة',
@@ -215,6 +215,7 @@
       pastChat: 'محادثة سابقة',
       historyFriends: 'الأصدقاء',
       historyStrangers: 'الغرباء',
+      chatAction: 'دردشة',
       historyNoTranscript: 'مفيش تفاصيل محفوظة من المحادثة دي.',
       clearHistory: 'مسح السجل',
       searching: 'جاري البحث عن شخص جديد…',
@@ -383,7 +384,7 @@
       historyTitle: 'Chat history',
       historyDesc: 'People you talked to in the last 24 hours. The messages themselves are never stored.',
       historyEmpty: 'No recent chats.',
-      historyHint: 'Stranger chats disappear after 24 hours; friend chats stay.',
+      historyHint: 'Stranger chats disappear from here after 24 hours. Friend chats live in your friends list.',
       timeNow: 'Just now',
       timeMin: '{n} min ago',
       timeHour: '{n} h ago',
@@ -480,6 +481,7 @@
       pastChat: 'Past chat',
       historyFriends: 'Friends',
       historyStrangers: 'Strangers',
+      chatAction: 'Chat',
       historyNoTranscript: 'No details were saved from this chat.',
       clearHistory: 'Clear history',
       searching: 'Looking for someone new…',
@@ -2051,10 +2053,10 @@
       meta.appendChild(b);
       meta.appendChild(small);
       row.appendChild(meta);
-      const go = document.createElement('span');
-      go.className = 'friend-go';
-      go.textContent = '→';
-      row.appendChild(go);
+      const chat = document.createElement('span');
+      chat.className = 'friend-chat';
+      chat.textContent = t('chatAction');
+      row.appendChild(chat);
       row.addEventListener('click', () => {
         friendsModal.hidden = true;
         startJoin({ mode: 'friend', friendId: f.friendId, name });
@@ -2226,7 +2228,7 @@
   function pruneHistory() {
     const now = Date.now();
     const list = getHistory();
-    const kept = list.filter((h) => h && typeof h.at === 'number' && (h.friendId || now - h.at < HISTORY_TTL));
+    const kept = list.filter((h) => h && typeof h.at === 'number' && now - h.at < HISTORY_TTL);
     if (kept.length !== list.length) saveHistory(kept);
     return kept;
   }
@@ -2331,7 +2333,7 @@
     return row;
   }
   function renderHistory() {
-    const list = pruneHistory();
+    const list = pruneHistory().filter((h) => !h.friendId);
     historyList.innerHTML = '';
     if (!list.length) {
       const p = document.createElement('p');
@@ -2348,8 +2350,7 @@
       historyList.appendChild(head);
       items.forEach((h) => historyList.appendChild(historyRow(h)));
     };
-    section(t('historyFriends'), list.filter((h) => h.friendId));
-    section(t('historyStrangers'), list.filter((h) => !h.friendId));
+    section(t('historyStrangers'), list);
   }
   function openHistoryEntry(h) {
     historyModal.hidden = true;
