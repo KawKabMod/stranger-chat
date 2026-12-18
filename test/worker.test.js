@@ -277,9 +277,11 @@ const assertNone = async (c, type) => {
   const Q = await connect('10.0.3.2');
   [P, Q].forEach((c) => c.clear());
   P.json({ type: 'join', ageOk: true, birthOk: true, deviceId: 'dev-p' });
-  Q.json({ type: 'join', ageOk: true, birthOk: true, deviceId: 'dev-q' });
-  await assertNext(P, 'matched');
+  Q.json({ type: 'join', ageOk: true, birthOk: true, deviceId: 'dev-q', age: 30, gov: 'cairo', showAge: false, showGov: false });
+  const pMatched = await assertNext(P, 'matched');
   await assertNext(Q, 'matched');
+  assert.equal(pMatched.partner.age, 0, 'السن المخفي لا يُرسل');
+  assert.equal(pMatched.partner.gov, '', 'المحافظة المخفية لا تُرسل');
   [P, Q].forEach((c) => c.clear());
   P.json({ type: 'block' });
   await assertNext(Q, 'blocked');
@@ -288,8 +290,11 @@ const assertNone = async (c, type) => {
   Q.json({ type: 'join', ageOk: true, birthOk: true, deviceId: 'dev-q' });
   await assertNone(P, 'matched');
   await assertNone(Q, 'matched');
+  P.json({ type: 'get_blocks', deviceId: 'dev-p', secret: 'sec-p' });
+  const blockList = await assertNext(P, 'block_list');
+  assert.equal(blockList.blocks[0].id, 'dev-q');
   P.json({ type: 'unblock', toDeviceId: 'dev-q' });
-  await assertNext(P, 'unblocked');
+  assert.equal((await assertNext(P, 'unblocked')).peerId, 'dev-q');
   await assertNext(P, 'matched');
   await assertNext(Q, 'matched');
   [P, Q].forEach((c) => c.clear());

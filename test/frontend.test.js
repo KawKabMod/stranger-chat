@@ -101,7 +101,7 @@ const initiallyHidden = new Set([
   'chatForm', 'chatBody', 'cancelSearchBtn', 'reportModal', 'rxPicker',
   'friendReqModal', 'friendCodeModal', 'friendsModal', 'toast', 'notifModal', 'historyModal', 'recUi',
   'blockModal', 'blockedBar', 'replyPreview', 'deletedGate', 'accountModal', 'profileAccountRow', 'endedBar', 'emojiPanel', 'avatarModal',
-  'peerUser', 'peerGov', 'dmBadge', 'userResult',
+  'peerUser', 'peerGov', 'dmBadge', 'userResult', 'blocksModal', 'requestTag', 'govLockHint', 'avatarBio',
 ]);
 const els = {};
 for (const id of htmlIds) els[id] = new FakeEl(id, initiallyHidden.has(id));
@@ -245,7 +245,7 @@ const tick = () => new Promise((r) => setImmediate(r));
   assert.equal(els.profileGate.hidden, false, 'بانتظار التحقق من اسم المستخدم');
   ws.server({ type: 'username_ok', username: 'noor_1' });
   assert.equal(els.profileGate.hidden, true);
-  assert.deepEqual(JSON.parse(store['tayf:profile']), { name: 'نور', username: 'noor_1', gender: 'girl', birth: '1990-05-05', avatar: '', gov: '' });
+  assert.deepEqual(JSON.parse(store['tayf:profile']), { name: 'نور', username: 'noor_1', gender: 'girl', birth: '1990-05-05', avatar: '', gov: '', bio: '', bioPrivacy: 'friends', showGov: true, showAge: true });
   assert.equal(els.myAvatar.textContent, 'ن');
   assert.equal(els.myName.textContent, 'نور');
   // كود الحساب بيظهر أول مرة وبعدها يتقفل
@@ -358,18 +358,21 @@ const tick = () => new Promise((r) => setImmediate(r));
   assert.equal(els.profileGate.hidden, true);
   assert.deepEqual(JSON.parse(store['tayf:profile']), {
     name: 'نور الهدى', username: 'noor_1', gender: 'girl', birth: '1990-05-05', avatar: AVATAR_DATA, gov: 'giza',
+    bio: '', bioPrivacy: 'friends', showGov: true, showAge: true,
   });
-  assert.deepEqual(ws.last('profile_update'), { type: 'profile_update', name: 'نور الهدى', avatar: AVATAR_DATA, username: 'noor_1', gov: 'giza' });
+  assert.deepEqual(ws.last('profile_update'), { type: 'profile_update', name: 'نور الهدى', avatar: AVATAR_DATA, username: 'noor_1', gov: 'giza', bio: '', bioPrivacy: 'friends', showGov: true, showAge: true });
   assert.equal(els.myAvatar.classList.contains('avatar--photo'), true);
   assert.equal(els.myName.textContent, 'نور الهدى');
 
   // صورة الطرف الآخر القادمة من السيرفر تظهر في الرأس، وغير الصالحة تُتجاهل
-  ws.server({ type: 'peer_profile', profile: { name: 'سامي', gender: 'boy', country: 'EG', avatar: AVATAR_DATA } });
+  ws.server({ type: 'peer_profile', profile: { name: 'سامي', gender: 'boy', country: 'EG', avatar: AVATAR_DATA, bio: 'أهلًا بيك' } });
   assert.equal(els.peerAvatar.classList.contains('avatar--photo'), true);
   assert.equal(els.peerAvatar.textContent, '');
   els.peerAvatar.dispatch('click');
   assert.equal(els.avatarModal.hidden, false);
   assert.equal(els.avatarModalName.textContent, 'سامي');
+  assert.equal(els.avatarBio.textContent, 'أهلًا بيك');
+  assert.equal(els.avatarBio.hidden, false);
   els.closeAvatar.dispatch('click');
   assert.equal(els.avatarModal.hidden, true);
   ws.server({ type: 'peer_profile', profile: { name: 'سامي', gender: 'boy', country: 'EG', avatar: 'javascript:alert(1)' } });

@@ -186,6 +186,23 @@
       usernameTaken: 'اسم المستخدم ده محجوز، جرّب غيره.',
       govLabel: 'المحافظة (اختياري)',
       govNone: 'بدون',
+      bioLabel: 'البايو (اختياري)',
+      bioPlaceholder: 'جملة قصيرة عنك…',
+      privacyTitle: 'الخصوصية',
+      showGov: 'إظهار المحافظة للطرف الآخر',
+      showAge: 'إظهار السن للطرف الآخر',
+      bioPrivacyLabel: 'مين يشوف البايو؟',
+      bioFriends: 'الأصدقاء فقط',
+      bioAll: 'الكل',
+      bioNone: 'محدش',
+      profileNote: 'الجنس وتاريخ الميلاد والمحافظة بيتثبتوا بعد أول حفظ، فاختار بعناية.',
+      govLocked: 'المحافظة ثابتة بعد أول اختيار.',
+      requestSent: 'تم الإرسال',
+      blocksTitle: 'المحظورون',
+      blocksDesc: 'تقدر تلغي حظر أي شخص من هنا.',
+      noBlocked: 'مفيش حد محظور.',
+      unblock: 'إلغاء الحظر',
+      unblocked: 'تم إلغاء الحظر.',
       search: 'بحث',
       searchUserPh: 'اكتب @username',
       userNotFound: 'مفيش مستخدم بالاسم ده.',
@@ -452,6 +469,23 @@
       usernameTaken: 'That username is taken. Try another.',
       govLabel: 'Governorate (optional)',
       govNone: 'None',
+      bioLabel: 'Bio (optional)',
+      bioPlaceholder: 'A short line about you…',
+      privacyTitle: 'Privacy',
+      showGov: 'Show my governorate to the other person',
+      showAge: 'Show my age to the other person',
+      bioPrivacyLabel: 'Who can see my bio?',
+      bioFriends: 'Friends only',
+      bioAll: 'Everyone',
+      bioNone: 'Nobody',
+      profileNote: 'Gender, birth date and governorate are locked after the first save, so choose carefully.',
+      govLocked: 'The governorate is fixed after the first choice.',
+      requestSent: 'Request sent',
+      blocksTitle: 'Blocked users',
+      blocksDesc: 'You can unblock anyone from here.',
+      noBlocked: 'Nobody is blocked.',
+      unblock: 'Unblock',
+      unblocked: 'Unblocked.',
       search: 'Search',
       searchUserPh: 'Type @username',
       userNotFound: 'No user with that username.',
@@ -587,6 +621,11 @@
   const nameInput = $('nameInput');
   const usernameInput = $('usernameInput');
   const govInput = $('govInput');
+  const bioInput = $('bioInput');
+  const showGovInput = $('showGovInput');
+  const showAgeInput = $('showAgeInput');
+  const bioPrivacyInput = $('bioPrivacyInput');
+  const govLockHint = $('govLockHint');
   const birthInput = $('birthInput');
   const profileSave = $('profileSave');
   const profileError = $('profileError');
@@ -624,7 +663,12 @@
   const avatarModal = $('avatarModal');
   const avatarPreview = $('avatarPreview');
   const avatarModalName = $('avatarModalName');
+  const avatarBio = $('avatarBio');
   const closeAvatar = $('closeAvatar');
+  const blocksBtn = $('blocksBtn');
+  const blocksModal = $('blocksModal');
+  const blocksList = $('blocksList');
+  const closeBlocks = $('closeBlocks');
   const voiceBtn = $('voiceBtn');
   const recUi = $('recUi');
   const recCancel = $('recCancel');
@@ -677,8 +721,10 @@
   const reportBtn = $('reportBtn');
   const addFriendBtn = $('addFriendBtn');
   const friendTag = $('friendTag');
+  const requestTag = $('requestTag');
   const askChatBtn = $('askChatBtn');
   const friendsBtn = $('friendsBtn');
+  const friendsBtnHome = $('friendsBtnHome');
   const dmBadge = $('dmBadge');
   const typingRow = $('typingRow');
   const exitChatBtn = $('exitChatBtn');
@@ -748,11 +794,13 @@
   let myGender = 'boy';
   let genderLocked = false;
   let birthLocked = false;
+  let govLocked = false;
   let pendingAvatar = '';
   let profileEditing = false;
   let replyTarget = null;
   let blockedPeerId = null;
   let friendRequestPending = false;
+  let blockedList = [];
   const outgoing = new Map(); // id -> حالة الرسالة الصادرة
   const seenIncoming = new Set();
   let peerRtt = -1;
@@ -1017,6 +1065,13 @@
     nameInput.value = p.name || '';
     usernameInput.value = p.username || '';
     govInput.value = p.gov || '';
+    bioInput.value = p.bio || '';
+    showGovInput.checked = p.showGov !== false;
+    showAgeInput.checked = p.showAge !== false;
+    bioPrivacyInput.value = p.bioPrivacy || 'friends';
+    govLocked = !!p.gov;
+    govInput.disabled = govLocked;
+    govLockHint.hidden = !govLocked;
     birthInput.value = p.birth || '';
     setGender(hasGender ? p.gender : 'boy');
     genderBoy.disabled = genderLocked;
@@ -1075,7 +1130,7 @@
     profileError.textContent = '';
     hideProfileGate();
     renderMyProfile();
-    if (state !== 'idle') send({ type: 'profile_update', name: data.name, avatar: data.avatar, username: data.username, gov: data.gov });
+    if (state !== 'idle') send({ type: 'profile_update', name: data.name, avatar: data.avatar, username: data.username, gov: data.gov, bio: data.bio, bioPrivacy: data.bioPrivacy, showGov: data.showGov, showAge: data.showAge });
     if (pendingJoin && state === 'idle') { const j = pendingJoin; pendingJoin = null; startJoin(j); }
     if (!localStorage.getItem('tayf:codeShown')) {
       localStorage.setItem('tayf:codeShown', '1');
@@ -1098,7 +1153,7 @@
     const usernameError = validateUsername(username);
     if (usernameError) { profileError.textContent = usernameError; usernameInput.focus(); return; }
     const gender = genderLocked && (existing.gender === 'girl' || existing.gender === 'boy') ? existing.gender : myGender;
-    const data = { name, username, gender, birth, avatar: safeAvatar(pendingAvatar), gov: govInput.value || '' };
+    const data = { name, username, gender, birth, avatar: safeAvatar(pendingAvatar), gov: govInput.value || '', bio: bioInput.value.trim().slice(0, 120), bioPrivacy: bioPrivacyInput.value || 'friends', showGov: showGovInput.checked, showAge: showAgeInput.checked };
     if (existing.username && existing.username.toLowerCase() === username.toLowerCase()) {
       finishProfileSave(data);
       return;
@@ -1210,12 +1265,16 @@
     const age = calcAge(p.birth);
     const username = p.username || '';
     const gov = p.gov || '';
+    const bio = p.bio || '';
+    const bioPrivacy = p.bioPrivacy || 'friends';
+    const showGov = p.showGov !== false;
+    const showAge = p.showAge !== false;
     if (join.mode === 'friend') {
-      send({ type: 'friend_join', friendId: join.friendId, deviceId: getDeviceId(), secret: getDeviceSecret(), name: p.name || '', gender: p.gender || 'boy', age, username, gov, avatar });
+      send({ type: 'friend_join', friendId: join.friendId, deviceId: getDeviceId(), secret: getDeviceSecret(), name: p.name || '', gender: p.gender || 'boy', age, username, gov, bio, bioPrivacy, showGov, showAge, avatar });
     } else {
       const takeover = localStorage.getItem('tayf:takeover') === '1';
       if (takeover) localStorage.removeItem('tayf:takeover');
-      send({ type: 'join', ageOk: true, birthOk: true, name: p.name || '', gender: p.gender || 'boy', age, username, gov, deviceId: getDeviceId(), secret: getDeviceSecret(), avatar, ...(takeover ? { takeover: true } : {}) });
+      send({ type: 'join', ageOk: true, birthOk: true, name: p.name || '', gender: p.gender || 'boy', age, username, gov, bio, bioPrivacy, showGov, showAge, deviceId: getDeviceId(), secret: getDeviceSecret(), avatar, ...(takeover ? { takeover: true } : {}) });
     }
   }
 
@@ -1329,8 +1388,9 @@
   function updateFriendAction() {
     const chatting = state === 'chatting';
     const isFriend = chatting && isCurrentPeerFriend();
-    addFriendBtn.hidden = !chatting || isFriend;
+    addFriendBtn.hidden = !chatting || isFriend || friendRequestPending;
     friendTag.hidden = !(chatting && isFriend);
+    requestTag.hidden = !(chatting && friendRequestPending && !isFriend);
     addFriendBtn.disabled = friendRequestPending;
   }
 
@@ -2024,6 +2084,12 @@
     saveFriends(list);
   }
 
+  function openFriends() {
+    renderFriends();
+    requestPresence();
+    friendsModal.hidden = false;
+  }
+
   function renderFriends() {
     const list = getFriends();
     friendsList.innerHTML = '';
@@ -2089,7 +2155,8 @@
     updateFriendAction();
   });
 
-  friendsBtn.addEventListener('click', () => { renderFriends(); requestPresence(); friendsModal.hidden = false; });
+  friendsBtn.addEventListener('click', openFriends);
+  friendsBtnHome.addEventListener('click', openFriends);
   askChatBtn.addEventListener('click', () => {
     if (state !== 'dm' || !dmFriendId || !dmOnline || dmAsked) return;
     send({ type: 'friend_ask', friendId: dmFriendId });
@@ -2394,10 +2461,13 @@
   });
 
   peerAvatar.addEventListener('click', () => {
-    const av = safeAvatar(currentPartner && currentPartner.avatar);
-    if (!av) return;
-    paintAvatar(avatarPreview, av, '');
-    avatarModalName.textContent = (currentPartner && currentPartner.name) || t('stranger');
+    const partner = currentPartner || {};
+    const name = partner.name || t('stranger');
+    paintAvatar(avatarPreview, partner.avatar, (name.trim()[0] || '؟').toUpperCase());
+    avatarModalName.textContent = name + (partner.username ? ' · @' + partner.username : '');
+    const bio = typeof partner.bio === 'string' ? partner.bio : '';
+    avatarBio.textContent = bio;
+    avatarBio.hidden = !bio;
     avatarModal.hidden = false;
   });
   closeAvatar.addEventListener('click', () => { avatarModal.hidden = true; });
@@ -2482,8 +2552,61 @@
     if (o[friendId]) { delete o[friendId]; saveUnread(o); }
     renderUnread();
   }
-  function renderUnread() {
+  function dropUnread(friendId) {
+    if (!friendId) return;
     const o = getUnread();
+    if (o[friendId]) { delete o[friendId]; saveUnread(o); renderUnread(); }
+  }
+  function removePeerLocal(peerId) {
+    if (!peerId) return;
+    saveFriends(getFriends().filter((f) => f.peerId !== peerId));
+    saveHistory(getHistory().filter((h) => h.peerId !== peerId));
+    renderFriends();
+    renderHistory();
+  }
+  function renderBlocks() {
+    blocksList.innerHTML = '';
+    if (!blockedList.length) {
+      const p = document.createElement('p');
+      p.className = 'friends-empty';
+      p.textContent = t('noBlocked');
+      blocksList.appendChild(p);
+      return;
+    }
+    blockedList.forEach((b) => {
+      const row = document.createElement('div');
+      row.className = 'friend-row';
+      const av = document.createElement('span');
+      av.className = 'avatar avatar--small';
+      av.textContent = ((b.name || '؟').trim()[0] || '؟').toUpperCase();
+      row.appendChild(av);
+      const meta = document.createElement('div');
+      meta.className = 'friend-meta';
+      const name = document.createElement('b');
+      name.textContent = b.name || b.username || t('stranger');
+      const small = document.createElement('small');
+      small.textContent = b.username ? '@' + b.username : b.id;
+      meta.appendChild(name);
+      meta.appendChild(small);
+      row.appendChild(meta);
+      const un = document.createElement('button');
+      un.type = 'button';
+      un.className = 'btn btn-soft';
+      un.textContent = t('unblock');
+      un.addEventListener('click', () => send({ type: 'unblock', toDeviceId: b.id }));
+      row.appendChild(un);
+      blocksList.appendChild(row);
+    });
+  }
+  blocksBtn.addEventListener('click', () => {
+    renderBlocks();
+    blocksModal.hidden = false;
+    ensureSocket().then(() => send({ type: 'get_blocks', deviceId: getDeviceId(), secret: getDeviceSecret() })).catch(() => {});
+  });
+  closeBlocks.addEventListener('click', () => { blocksModal.hidden = true; });
+  blocksModal.addEventListener('click', (e) => { if (e.target === blocksModal) blocksModal.hidden = true; });
+
+  function renderUnread() {    const o = getUnread();
     const entries = Object.entries(o);
     const total = entries.reduce((n, [, e]) => n + ((e && e.count) || 1), 0);
     if (dmBadge) { dmBadge.hidden = total === 0; dmBadge.textContent = ar(total); }
@@ -2543,16 +2666,34 @@
     meta.appendChild(small);
     row.appendChild(meta);
     if (user.deviceId) {
-      const add = document.createElement('button');
-      add.type = 'button';
-      add.className = 'btn btn-soft';
-      add.textContent = t('addFriend');
-      add.addEventListener('click', () => {
-        send({ type: 'friend_request', toDeviceId: user.deviceId });
-        add.disabled = true;
-        toast(t('friendRequestSent'));
-      });
-      row.appendChild(add);
+      const localFriend = getFriends().find((f) => f.peerId === user.deviceId);
+      if (localFriend) {
+        const tag = document.createElement('span');
+        tag.className = 'history-tag';
+        tag.textContent = t('friend');
+        row.appendChild(tag);
+        const chat = document.createElement('button');
+        chat.type = 'button';
+        chat.className = 'btn btn-soft';
+        chat.textContent = t('chatAction');
+        chat.addEventListener('click', () => {
+          friendsModal.hidden = true;
+          startJoin({ mode: 'friend', friendId: localFriend.friendId, name: localFriend.name });
+        });
+        row.appendChild(chat);
+      } else {
+        const add = document.createElement('button');
+        add.type = 'button';
+        add.className = 'btn btn-soft';
+        add.textContent = t('addFriend');
+        add.addEventListener('click', () => {
+          send({ type: 'friend_request', toDeviceId: user.deviceId });
+          add.disabled = true;
+          add.textContent = t('requestSent');
+          toast(t('friendRequestSent'));
+        });
+        row.appendChild(add);
+      }
     }
     userResult.appendChild(row);
   }
@@ -2561,7 +2702,7 @@
     if (!u) return;
     userResult.hidden = false;
     userResult.textContent = '…';
-    send({ type: 'search_user', username: u });
+    send({ type: 'search_user', username: u, deviceId: getDeviceId() });
   });
   deleteAccountBtn.addEventListener('click', () => {
     if (!deleteArmed) {
@@ -2714,15 +2855,30 @@
         state = 'blocked';
         blockedBar.hidden = false;
         clearReply();
+        removePeerLocal(blockedPeerId);
+        dropUnread(msg.friendId);
         updateHeadForState();
         addBubble('system', t('blockedYou'));
         break;
       }
       case 'blocked':
+        removePeerLocal(msg.peerId || (currentPartner && currentPartner.deviceId));
+        dropUnread(msg.friendId);
         goIdle({ title: t('blockedNoticeTitle'), text: t('blockedNoticeDesc') });
         break;
       case 'unblocked':
-        goIdle();
+        if (msg.peerId) blockedList = blockedList.filter((b) => b.id !== msg.peerId);
+        renderBlocks();
+        if (!blockedBar.hidden) {
+          blockedBar.hidden = true;
+          goIdle();
+        } else {
+          toast(t('unblocked'));
+        }
+        break;
+      case 'block_list':
+        blockedList = Array.isArray(msg.blocks) ? msg.blocks : [];
+        renderBlocks();
         break;
       case 'presence': {
         presence.clear();

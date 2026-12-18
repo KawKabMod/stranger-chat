@@ -169,6 +169,10 @@ function cleanName(raw) {
   if (typeof raw !== 'string') return '';
   return raw.replace(/[\u0000-\u001f\u007f<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, MAX_NAME_LENGTH);
 }
+function cleanBio(raw) {
+  if (typeof raw !== 'string') return '';
+  return raw.replace(/[\u0000-\u001f\u007f<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, 120);
+}
 function cleanId(raw) {
   if (typeof raw !== 'string') return '';
   return raw.replace(/[^a-zA-Z0-9_-]/g, '').slice(0, MAX_ID_LENGTH);
@@ -210,13 +214,20 @@ function profileOf(state) {
   return {
     deviceId: state.deviceId || '',
     username: state.username || '',
-    gov: state.gov || '',
+    gov: state.showGov === false ? '' : (state.gov || ''),
+    bio: state.bioPrivacy === 'all' ? (state.bio || '') : '',
     name: state.name || 'غريب',
     gender: state.gender === 'girl' ? 'girl' : 'boy',
-    age: state.age || 0,
+    age: state.showAge === false ? 0 : (state.age || 0),
     country: state.country || 'XX',
     avatar: state.avatar || '',
   };
+}
+
+function friendProfileOf(state) {
+  const p = profileOf(state);
+  if (state.bioPrivacy !== 'none') p.bio = state.bio || '';
+  return p;
 }
 // بيانات الصديق المحفوظة: بدون الصورة (الصورة لا تُخزَّن على السيرفر)
 function storedMemberOf(state) {
@@ -315,6 +326,10 @@ function registerAccount(state) {
     age: state.age || 0,
     country: state.country || 'XX',
     gov: state.gov || '',
+    bio: state.bio || '',
+    bioPrivacy: state.bioPrivacy || 'friends',
+    showGov: state.showGov !== false,
+    showAge: state.showAge !== false,
     createdAt: prev ? prev.createdAt : Date.now(),
     updatedAt: Date.now(),
   });
@@ -525,6 +540,10 @@ function handleConnection(ws, req) {
         rememberSecret(state.deviceId, cleanId(msg.secret));
         state.username = cleanUsername(msg.username);
         state.gov = cleanName(msg.gov).slice(0, 24);
+        state.bio = cleanBio(msg.bio);
+        state.bioPrivacy = ['all', 'friends', 'none'].includes(msg.bioPrivacy) ? msg.bioPrivacy : 'friends';
+        state.showGov = msg.showGov !== false;
+        state.showAge = msg.showAge !== false;
         if (!registerAccount(state).ok) {
           safeSend(ws, { type: 'error', code: 'username_taken' });
           return;
@@ -705,12 +724,16 @@ function handleConnection(ws, req) {
         const targetId = partnerState && partnerState.deviceId;
         if (!targetId || !state.deviceId) return;
         let set = blocks.get(state.deviceId);
-        if (!set) { set = new Set(); blocks.set(state.deviceId, set); }
-        set.add(targetId);
+        if (!set) { set = new Map(); blocks.set(state.deviceId, set); }
+        set.set(targetId, { id: targetId, name: partnerState.name || '', username: partnerState.username || '' });
+        let removedFriendId = '';
+        for (const [fid, rec] of friends) {
+          if (rec.members.some((m) => m.deviceId === state.deviceId) && rec.members.some((m) => m.deviceId === targetId)) { friends.delete(fid); removedFriendId = fid; }
+        }
         unpair(ws, null);
         state.blockedPeer = targetId;
-        safeSend(partner, { type: 'blocked' });
-        safeSend(ws, { type: 'block_ack', peerId: targetId });
+        safeSend(partner, { type: 'blocked', peerId: state.deviceId, friendId: removedFriendId });
+        safeSend(ws, { type: 'block_ack', peerId: targetId, friendId: removedFriendId });
         break;
       }
 
@@ -720,8 +743,18 @@ function handleConnection(ws, req) {
         const set = blocks.get(state.deviceId);
         if (set) set.delete(targetId);
         state.blockedPeer = null;
-        safeSend(ws, { type: 'unblocked' });
+        safeSend(ws, { type: 'unblocked', peerId: targetId });
         tryMatch();
+        break;
+      }
+
+      case 'get_blocks': {
+        const deviceId = cleanId(msg.deviceId);
+        if (!rememberSecret(deviceId, cleanId(msg.secret))) { safeSend(ws, { type: 'error', code: 'bad_secret' }); break; }
+        const list = [];
+        const set = blocks.get(deviceId);
+        if (set) for (const info of set.values()) list.push(info);
+        safeSend(ws, { type: 'block_list', blocks: list });
         break;
       }
 
@@ -773,14 +806,25 @@ function handleConnection(ws, req) {
 
       case 'search_user': {
         const uname = cleanUsername(msg.username);
+        const searcherId = cleanId(msg.deviceId);
         const owner = uname && usernames.get(uname.toLowerCase());
         const acc = owner && accounts.get(owner);
         if (!acc) { safeSend(ws, { type: 'user_not_found', username: uname }); break; }
+        const myBlocks = searcherId && blocks.get(searcherId);
+        const theirBlocks = blocks.get(acc.deviceId);
+        if ((myBlocks && myBlocks.has(acc.deviceId)) || (theirBlocks && theirBlocks.has(searcherId))) {
+          safeSend(ws, { type: 'user_not_found', username: uname });
+          break;
+        }
         safeSend(ws, {
           type: 'user_found',
           user: {
             deviceId: acc.deviceId, username: acc.username, name: acc.name,
-            gender: acc.gender, age: acc.age, country: acc.country, gov: acc.gov,
+            gender: acc.gender,
+            age: acc.showAge === false ? 0 : acc.age,
+            country: acc.country,
+            gov: acc.showGov === false ? '' : acc.gov,
+            bio: acc.bioPrivacy === 'all' ? (acc.bio || '') : '',
             online: Boolean(findWsByDevice(acc.deviceId)),
           },
         });
@@ -840,6 +884,10 @@ function handleConnection(ws, req) {
         const prevUsername = state.username;
         if (msg.username !== undefined) state.username = cleanUsername(msg.username);
         if (msg.gov !== undefined) state.gov = cleanName(msg.gov).slice(0, 24);
+        if (msg.bio !== undefined) state.bio = cleanBio(msg.bio);
+        if (['all', 'friends', 'none'].includes(msg.bioPrivacy)) state.bioPrivacy = msg.bioPrivacy;
+        if (msg.showGov !== undefined) state.showGov = msg.showGov !== false;
+        if (msg.showAge !== undefined) state.showAge = msg.showAge !== false;
         if (!registerAccount(state).ok) {
           state.username = prevUsername;
           safeSend(ws, { type: 'error', code: 'username_taken' });
@@ -894,8 +942,8 @@ function handleConnection(ws, req) {
             storedMemberOf(state),
           ];
           friends.set(friendId, { friendId, members, createdAt: Date.now() });
-          safeSend(requester, { type: 'friend_added', friendId, friend: profileOf(state) });
-          safeSend(ws, { type: 'friend_added', friendId, friend: profileOf(requesterState) });
+          safeSend(requester, { type: 'friend_added', friendId, friend: friendProfileOf(state) });
+          safeSend(ws, { type: 'friend_added', friendId, friend: friendProfileOf(requesterState) });
         } else {
           safeSend(requester, { type: 'friend_declined' });
         }
@@ -921,6 +969,10 @@ function handleConnection(ws, req) {
         if (msg.avatar !== undefined) state.avatar = cleanAvatar(msg.avatar);
         state.username = cleanUsername(msg.username) || state.username;
         state.gov = cleanName(msg.gov).slice(0, 24) || state.gov;
+        state.bio = cleanBio(msg.bio) || state.bio;
+        if (['all', 'friends', 'none'].includes(msg.bioPrivacy)) state.bioPrivacy = msg.bioPrivacy;
+        if (msg.showGov !== undefined) state.showGov = msg.showGov !== false;
+        if (msg.showAge !== undefined) state.showAge = msg.showAge !== false;
         registerAccount(state);
         dequeue(ws);
         if (state.partner) unpair(ws, 'skip');
@@ -946,6 +998,7 @@ function handleConnection(ws, req) {
             gender: other.gender === 'girl' ? 'girl' : 'boy',
             country: other.country || 'XX',
             age: other.age || 0,
+            bio: otherAcc && otherAcc.bioPrivacy !== 'none' ? (otherAcc.bio || '') : '',
           },
         });
         if (peerOpen) safeSend(peerOpen, { type: 'friend_presence', online: true, lastSeen: 0 });

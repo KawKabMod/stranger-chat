@@ -45,6 +45,10 @@ function cleanName(raw) {
     .trim()
     .slice(0, MAX_NAME_LENGTH);
 }
+function cleanBio(raw) {
+  if (typeof raw !== 'string') return '';
+  return raw.replace(/[\u0000-\u001f\u007f<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, 120);
+}
 
 function cleanId(raw) {
   if (typeof raw !== 'string') return '';
@@ -92,13 +96,20 @@ function profileOf(state) {
   return {
     deviceId: state.deviceId || '',
     username: state.username || '',
-    gov: state.gov || '',
+    gov: state.showGov === false ? '' : (state.gov || ''),
+    bio: state.bioPrivacy === 'all' ? (state.bio || '') : '',
     name: state.name || 'غريب',
     gender: state.gender === 'girl' ? 'girl' : 'boy',
-    age: state.age || 0,
+    age: state.showAge === false ? 0 : (state.age || 0),
     country: state.country || 'XX',
     avatar: state.avatar || '',
   };
+}
+
+function friendProfileOf(state) {
+  const p = profileOf(state);
+  if (state.bioPrivacy !== 'none') p.bio = state.bio || '';
+  return p;
 }
 // بيانات الصديق المحفوظة: بدون الصورة (الصورة لا تُخزَّن على السيرفر)
 function storedMemberOf(state) {
@@ -145,7 +156,12 @@ export class Lobby {
   async loadBlocks(deviceId) {
     if (!deviceId || this.blocks.has(deviceId)) return;
     const list = await this.storageGet('blocks:' + deviceId);
-    this.blocks.set(deviceId, new Set(Array.isArray(list) ? list : []));
+    const map = new Map();
+    (Array.isArray(list) ? list : []).forEach((item) => {
+      if (typeof item === 'string') map.set(item, { id: item, name: '', username: '' });
+      else if (item && item.id) map.set(item.id, item);
+    });
+    this.blocks.set(deviceId, map);
   }
 
   async rememberSecret(deviceId, secret) {
@@ -268,6 +284,10 @@ export class Lobby {
       age: state.age || 0,
       country: state.country || 'XX',
       gov: state.gov || '',
+      bio: state.bio || '',
+      bioPrivacy: state.bioPrivacy || 'friends',
+      showGov: state.showGov !== false,
+      showAge: state.showAge !== false,
       createdAt: prev && prev.createdAt ? prev.createdAt : Date.now(),
       updatedAt: Date.now(),
     });
@@ -556,6 +576,10 @@ export class Lobby {
         await this.rememberSecret(state.deviceId, cleanId(msg.secret));
         state.username = cleanUsername(msg.username);
         state.gov = cleanName(msg.gov).slice(0, 24);
+        state.bio = cleanBio(msg.bio);
+        state.bioPrivacy = ['all', 'friends', 'none'].includes(msg.bioPrivacy) ? msg.bioPrivacy : 'friends';
+        state.showGov = msg.showGov !== false;
+        state.showAge = msg.showAge !== false;
         if (!(await this.registerAccount(state)).ok) {
           safeSend(ws, { type: 'error', code: 'username_taken' });
           return;
@@ -737,13 +761,21 @@ export class Lobby {
         const targetId = partnerState && partnerState.deviceId;
         if (!targetId || !state.deviceId) return;
         let set = this.blocks.get(state.deviceId);
-        if (!set) { set = new Set(); this.blocks.set(state.deviceId, set); }
-        set.add(targetId);
-        await this.storagePut('blocks:' + state.deviceId, [...set]);
+        if (!set) { set = new Map(); this.blocks.set(state.deviceId, set); }
+        set.set(targetId, { id: targetId, name: partnerState.name || '', username: partnerState.username || '' });
+        await this.storagePut('blocks:' + state.deviceId, [...set.values()]);
+        let removedFriendId = '';
+        const friendKeys = await this.storageList('friend:');
+        for (const [key, rec] of friendKeys) {
+          if (rec && Array.isArray(rec.members) && rec.members.some((m) => m.deviceId === state.deviceId) && rec.members.some((m) => m.deviceId === targetId)) {
+            await this.storageDelete(key);
+            removedFriendId = key.slice('friend:'.length);
+          }
+        }
         this.unpair(ws, null);
         state.blockedPeer = targetId;
-        safeSend(partner, { type: 'blocked' });
-        safeSend(ws, { type: 'block_ack', peerId: targetId });
+        safeSend(partner, { type: 'blocked', peerId: state.deviceId, friendId: removedFriendId });
+        safeSend(ws, { type: 'block_ack', peerId: targetId, friendId: removedFriendId });
         break;
       }
 
@@ -753,11 +785,20 @@ export class Lobby {
         const set = this.blocks.get(state.deviceId);
         if (set) {
           set.delete(targetId);
-          await this.storagePut('blocks:' + state.deviceId, [...set]);
+          await this.storagePut('blocks:' + state.deviceId, [...set.values()]);
         }
         state.blockedPeer = null;
-        safeSend(ws, { type: 'unblocked' });
+        safeSend(ws, { type: 'unblocked', peerId: targetId });
         this.tryMatch();
+        break;
+      }
+
+      case 'get_blocks': {
+        const deviceId = cleanId(msg.deviceId);
+        if (!(await this.rememberSecret(deviceId, cleanId(msg.secret)))) { safeSend(ws, { type: 'error', code: 'bad_secret' }); break; }
+        await this.loadBlocks(deviceId);
+        const set = this.blocks.get(deviceId);
+        safeSend(ws, { type: 'block_list', blocks: set ? [...set.values()] : [] });
         break;
       }
 
@@ -812,14 +853,27 @@ export class Lobby {
 
       case 'search_user': {
         const uname = cleanUsername(msg.username);
+        const searcherId = cleanId(msg.deviceId);
         const owner = uname ? await this.storageGet('username:' + uname.toLowerCase()) : '';
         const acc = owner ? await this.storageGet('account:' + owner) : null;
         if (!acc) { safeSend(ws, { type: 'user_not_found', username: uname }); break; }
+        await this.loadBlocks(searcherId);
+        const myBlocks = searcherId ? this.blocks.get(searcherId) : null;
+        const theirBlocks = await this.storageGet('blocks:' + acc.deviceId);
+        const theyBlockedMe = Array.isArray(theirBlocks) && theirBlocks.some((b) => (typeof b === 'string' ? b : b.id) === searcherId);
+        if ((myBlocks && myBlocks.has(acc.deviceId)) || theyBlockedMe) {
+          safeSend(ws, { type: 'user_not_found', username: uname });
+          break;
+        }
         safeSend(ws, {
           type: 'user_found',
           user: {
             deviceId: acc.deviceId, username: acc.username, name: acc.name,
-            gender: acc.gender, age: acc.age, country: acc.country, gov: acc.gov,
+            gender: acc.gender,
+            age: acc.showAge === false ? 0 : acc.age,
+            country: acc.country,
+            gov: acc.showGov === false ? '' : acc.gov,
+            bio: acc.bioPrivacy === 'all' ? (acc.bio || '') : '',
             online: Boolean(this.findWsByDevice(acc.deviceId)),
           },
         });
@@ -884,6 +938,10 @@ export class Lobby {
         const prevUsername = state.username;
         if (msg.username !== undefined) state.username = cleanUsername(msg.username);
         if (msg.gov !== undefined) state.gov = cleanName(msg.gov).slice(0, 24);
+        if (msg.bio !== undefined) state.bio = cleanBio(msg.bio);
+        if (['all', 'friends', 'none'].includes(msg.bioPrivacy)) state.bioPrivacy = msg.bioPrivacy;
+        if (msg.showGov !== undefined) state.showGov = msg.showGov !== false;
+        if (msg.showAge !== undefined) state.showAge = msg.showAge !== false;
         if (!(await this.registerAccount(state)).ok) {
           state.username = prevUsername;
           safeSend(ws, { type: 'error', code: 'username_taken' });
@@ -935,8 +993,8 @@ export class Lobby {
             storedMemberOf(state),
           ];
           await this.storagePut('friend:' + friendId, { friendId, members, createdAt: Date.now() });
-          safeSend(requester, { type: 'friend_added', friendId, friend: profileOf(state) });
-          safeSend(ws, { type: 'friend_added', friendId, friend: profileOf(requesterState) });
+          safeSend(requester, { type: 'friend_added', friendId, friend: friendProfileOf(state) });
+          safeSend(ws, { type: 'friend_added', friendId, friend: friendProfileOf(requesterState) });
         } else {
           safeSend(requester, { type: 'friend_declined' });
         }
@@ -963,6 +1021,10 @@ export class Lobby {
         if (msg.avatar !== undefined) state.avatar = cleanAvatar(msg.avatar);
         state.username = cleanUsername(msg.username) || state.username;
         state.gov = cleanName(msg.gov).slice(0, 24) || state.gov;
+        state.bio = cleanBio(msg.bio) || state.bio;
+        if (['all', 'friends', 'none'].includes(msg.bioPrivacy)) state.bioPrivacy = msg.bioPrivacy;
+        if (msg.showGov !== undefined) state.showGov = msg.showGov !== false;
+        if (msg.showAge !== undefined) state.showAge = msg.showAge !== false;
         await this.registerAccount(state);
         this.dequeue(ws);
         if (state.partner) this.unpair(ws, 'skip');
@@ -990,6 +1052,7 @@ export class Lobby {
             gender: other.gender === 'girl' ? 'girl' : 'boy',
             country: other.country || 'XX',
             age: other.age || 0,
+            bio: otherAcc && otherAcc.bioPrivacy !== 'none' ? (otherAcc.bio || '') : '',
           },
         });
         if (peerOpen) safeSend(peerOpen, { type: 'friend_presence', online: true, lastSeen: 0 });
