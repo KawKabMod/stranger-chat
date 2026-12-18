@@ -46,13 +46,27 @@ function cleanId(raw) {
   if (typeof raw !== 'string') return '';
   return raw.replace(/[^a-zA-Z0-9_-]/g, '').slice(0, MAX_ID_LENGTH);
 }
+function cleanAvatar(raw) {
+  if (typeof raw !== 'string') return '';
+  const s = raw.trim();
+  if (s.length > 120000) return '';
+  if (!/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(s)) return '';
+  return s;
+}
 
 function profileOf(state) {
   return {
     name: state.name || 'غريب',
     gender: state.gender === 'girl' ? 'girl' : 'boy',
     country: state.country || 'XX',
+    avatar: state.avatar || '',
   };
+}
+// بيانات الصديق المحفوظة: بدون الصورة (الصورة لا تُخزَّن على السيرفر)
+function storedMemberOf(state) {
+  const p = profileOf(state);
+  delete p.avatar;
+  return { deviceId: state.deviceId, ...p };
 }
 
 export class Lobby {
@@ -326,6 +340,7 @@ export class Lobby {
         state.name = cleanName(msg.name);
         state.gender = msg.gender === 'girl' ? 'girl' : 'boy';
         state.deviceId = cleanId(msg.deviceId);
+        state.avatar = cleanAvatar(msg.avatar);
         state.birthOk = msg.birthOk === true;
 
         // reconnect: if this device had a parked partner, reunite them
@@ -438,6 +453,16 @@ export class Lobby {
         break;
       }
 
+      case 'profile_update': {
+        const name = cleanName(msg.name);
+        if (name) state.name = name;
+        if (msg.avatar !== undefined) state.avatar = cleanAvatar(msg.avatar);
+        if (state.partner) {
+          safeSend(state.partner, { type: 'peer_profile', profile: profileOf(state) });
+        }
+        break;
+      }
+
       /* --------------------------- الأصدقاء --------------------------- */
 
       case 'friend_request': {
@@ -461,8 +486,8 @@ export class Lobby {
         if (msg.accept === true) {
           const friendId = crypto.randomUUID();
           const members = [
-            { deviceId: requesterState.deviceId, ...profileOf(requesterState) },
-            { deviceId: state.deviceId, ...profileOf(state) },
+            storedMemberOf(requesterState),
+            storedMemberOf(state),
           ];
           await this.storagePut('friend:' + friendId, { friendId, members, createdAt: Date.now() });
           safeSend(requester, { type: 'friend_added', friendId, friend: profileOf(state) });
@@ -483,6 +508,11 @@ export class Lobby {
           safeSend(ws, { type: 'error', code: 'friend_not_found' });
           return;
         }
+        if (deviceId) state.deviceId = deviceId;
+        const joinName = cleanName(msg.name);
+        if (joinName) state.name = joinName;
+        if (msg.gender === 'girl' || msg.gender === 'boy') state.gender = msg.gender;
+        if (msg.avatar !== undefined) state.avatar = cleanAvatar(msg.avatar);
         this.dequeue(ws);
         if (state.partner) this.unpair(ws, 'skip');
         const waiting = this.friendWait.get(friendId);

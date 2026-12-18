@@ -184,6 +184,7 @@ const assertNone = async (c, type) => {
   assert.equal(aX.friendId, aY.friendId);
   const record = storageData.get('friend:' + aX.friendId);
   assert.deepEqual(record.members.map((m) => m.deviceId).sort(), ['dev-x', 'dev-y']);
+  assert.ok(record.members.every((m) => m.avatar === undefined), 'الصورة لا تُحفظ مع الصداقة');
   [X, Y].forEach((c) => c.clear());
 
   // الدردشة مع صديق: معرّف جهاز خاطئ مرفوض، ثم تطابق خاص
@@ -191,9 +192,22 @@ const assertNone = async (c, type) => {
   assert.equal((await assertNext(Y, 'error')).code, 'friend_not_found');
   Y.json({ type: 'friend_join', friendId: aY.friendId, deviceId: 'dev-y' });
   assert.equal((await assertNext(Y, 'friend_waiting')).friendId, aY.friendId);
-  X.json({ type: 'friend_join', friendId: aX.friendId, deviceId: 'dev-x' });
+  X.json({ type: 'friend_join', friendId: aX.friendId, deviceId: 'dev-x', avatar: 'data:image/png;base64,CCCC' });
   assert.equal((await assertNext(X, 'matched')).partner.name, 'عمر');
-  assert.equal((await assertNext(Y, 'matched')).partner.name, 'سارة');
+  const yMatched = await assertNext(Y, 'matched');
+  assert.equal(yMatched.partner.name, 'سارة');
+  assert.equal(yMatched.partner.avatar, 'data:image/png;base64,CCCC');
+
+  // تحديث الملف أثناء الدردشة: الاسم والصورة يصلان للطرف الآخر، والصورة غير الصالحة تُتجاهل
+  [X, Y].forEach((c) => c.clear());
+  X.json({ type: 'profile_update', name: 'سارة٢', avatar: 'data:image/jpeg;base64,AAAA' });
+  const pp1 = await assertNext(Y, 'peer_profile');
+  assert.equal(pp1.profile.name, 'سارة٢');
+  assert.equal(pp1.profile.avatar, 'data:image/jpeg;base64,AAAA');
+  X.json({ type: 'profile_update', name: 'سارة٣', avatar: 'data:text/html;base64,AAAA' });
+  const pp2 = await assertNext(Y, 'peer_profile');
+  assert.equal(pp2.profile.name, 'سارة٣');
+  assert.equal(pp2.profile.avatar, '');
 
   // 11) انقطاع النت: رسالة انتظار ثم رجوع لنفس المحادثة
   const M = await connect('10.0.2.1');
@@ -210,7 +224,7 @@ const assertNone = async (c, type) => {
 
   const N2 = await connect('10.0.2.2');
   N2.clear();
-  N2.json({ type: 'join', ageOk: true, birthOk: true, name: 'زيد', gender: 'boy', deviceId: 'dev-n', country: 'MA' });
+  N2.json({ type: 'join', ageOk: true, birthOk: true, name: 'زيد', gender: 'boy', deviceId: 'dev-n', country: 'MA', avatar: 'data:image/png;base64,BBBB' });
   const m2 = await assertNext(M, 'matched');
   const n2 = await assertNext(N2, 'matched');
   assert.equal(m2.resumed, true);
@@ -218,6 +232,7 @@ const assertNone = async (c, type) => {
   assert.equal((await assertNext(M, 'peer_net')).status, 'ok');
   assert.equal(m2.partner.name, 'زيد');
   assert.equal(n2.partner.name, 'مريم');
+  assert.equal(m2.partner.avatar, 'data:image/png;base64,BBBB');
 
   console.log('✓ اختبار منطق Cloudflare Workers نجح');
   process.exit(0);

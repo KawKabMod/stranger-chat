@@ -17,6 +17,19 @@
       back: 'رجوع',
       profileTitle: 'عرّفنا عليك',
       profileDesc: 'اسمك وجنسك وتاريخ ميلادك — علشان نتأكد إنك ١٨+ ونخلي التعارف ألطف.',
+      myProfile: 'ملفي',
+      editProfileTitle: 'ملفك الشخصي',
+      editProfileDesc: 'عدّل اسمك وصورتك في أي وقت. الجنس وتاريخ الميلاد ثابتان بعد أول حفظ.',
+      photoPick: 'اختر صورة',
+      photoChange: 'تغيير الصورة',
+      photoRemove: 'إزالة',
+      photoHint: 'اختيارية — تظهر لمن تتحدث معه.',
+      genderLocked: 'الجنس ثابت بعد أول اختيار.',
+      birthLocked: 'تاريخ الميلاد ثابت بعد أول حفظ.',
+      saveChanges: 'حفظ التعديلات',
+      cancelEdit: 'إلغاء',
+      photoError: 'مش قادر أقرأ الصورة. جرّب صورة تانية.',
+      photoTooBig: 'الصورة كبيرة. اختار صورة أصغر.',
       nameLabel: 'الاسم',
       namePlaceholder: 'اكتب اسمك الصغير…',
       genderLabel: 'أنا',
@@ -45,7 +58,7 @@
       featuresTitle: 'بسيط، هادئ، ومجهول',
       featuresSub: 'كل ما تحتاجه مساحة آمنة للكلام… والباقي علينا.',
       f1Title: 'بلا حساب، بلا أثر',
-      f1Desc: 'اسمك وجنسك فقط. لا تسجيل ولا ملف شخصي، ورسائلك تمر ولا تُخزَّن.',
+      f1Desc: 'اسمك وجنسك وصورة اختيارية. لا تسجيل ولا حساب، ورسائلك تمر ولا تُخزَّن.',
       f2Title: 'ردود بلا كلام',
       f2Desc: 'أحد عشر إحساسًا جاهزًا، لكل واحد شكله الخاص على طيف. تقدر ترد بلمسة بدل ما تكتب.',
       f3Title: 'تخطَّ أو أضف صديق',
@@ -157,6 +170,19 @@
       back: 'Back',
       profileTitle: 'Get to know you',
       profileDesc: 'Your name, gender and birth date — just to confirm you are 18+ and keep things friendly.',
+      myProfile: 'My profile',
+      editProfileTitle: 'Your profile',
+      editProfileDesc: 'Edit your name and photo any time. Gender and birth date stay fixed after your first save.',
+      photoPick: 'Choose photo',
+      photoChange: 'Change photo',
+      photoRemove: 'Remove',
+      photoHint: 'Optional — shown to the person you chat with.',
+      genderLocked: 'Gender is fixed after your first choice.',
+      birthLocked: 'Birth date is fixed after your first save.',
+      saveChanges: 'Save changes',
+      cancelEdit: 'Cancel',
+      photoError: "Couldn't read that image. Try another one.",
+      photoTooBig: 'That image is too large. Pick a smaller one.',
       nameLabel: 'Name',
       namePlaceholder: 'Pick a short name…',
       genderLabel: 'I am',
@@ -185,7 +211,7 @@
       featuresTitle: 'Simple, quiet, private',
       featuresSub: 'Everything you need is a safe space to talk. We handle the rest.',
       f1Title: 'No account, no trace',
-      f1Desc: 'Just your name and gender. No sign-up, no profile — your messages pass through, never stored.',
+      f1Desc: 'Just your name, gender and an optional photo. No sign-up, no account — your messages pass through, never stored.',
       f2Title: 'Replies without words',
       f2Desc: 'Eleven ready feelings, each with its own look on Tayf. React with a tap instead of typing.',
       f3Title: 'Skip or add a friend',
@@ -321,6 +347,7 @@
     localStorage.setItem('tayf:lang', lang);
     applyLang();
     renderFriends(); // refresh labels
+    renderMyProfile(); // refresh profile labels
   }
 
   /* =============================== عناصر =============================== */
@@ -336,6 +363,21 @@
   const profileError = $('profileError');
   const genderBoy = $('genderBoy');
   const genderGirl = $('genderGirl');
+  const profileAvatar = $('profileAvatar');
+  const photoPick = $('photoPick');
+  const photoRemove = $('photoRemove');
+  const photoInput = $('photoInput');
+  const profileTitle = $('profileTitle');
+  const profileDesc = $('profileDesc');
+  const profileCancel = $('profileCancel');
+  const genderLockHint = $('genderLockHint');
+  const birthLockHint = $('birthLockHint');
+  const profileBtn = $('profileBtn');
+  const myAvatar = $('myAvatar');
+  const myName = $('myName');
+  const chatProfileBtn = $('chatProfileBtn');
+  const chatMyAvatar = $('chatMyAvatar');
+  const chatMyName = $('chatMyName');
 
   const siteHeader = $('siteHeader');
   const landing = $('landing');
@@ -409,6 +451,10 @@
   let currentPartner = null; // {name,gender,country}
   let rxTargetMsgId = null;
   let myGender = 'boy';
+  let genderLocked = false;
+  let birthLocked = false;
+  let pendingAvatar = '';
+  let profileEditing = false;
 
   function uid() {
     return 't' + Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-6);
@@ -492,11 +538,100 @@
   applyTheme(localStorage.getItem(THEME_KEY) || 'dark');
 
   /* =============================== البروفايل =============================== */
+  function safeAvatar(a) {
+    if (typeof a !== 'string') return '';
+    if (a.length > 120000) return '';
+    return /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(a) ? a : '';
+  }
+  function paintAvatar(el, avatar, fallback) {
+    if (!el) return;
+    const av = safeAvatar(avatar);
+    if (av) {
+      el.style.backgroundImage = "url('" + av + "')";
+      el.classList.add('avatar--photo');
+      el.textContent = '';
+    } else {
+      el.style.backgroundImage = '';
+      el.classList.remove('avatar--photo');
+      el.textContent = fallback || '؟';
+    }
+  }
+  function renderMyProfile() {
+    const p = getProfile() || {};
+    const initial = ((p.name || '').trim()[0] || '؟').toUpperCase();
+    paintAvatar(myAvatar, p.avatar, initial);
+    paintAvatar(chatMyAvatar, p.avatar, initial);
+    if (myName) myName.textContent = p.name || t('myProfile');
+    if (chatMyName) chatMyName.textContent = p.name || '';
+    const label = t('myProfile');
+    [profileBtn, chatProfileBtn].forEach((btn) => {
+      if (btn) { btn.title = label; btn.setAttribute('aria-label', label); }
+    });
+  }
+  function makeAvatar(file) {
+    return new Promise((resolve, reject) => {
+      if (!file || !/^image\//.test(file.type || '')) return reject(new Error('type'));
+      if (file.size > 12 * 1024 * 1024) return reject(new Error('big'));
+      const url = URL.createObjectURL(file);
+      const img = new Image();
+      img.onload = () => {
+        try {
+          const sw = img.naturalWidth || img.width;
+          const sh = img.naturalHeight || img.height;
+          const side = Math.min(sw, sh);
+          if (!side) throw new Error('read');
+          const size = 224;
+          const canvas = document.createElement('canvas');
+          canvas.width = size;
+          canvas.height = size;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, (sw - side) / 2, (sh - side) / 2, side, side, 0, 0, size, size);
+          const data = canvas.toDataURL('image/jpeg', 0.82);
+          URL.revokeObjectURL(url);
+          resolve(safeAvatar(data));
+        } catch (err) {
+          try { URL.revokeObjectURL(url); } catch { /* تجاهل */ }
+          reject(err);
+        }
+      };
+      img.onerror = () => {
+        try { URL.revokeObjectURL(url); } catch { /* تجاهل */ }
+        reject(new Error('read'));
+      };
+      img.src = url;
+    });
+  }
+  function refreshProfilePhotoUi() {
+    const p = getProfile() || {};
+    const source = nameInput.value || (p && p.name) || '';
+    const initial = (source.trim()[0] || '؟').toUpperCase();
+    paintAvatar(profileAvatar, pendingAvatar, initial);
+    photoRemove.hidden = !pendingAvatar;
+    const pickKey = pendingAvatar ? 'photoChange' : 'photoPick';
+    photoPick.setAttribute('data-i18n', pickKey);
+    photoPick.textContent = t(pickKey);
+  }
   function showProfileGate() {
     const p = getProfile() || {};
+    const hasGender = p.gender === 'girl' || p.gender === 'boy';
+    profileEditing = !!(p.name && hasGender && p.birth);
+    genderLocked = hasGender;
+    birthLocked = !!p.birth;
+    pendingAvatar = safeAvatar(p.avatar);
     nameInput.value = p.name || '';
     birthInput.value = p.birth || '';
-    setGender(p.gender || 'boy');
+    setGender(hasGender ? p.gender : 'boy');
+    genderBoy.disabled = genderLocked;
+    genderGirl.disabled = genderLocked;
+    genderLockHint.hidden = !genderLocked;
+    birthInput.disabled = birthLocked;
+    birthLockHint.hidden = !birthLocked;
+    profileTitle.setAttribute('data-i18n', profileEditing ? 'editProfileTitle' : 'profileTitle');
+    profileDesc.setAttribute('data-i18n', profileEditing ? 'editProfileDesc' : 'profileDesc');
+    profileSave.setAttribute('data-i18n', profileEditing ? 'saveChanges' : 'letsGo');
+    profileCancel.hidden = !profileEditing;
+    applyLang();
+    refreshProfilePhotoUi();
     profileError.textContent = '';
     profileGate.hidden = false;
   }
@@ -510,23 +645,60 @@
     genderGirl.setAttribute('aria-checked', String(myGender === 'girl'));
   }
 
-  genderBoy.addEventListener('click', () => setGender('boy'));
-  genderGirl.addEventListener('click', () => setGender('girl'));
+  genderBoy.addEventListener('click', () => { if (!genderLocked) setGender('boy'); });
+  genderGirl.addEventListener('click', () => { if (!genderLocked) setGender('girl'); });
+
+  photoPick.addEventListener('click', () => { profileError.textContent = ''; photoInput.click(); });
+  nameInput.addEventListener('input', refreshProfilePhotoUi);
+  photoInput.addEventListener('change', async () => {
+    const file = photoInput.files && photoInput.files[0];
+    photoInput.value = '';
+    if (!file) return;
+    profileError.textContent = '';
+    try {
+      const data = await makeAvatar(file);
+      if (!data) throw new Error('read');
+      pendingAvatar = data;
+      refreshProfilePhotoUi();
+    } catch (err) {
+      profileError.textContent = (err && err.message === 'big') ? t('photoTooBig') : t('photoError');
+    }
+  });
+  photoRemove.addEventListener('click', () => {
+    pendingAvatar = '';
+    profileError.textContent = '';
+    refreshProfilePhotoUi();
+  });
 
   profileSave.addEventListener('click', () => {
     const name = nameInput.value.trim().slice(0, 24);
-    const birth = birthInput.value;
+    const existing = getProfile() || {};
+    const birth = birthLocked && existing.birth ? existing.birth : birthInput.value;
     if (!name) { profileError.textContent = t('nameRequired'); nameInput.focus(); return; }
     if (!birth) { profileError.textContent = t('birthRequired'); birthInput.focus(); return; }
     const age = calcAge(birth);
     if (age < 0) { profileError.textContent = t('birthInvalid'); birthInput.focus(); return; }
     if (age < 18) { profileError.textContent = t('ageTooYoung'); return; }
     if (age > 120) { profileError.textContent = t('birthInvalid'); return; }
-    saveProfile({ name, gender: myGender, birth });
+    const gender = genderLocked && (existing.gender === 'girl' || existing.gender === 'boy') ? existing.gender : myGender;
+    const avatar = safeAvatar(pendingAvatar);
+    saveProfile({ name, gender, birth, avatar });
     profileError.textContent = '';
     hideProfileGate();
-    if (pendingJoin) { const j = pendingJoin; pendingJoin = null; startJoin(j); }
+    renderMyProfile();
+    if (state !== 'idle') send({ type: 'profile_update', name, avatar });
+    if (pendingJoin && state === 'idle') { const j = pendingJoin; pendingJoin = null; startJoin(j); }
   });
+  profileCancel.addEventListener('click', () => {
+    hideProfileGate();
+    if (state === 'idle') pendingJoin = null;
+  });
+  function openProfileEditor() {
+    if (localStorage.getItem('tayf:age') !== 'yes') { ageGate.hidden = false; return; }
+    showProfileGate();
+  }
+  profileBtn.addEventListener('click', openProfileEditor);
+  chatProfileBtn.addEventListener('click', openProfileEditor);
 
   /* =============================== بوابة السن =============================== */
   ageYes.addEventListener('click', () => {
@@ -603,10 +775,11 @@
 
   function sendJoin(join) {
     const p = getProfile() || {};
+    const avatar = safeAvatar(p.avatar);
     if (join.mode === 'friend') {
-      send({ type: 'friend_join', friendId: join.friendId, deviceId: getDeviceId(), name: p.name || '', gender: p.gender || 'boy' });
+      send({ type: 'friend_join', friendId: join.friendId, deviceId: getDeviceId(), name: p.name || '', gender: p.gender || 'boy', avatar });
     } else {
-      send({ type: 'join', ageOk: true, birthOk: true, name: p.name || '', gender: p.gender || 'boy', deviceId: getDeviceId() });
+      send({ type: 'join', ageOk: true, birthOk: true, name: p.name || '', gender: p.gender || 'boy', deviceId: getDeviceId(), avatar });
     }
   }
 
@@ -646,8 +819,8 @@
     if (kind === 'chatting' && partner) {
       currentPartner = partner;
       const name = partner.name || t('stranger');
-      peerAvatar.textContent = (name.trim()[0] || '؟').toUpperCase();
       peerAvatar.className = 'avatar avatar--chatting avatar--' + (partner.gender === 'girl' ? 'girl' : 'boy');
+      paintAvatar(peerAvatar, partner.avatar, (name.trim()[0] || '؟').toUpperCase());
       peerName.textContent = name;
       const flag = flagEmoji(partner.country);
       if (flag) { peerFlag.textContent = flag; peerFlag.hidden = false; peerFlag.title = partner.country; }
@@ -656,20 +829,20 @@
       peerStatus.innerHTML = '<span class="dot"></span> ' + escapeHtml(t('statusOnline'));
     } else if (kind === 'waiting') {
       currentPartner = null;
-      peerAvatar.textContent = '…';
       peerAvatar.className = 'avatar avatar--waiting';
+      paintAvatar(peerAvatar, '', '…');
       peerName.textContent = t('searchingShort');
       peerStatus.innerHTML = '<span class="dot dot--waiting"></span> ' + escapeHtml(t('statusWaiting'));
     } else if (kind === 'friend_wait') {
       currentPartner = null;
-      peerAvatar.textContent = '…';
       peerAvatar.className = 'avatar avatar--waiting';
+      paintAvatar(peerAvatar, '', '…');
       peerName.textContent = t('friendWaitTitle');
       peerStatus.innerHTML = '<span class="dot dot--waiting"></span> ' + escapeHtml(t('friendWaitStatus'));
     } else {
       currentPartner = null;
-      peerAvatar.textContent = '؟';
       peerAvatar.className = 'avatar';
+      paintAvatar(peerAvatar, '', '؟');
       peerName.textContent = t('stranger');
       peerStatus.innerHTML = '<span class="dot dot--idle"></span> ' + escapeHtml(t('statusIdle'));
     }
@@ -934,8 +1107,12 @@
       row.className = 'friend-row';
       const name = f.name || t('stranger');
       const g = f.gender === 'girl' ? 'girl' : 'boy';
+      const av = safeAvatar(f.avatar);
+      const avatarHtml = av
+        ? '<span class="avatar avatar--small avatar--photo avatar--' + g + '" style="background-image:url(\'' + av + '\')"></span>'
+        : '<span class="avatar avatar--small avatar--' + g + '">' + escapeHtml((name.trim()[0] || '؟').toUpperCase()) + '</span>';
       row.innerHTML =
-        '<span class="avatar avatar--small avatar--' + g + '">' + escapeHtml((name.trim()[0] || '؟').toUpperCase()) + '</span>' +
+        avatarHtml +
         '<span class="friend-meta"><b>' + escapeHtml(name) + '</b><small>' + escapeHtml(genderLabel(g)) + '</small></span>' +
         '<span class="friend-go">→</span>';
       row.addEventListener('click', () => {
@@ -990,8 +1167,21 @@
       case 'friend_waiting':
         goFriendWait((pendingJoin && pendingJoin.name) || t('friend'));
         break;
-      case 'matched':
-        goChatting(msg.partner || { name: t('stranger'), gender: 'boy', country: 'XX' }, !!msg.resumed);
+      case 'matched': {
+        const partner = msg.partner || { name: t('stranger'), gender: 'boy', country: 'XX' };
+        if (pendingJoin && pendingJoin.mode === 'friend' && pendingJoin.friendId && partner.name) {
+          addFriendLocal({
+            friendId: pendingJoin.friendId,
+            name: partner.name,
+            gender: partner.gender || 'boy',
+            avatar: safeAvatar(partner.avatar),
+          });
+        }
+        goChatting(partner, !!msg.resumed);
+        break;
+      }
+      case 'peer_profile':
+        if (state === 'chatting' && msg.profile) setPeer('chatting', msg.profile);
         break;
       case 'message':
         if (state === 'chatting' && typeof msg.text === 'string') {
@@ -1036,7 +1226,7 @@
       }
       case 'friend_added': {
         const f = msg.friend || {};
-        addFriendLocal({ friendId: msg.friendId, name: f.name || t('stranger'), gender: f.gender || 'boy' });
+        addFriendLocal({ friendId: msg.friendId, name: f.name || t('stranger'), gender: f.gender || 'boy', avatar: safeAvatar(f.avatar) });
         friendCodeValue.textContent = msg.friendId || '—';
         friendCodeModal.hidden = false;
         toast(t('friendAdded', { name: f.name || t('stranger') }));
@@ -1075,6 +1265,7 @@
 
   /* =============================== بدء التشغيل =============================== */
   applyLang();
+  renderMyProfile();
   yearEl.textContent = ar(new Date().getFullYear());
 
   if (localStorage.getItem('tayf:age') !== 'yes') {

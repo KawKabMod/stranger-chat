@@ -144,12 +144,26 @@ function cleanId(raw) {
   if (typeof raw !== 'string') return '';
   return raw.replace(/[^a-zA-Z0-9_-]/g, '').slice(0, MAX_ID_LENGTH);
 }
+function cleanAvatar(raw) {
+  if (typeof raw !== 'string') return '';
+  const s = raw.trim();
+  if (s.length > 120000) return '';
+  if (!/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(s)) return '';
+  return s;
+}
 function profileOf(state) {
   return {
     name: state.name || 'غريب',
     gender: state.gender === 'girl' ? 'girl' : 'boy',
     country: state.country || 'XX',
+    avatar: state.avatar || '',
   };
+}
+// بيانات الصديق المحفوظة: بدون الصورة (الصورة لا تُخزَّن على السيرفر)
+function storedMemberOf(state) {
+  const p = profileOf(state);
+  delete p.avatar;
+  return { deviceId: state.deviceId, ...p };
 }
 
 function isBlocked(a, b) {
@@ -343,6 +357,7 @@ function handleConnection(ws, req) {
         state.name = cleanName(msg.name);
         state.gender = msg.gender === 'girl' ? 'girl' : 'boy';
         state.deviceId = cleanId(msg.deviceId);
+        state.avatar = cleanAvatar(msg.avatar);
         state.birthOk = true;
 
         // إعادة الاتصال بعد انقطاع النت: لمّ الشمل مع الطرف الذي كان ينتظر
@@ -457,6 +472,16 @@ function handleConnection(ws, req) {
         break;
       }
 
+      case 'profile_update': {
+        const name = cleanName(msg.name);
+        if (name) state.name = name;
+        if (msg.avatar !== undefined) state.avatar = cleanAvatar(msg.avatar);
+        if (state.partner) {
+          safeSend(state.partner, { type: 'peer_profile', profile: profileOf(state) });
+        }
+        break;
+      }
+
       /* الأصدقاء */
       case 'friend_request': {
         if (!state.partner) return;
@@ -479,8 +504,8 @@ function handleConnection(ws, req) {
         if (msg.accept === true) {
           const friendId = crypto.randomUUID();
           const members = [
-            { deviceId: requesterState.deviceId, ...profileOf(requesterState) },
-            { deviceId: state.deviceId, ...profileOf(state) },
+            storedMemberOf(requesterState),
+            storedMemberOf(state),
           ];
           friends.set(friendId, { friendId, members, createdAt: Date.now() });
           safeSend(requester, { type: 'friend_added', friendId, friend: profileOf(state) });
@@ -501,6 +526,11 @@ function handleConnection(ws, req) {
           safeSend(ws, { type: 'error', code: 'friend_not_found' });
           return;
         }
+        if (deviceId) state.deviceId = deviceId;
+        const joinName = cleanName(msg.name);
+        if (joinName) state.name = joinName;
+        if (msg.gender === 'girl' || msg.gender === 'boy') state.gender = msg.gender;
+        if (msg.avatar !== undefined) state.avatar = cleanAvatar(msg.avatar);
         dequeue(ws);
         if (state.partner) unpair(ws, 'skip');
         const waiting = friendWait.get(friendId);

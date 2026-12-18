@@ -164,12 +164,25 @@ const assertNone = async (c, type) => {
   const N2 = new FakeSocket('N2', '10.0.0.8');
   await tick();
   N2.clear();
-  N2.json({ type: 'join', ageOk: true, birthOk: true, name: 'زيد', gender: 'boy', deviceId: 'dev-n' });
+  N2.json({ type: 'join', ageOk: true, birthOk: true, name: 'زيد', gender: 'boy', deviceId: 'dev-n', avatar: 'data:image/png;base64,BBBB' });
   const m2 = await assertNext(M, 'matched');
   const n2 = await assertNext(N2, 'matched');
   assert.equal(m2.resumed, true);
   assert.equal(n2.resumed, true);
   assert.equal((await assertNext(M, 'peer_net')).status, 'ok');
+  assert.equal(m2.partner.avatar, 'data:image/png;base64,BBBB');
+
+  // 12ب) تحديث الملف: الاسم والصورة يصلان للطرف الآخر، والصورة غير الصالحة تُتجاهل
+  M.clear(); N2.clear();
+  M.json({ type: 'profile_update', name: 'مريم٢', avatar: 'data:image/jpeg;base64,AAAA' });
+  const peerProfile = await assertNext(N2, 'peer_profile');
+  assert.equal(peerProfile.profile.name, 'مريم٢');
+  assert.equal(peerProfile.profile.gender, 'girl');
+  assert.equal(peerProfile.profile.avatar, 'data:image/jpeg;base64,AAAA');
+  M.json({ type: 'profile_update', name: 'مريم٣', avatar: 'data:text/html;base64,AAAA' });
+  const peerProfile2 = await assertNext(N2, 'peer_profile');
+  assert.equal(peerProfile2.profile.name, 'مريم٣');
+  assert.equal(peerProfile2.profile.avatar, '');
 
   // 13) إغلاق كل الاتصالات
   A.close();

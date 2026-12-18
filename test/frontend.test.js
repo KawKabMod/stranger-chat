@@ -18,6 +18,7 @@ const rxEmojis = [...html.matchAll(/class="rx-opt" data-emoji="([^"]+)"/g)].map(
 const EXPECTED_REACTIONS = ['❤️', '😍', '😔', '😂', '🙂', '🫣', '🥲', '🙈', '🤍', '👍', '👌'];
 const NET_BAD_AR = 'النت مش حلو عند الطرف الاخر برجاء الانتظار ...';
 const NET_BAD_EN = "The other person's internet isn't great right now. Please wait ...";
+const AVATAR_DATA = 'data:image/jpeg;base64,AAAA';
 
 const allEls = [];
 class FakeEl {
@@ -85,6 +86,12 @@ class FakeEl {
     const i = this.parentElement.children.indexOf(this);
     if (i !== -1) this.parentElement.children.splice(i, 1);
     this.parentElement = null;
+  }
+  getContext() {
+    return { drawImage() {} };
+  }
+  toDataURL() {
+    return AVATAR_DATA;
   }
 }
 
@@ -165,6 +172,15 @@ const sandbox = {
     removeItem: (k) => { delete store[k]; },
   },
   WebSocket: FakeWebSocket,
+  URL: { createObjectURL: () => 'blob:fake', revokeObjectURL() {} },
+  Image: class {
+    constructor() { this.naturalWidth = 400; this.naturalHeight = 300; }
+    set src(value) {
+      this._src = value;
+      Promise.resolve().then(() => { if (this.onload) this.onload(); });
+    }
+    get src() { return this._src; }
+  },
   setTimeout: () => 1,
   clearTimeout: () => {},
   console,
@@ -212,7 +228,9 @@ const tick = () => new Promise((r) => setImmediate(r));
   els.birthInput.value = '1990-05-05';
   els.profileSave.dispatch('click');
   assert.equal(els.profileGate.hidden, true);
-  assert.deepEqual(JSON.parse(store['tayf:profile']), { name: 'نور', gender: 'girl', birth: '1990-05-05' });
+  assert.deepEqual(JSON.parse(store['tayf:profile']), { name: 'نور', gender: 'girl', birth: '1990-05-05', avatar: '' });
+  assert.equal(els.myAvatar.textContent, 'ن');
+  assert.equal(els.myName.textContent, 'نور');
 
   // 5) زر الثيم
   els.themeBtn.dispatch('click');
@@ -245,6 +263,51 @@ const tick = () => new Promise((r) => setImmediate(r));
   assert.equal(els.peerGender.textContent, 'ذكر');
   assert.equal(els.chatBody.children.length, 1);
   assert.ok(els.chatBody.children[0].className.includes('msg-row--system'));
+
+  // 7ب) تعديل الملف أثناء الدردشة: الاسم والصورة يتغيران، الجنس وتاريخ الميلاد ثابتان
+  els.profileBtn.dispatch('click');
+  assert.equal(els.profileGate.hidden, false);
+  assert.equal(els.profileCancel.hidden, false);
+  assert.equal(els.profileTitle.textContent, 'ملفك الشخصي');
+  assert.equal(els.profileSave.textContent, 'حفظ التعديلات');
+  assert.equal(els.genderBoy.disabled, true);
+  assert.equal(els.genderGirl.disabled, true);
+  assert.equal(els.birthInput.disabled, true);
+  assert.equal(els.genderLockHint.hidden, false);
+  assert.equal(els.birthLockHint.hidden, false);
+  assert.equal(els.photoRemove.hidden, true);
+  els.profileCancel.dispatch('click');
+  assert.equal(els.profileGate.hidden, true);
+
+  els.chatProfileBtn.dispatch('click');
+  assert.equal(els.profileGate.hidden, false);
+  els.genderBoy.dispatch('click'); // لا يغيّر الجنس
+  els.birthInput.value = '1980-01-01'; // قيمة مزروعة لا تغيّر التاريخ المحفوظ
+  els.nameInput.value = 'نور الهدى';
+  els.photoInput.files = [{ type: 'image/png', size: 2048 }];
+  els.photoInput.dispatch('change');
+  await tick();
+  await tick();
+  assert.equal(els.photoRemove.hidden, false);
+  assert.equal(els.photoPick.textContent, 'تغيير الصورة');
+  assert.equal(els.profileAvatar.classList.contains('avatar--photo'), true);
+  assert.equal(els.profileError.textContent, '');
+  els.profileSave.dispatch('click');
+  assert.equal(els.profileGate.hidden, true);
+  assert.deepEqual(JSON.parse(store['tayf:profile']), {
+    name: 'نور الهدى', gender: 'girl', birth: '1990-05-05', avatar: AVATAR_DATA,
+  });
+  assert.deepEqual(ws.last('profile_update'), { type: 'profile_update', name: 'نور الهدى', avatar: AVATAR_DATA });
+  assert.equal(els.myAvatar.classList.contains('avatar--photo'), true);
+  assert.equal(els.myName.textContent, 'نور الهدى');
+
+  // صورة الطرف الآخر القادمة من السيرفر تظهر في الرأس، وغير الصالحة تُتجاهل
+  ws.server({ type: 'peer_profile', profile: { name: 'سامي', gender: 'boy', country: 'EG', avatar: AVATAR_DATA } });
+  assert.equal(els.peerAvatar.classList.contains('avatar--photo'), true);
+  assert.equal(els.peerAvatar.textContent, '');
+  ws.server({ type: 'peer_profile', profile: { name: 'سامي', gender: 'boy', country: 'EG', avatar: 'javascript:alert(1)' } });
+  assert.equal(els.peerAvatar.classList.contains('avatar--photo'), false);
+  assert.equal(els.peerAvatar.textContent, 'س');
 
   // 8) إرسال رسالة بمعرّف
   els.msgInput.value = 'مرحبًا';
