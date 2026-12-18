@@ -130,12 +130,15 @@
       cancelReply: 'إلغاء الرد',
       peerOffline: 'الشخص ده مش متصل دلوقتي.',
       requestPending: 'فيه طلب صداقة معلّق بالفعل.',
+      alreadyFriends: 'أنتم أصدقاء بالفعل.',
       voice: 'تسجيل صوتي',
       voiceStop: 'إيقاف التسجيل',
       voiceUnsupported: 'التسجيل الصوتي مش مدعوم على المتصفح ده.',
       micDenied: 'لازم تسمح بالميكروفون عشان تسجّل.',
       voiceTooLong: 'التسجيل طويل أوي. جرّب تسجيل أقصر.',
       voiceMsg: 'رسالة صوتية',
+      voicePlay: 'تشغيل التسجيل',
+      voicePause: 'إيقاف التسجيل',
       block: 'حظر',
       blockTitle: 'حظر هذا الشخص؟',
       blockDesc: 'مش هتتطابق معاه تاني، والمحادثة هتقفل.',
@@ -143,6 +146,23 @@
       blockedYou: 'حظرت هذا الشخص.',
       blockedNoticeTitle: 'تم حظرك من الشخص',
       blockedNoticeDesc: 'في حال تكرار البلوكات أو الإبلاغات عليك قد تتعرض لحظر نهائي من الموقع.',
+      account: 'الحساب',
+      accountTitle: 'الحساب',
+      accountDesc: 'مفيش حسابات على طيف. احفظ كود الاسترجاع عشان بياناتك متضيعش لو غيّرت جهازك.',
+      recoveryCode: 'كود الاسترجاع',
+      restoreLabel: 'عندك كود؟ استرجع حسابك',
+      restore: 'استرجاع',
+      restoreInvalid: 'الكود مش صحيح.',
+      restoreDone: 'تم الاسترجاع، هيتم تحديث الصفحة.',
+      deleteAccount: 'حذف الحساب',
+      deleteAccountDesc: 'بياناتك هتتحذف خلال ٣٠ يوم. لو رجعت قبلها بيتلغى الحذف، وبعدها بتتحذف نهائيًا.',
+      deleteConfirm: 'اضغط تاني للتأكيد',
+      deletedTitle: 'حسابك مجدول للحذف',
+      deletedDesc: 'هيتحذف نهائيًا بعد ٣٠ يوم. لو عايز ترجع، استرجع خلال المدة دي.',
+      restoreAccount: 'استرجاع الحساب',
+      accountRestored: 'تم استرجاع الحساب.',
+      accountPurged: 'الحساب اتحذف نهائيًا.',
+      accountNone: 'مفيش حساب مجدول للحذف.',
       searching: 'جاري البحث عن شخص جديد…',
       searchingDesc: 'استنى لحظة… هنوصلك بأول شخص متاح.',
       connectError: 'تعذّر الاتصال بالسيرفر',
@@ -315,12 +335,15 @@
       cancelReply: 'Cancel reply',
       peerOffline: "That person isn't online right now.",
       requestPending: 'There is already a pending friend request.',
+      alreadyFriends: "You're already friends.",
       voice: 'Voice note',
       voiceStop: 'Stop recording',
       voiceUnsupported: 'Voice recording is not supported in this browser.',
       micDenied: 'Allow microphone access to record.',
       voiceTooLong: 'That recording is too long. Try a shorter one.',
       voiceMsg: 'Voice message',
+      voicePlay: 'Play voice note',
+      voicePause: 'Pause voice note',
       block: 'Block',
       blockTitle: 'Block this person?',
       blockDesc: "You won't be matched with them again, and this chat ends.",
@@ -328,6 +351,23 @@
       blockedYou: 'You blocked this person.',
       blockedNoticeTitle: 'You were blocked',
       blockedNoticeDesc: 'Repeated blocks or reports against you may lead to a permanent ban from the site.',
+      account: 'Account',
+      accountTitle: 'Account',
+      accountDesc: 'Tayf has no accounts. Save your recovery code so your data isn’t lost when you change device.',
+      recoveryCode: 'Recovery code',
+      restoreLabel: 'Have a code? Restore your account',
+      restore: 'Restore',
+      restoreInvalid: 'That code is not valid.',
+      restoreDone: 'Restored. Reloading…',
+      deleteAccount: 'Delete account',
+      deleteAccountDesc: 'Your data is deleted within 30 days. If you come back before that, the deletion is cancelled; after it, it’s permanent.',
+      deleteConfirm: 'Tap again to confirm',
+      deletedTitle: 'Your account is scheduled for deletion',
+      deletedDesc: 'It will be permanently deleted after 30 days. If you want to come back, restore it within that time.',
+      restoreAccount: 'Restore account',
+      accountRestored: 'Account restored.',
+      accountPurged: 'Account permanently deleted.',
+      accountNone: 'No scheduled deletion found.',
       searching: 'Looking for someone new…',
       searchingDesc: 'Hang tight… we’ll connect you with the next available person.',
       connectError: "Couldn't connect",
@@ -454,7 +494,9 @@
   const historyList = $('historyList');
   const closeHistory = $('closeHistory');
   const voiceBtn = $('voiceBtn');
-  const recordingChip = $('recordingChip');
+  const recUi = $('recUi');
+  const recCancel = $('recCancel');
+  const recSend = $('recSend');
   const recordingTime = $('recordingTime');
   const replyPreview = $('replyPreview');
   const replyPreviewName = $('replyPreviewName');
@@ -466,6 +508,19 @@
   const cancelBlock = $('cancelBlock');
   const blockedBar = $('blockedBar');
   const unblockBtn = $('unblockBtn');
+
+  const profileAccountRow = $('profileAccountRow');
+  const accountBtn = $('accountBtn');
+  const accountModal = $('accountModal');
+  const accountCode = $('accountCode');
+  const copyAccountCode = $('copyAccountCode');
+  const closeAccount = $('closeAccount');
+  const restoreInput = $('restoreInput');
+  const restoreError = $('restoreError');
+  const restoreBtn = $('restoreBtn');
+  const deleteAccountBtn = $('deleteAccountBtn');
+  const deletedGate = $('deletedGate');
+  const undeleteBtn = $('undeleteBtn');
 
   const siteHeader = $('siteHeader');
   const landing = $('landing');
@@ -481,6 +536,7 @@
   const skipBtn = $('skipBtn');
   const reportBtn = $('reportBtn');
   const addFriendBtn = $('addFriendBtn');
+  const friendTag = $('friendTag');
   const friendsBtn = $('friendsBtn');
   const typingRow = $('typingRow');
   const exitChatBtn = $('exitChatBtn');
@@ -527,6 +583,7 @@
   /* =============================== حالة =============================== */
   const PROFILE_KEY = 'tayf:profile';
   const DEVICE_KEY = 'tayf:device';
+  const SECRET_KEY = 'tayf:secret';
   const FRIENDS_KEY = 'tayf:friends';
   const HISTORY_KEY = 'tayf:history';
   const ACTIVE_KEY = 'tayf:active';
@@ -549,6 +606,7 @@
   let profileEditing = false;
   let replyTarget = null;
   let blockedPeerId = null;
+  let friendRequestPending = false;
 
   function uid() {
     return 't' + Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-6);
@@ -557,6 +615,11 @@
     let id = localStorage.getItem(DEVICE_KEY);
     if (!id) { id = uid() + uid(); localStorage.setItem(DEVICE_KEY, id); }
     return id;
+  }
+  function getDeviceSecret() {
+    let s = localStorage.getItem(SECRET_KEY);
+    if (!s) { s = uid() + uid(); localStorage.setItem(SECRET_KEY, s); }
+    return s;
   }
   function getProfile() {
     try { return JSON.parse(localStorage.getItem(PROFILE_KEY) || 'null'); } catch { return null; }
@@ -729,6 +792,7 @@
     profileDesc.setAttribute('data-i18n', profileEditing ? 'editProfileDesc' : 'profileDesc');
     profileSave.setAttribute('data-i18n', profileEditing ? 'saveChanges' : 'letsGo');
     profileCancel.hidden = !profileEditing;
+    profileAccountRow.hidden = !profileEditing;
     applyLang();
     refreshProfilePhotoUi();
     profileError.textContent = '';
@@ -832,6 +896,7 @@
         ws = socket;
         socket.addEventListener('open', () => {
           hideNetBanner();
+          if (!localStorage.getItem('tayf:deletedAt')) send({ type: 'friend_sync', deviceId: getDeviceId(), secret: getDeviceSecret() });
           if (pendingJoin && (state === 'waiting' || state === 'friend_wait' || (state === 'chatting'))) {
             // resend join after reconnect (also used for resume)
             sendJoin(pendingJoin);
@@ -876,9 +941,9 @@
     const p = getProfile() || {};
     const avatar = safeAvatar(p.avatar);
     if (join.mode === 'friend') {
-      send({ type: 'friend_join', friendId: join.friendId, deviceId: getDeviceId(), name: p.name || '', gender: p.gender || 'boy', avatar });
+      send({ type: 'friend_join', friendId: join.friendId, deviceId: getDeviceId(), secret: getDeviceSecret(), name: p.name || '', gender: p.gender || 'boy', avatar });
     } else {
-      send({ type: 'join', ageOk: true, birthOk: true, name: p.name || '', gender: p.gender || 'boy', deviceId: getDeviceId(), avatar });
+      send({ type: 'join', ageOk: true, birthOk: true, name: p.name || '', gender: p.gender || 'boy', deviceId: getDeviceId(), secret: getDeviceSecret(), avatar });
     }
   }
 
@@ -949,6 +1014,21 @@
     }
   }
 
+  function isCurrentPeerFriend() {
+    if (pendingJoin && pendingJoin.mode === 'friend') return true;
+    if (currentPartner && currentPartner.isFriend) return true;
+    const peerId = currentPartner && currentPartner.deviceId;
+    if (!peerId) return false;
+    return getFriends().some((f) => f.peerId === peerId);
+  }
+  function updateFriendAction() {
+    const chatting = state === 'chatting';
+    const isFriend = chatting && isCurrentPeerFriend();
+    addFriendBtn.hidden = !chatting || isFriend;
+    friendTag.hidden = !(chatting && isFriend);
+    addFriendBtn.disabled = friendRequestPending;
+  }
+
   function updateHeadForState() {
     const chatting = state === 'chatting';
     const waiting = state === 'waiting' || state === 'friend_wait';
@@ -957,7 +1037,7 @@
     skipBtn.hidden = state === 'friend_wait';
     reportBtn.hidden = !chatting;
     blockBtn.hidden = !chatting;
-    addFriendBtn.hidden = !chatting;
+    updateFriendAction();
     friendsBtn.hidden = chatting;
   }
 
@@ -985,6 +1065,7 @@
     localStorage.removeItem(ACTIVE_KEY);
     blockedBar.hidden = true;
     blockedPeerId = null;
+    friendRequestPending = false;
     state = 'idle';
     pendingJoin = null;
     clearChat();
@@ -1008,6 +1089,7 @@
   }
   function goChatting(partner, resumed) {
     state = 'chatting';
+    friendRequestPending = false;
     if (!resumed) clearChat();
     setOverlay('chatting');
     setPeer('chatting', partner || { name: t('stranger'), gender: 'boy', country: 'XX' });
@@ -1099,6 +1181,12 @@
     return wrap;
   }
 
+  const ICON_PLAY = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l10-6.5-10-6.5Z"/></svg>';
+  const ICON_PAUSE = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="7" y="5.5" width="3.6" height="13" rx="1"/><rect x="13.4" y="5.5" width="3.6" height="13" rx="1"/></svg>';
+  function fmtClock(sec) {
+    const s = Math.max(0, Math.floor(Number(sec) || 0));
+    return ar(Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'));
+  }
   function addVoiceBubble(kind, audio, duration, msgId, replyTo) {
     const src = safeAudio(audio);
     if (!src) return null;
@@ -1114,11 +1202,54 @@
       quote.textContent = (replyTo.name ? replyTo.name + ': ' : '') + replyTo.text;
       el.appendChild(quote);
     }
+    const box = document.createElement('div');
+    box.className = 'voice-player';
+    const play = document.createElement('button');
+    play.type = 'button';
+    play.className = 'voice-play';
+    play.setAttribute('aria-label', t('voicePlay'));
+    play.innerHTML = ICON_PLAY;
+    const track = document.createElement('span');
+    track.className = 'voice-track';
+    const fill = document.createElement('span');
+    fill.className = 'voice-fill';
+    track.appendChild(fill);
+    const time = document.createElement('span');
+    time.className = 'voice-time';
+    time.textContent = fmtClock(duration);
     const player = document.createElement('audio');
-    player.controls = true;
     player.preload = 'metadata';
     player.src = src;
-    el.appendChild(player);
+    box.appendChild(play);
+    box.appendChild(track);
+    box.appendChild(time);
+    box.appendChild(player);
+
+    play.addEventListener('click', () => {
+      if (typeof player.play !== 'function') return;
+      if (player.paused) {
+        player.play().catch(() => {});
+        play.innerHTML = ICON_PAUSE;
+        play.setAttribute('aria-label', t('voicePause'));
+      } else {
+        player.pause();
+        play.innerHTML = ICON_PLAY;
+        play.setAttribute('aria-label', t('voicePlay'));
+      }
+    });
+    player.addEventListener('timeupdate', () => {
+      const total = player.duration || Number(duration) || 0;
+      if (total) fill.style.width = Math.min(100, ((player.currentTime || 0) / total) * 100) + '%';
+      time.textContent = fmtClock(player.currentTime || 0);
+    });
+    player.addEventListener('ended', () => {
+      play.innerHTML = ICON_PLAY;
+      play.setAttribute('aria-label', t('voicePlay'));
+      fill.style.width = '0%';
+      time.textContent = fmtClock(duration);
+    });
+
+    el.appendChild(box);
     wrap.appendChild(el);
     addMsgExtras(wrap, msgId, kind, t('voiceMsg'));
 
@@ -1228,7 +1359,8 @@
   let recCancelled = false;
 
   function setRecordingUi(on) {
-    recordingChip.hidden = !on;
+    recUi.hidden = !on;
+    chatForm.classList.toggle('is-recording', on);
     voiceBtn.classList.toggle('is-recording', on);
     voiceBtn.setAttribute('aria-pressed', String(on));
     voiceBtn.title = on ? t('voiceStop') : t('voice');
@@ -1246,6 +1378,13 @@
   function cancelRecording() {
     if (recorder && recorder.state === 'recording') { recCancelled = true; recorder.stop(); }
   }
+  function stopRecording(sendIt) {
+    if (!recorder) return;
+    if (!sendIt) recCancelled = true;
+    if (recorder.state === 'recording') recorder.stop();
+  }
+  recSend.addEventListener('click', () => stopRecording(true));
+  recCancel.addEventListener('click', () => stopRecording(false));
   function updateRecTime() {
     const secs = Math.min(60, Math.floor((Date.now() - recStart) / 1000));
     recordingTime.textContent = ar(Math.floor(secs / 60) + ':' + String(secs % 60).padStart(2, '0'));
@@ -1465,11 +1604,11 @@
   }
 
   addFriendBtn.addEventListener('click', () => {
-    if (state !== 'chatting') return;
+    if (state !== 'chatting' || friendRequestPending || addFriendBtn.hidden) return;
     send({ type: 'friend_request' });
     toast(t('friendRequestSent'));
-    addFriendBtn.disabled = true;
-    setTimeout(() => { addFriendBtn.disabled = false; }, 4000);
+    friendRequestPending = true;
+    updateFriendAction();
   });
 
   friendsBtn.addEventListener('click', () => { renderFriends(); requestPresence(); friendsModal.hidden = false; });
@@ -1669,6 +1808,68 @@
   closeHistory.addEventListener('click', () => { historyModal.hidden = true; });
   historyModal.addEventListener('click', (e) => { if (e.target === historyModal) historyModal.hidden = true; });
 
+  /* =============================== الحساب =============================== */
+  let deleteArmed = false;
+
+  function formatRecoveryCode(id) {
+    const clean = String(id || '').replace(/[^a-zA-Z0-9]/g, '');
+    const secret = String(getDeviceSecret() || '').replace(/[^a-zA-Z0-9]/g, '');
+    if (!clean || !secret) return '';
+    return 'TAYF.' + clean + '.' + secret;
+  }
+  function parseRecoveryCode(raw) {
+    const parts = String(raw || '').trim().replace(/[^a-zA-Z0-9.]/g, '').split('.');
+    if (parts.length !== 3 || parts[0].toUpperCase() !== 'TAYF') return null;
+    const id = parts[1].toLowerCase();
+    const secret = parts[2].toLowerCase();
+    if (!/^[a-z0-9]{10,80}$/.test(id) || !/^[a-z0-9]{10,100}$/.test(secret)) return null;
+    return { id, secret };
+  }
+  function openAccount() {
+    accountCode.textContent = formatRecoveryCode(getDeviceId());
+    restoreInput.value = '';
+    restoreError.textContent = '';
+    deleteArmed = false;
+    deleteAccountBtn.textContent = t('deleteAccount');
+    accountModal.hidden = false;
+  }
+  accountBtn.addEventListener('click', openAccount);
+  closeAccount.addEventListener('click', () => { accountModal.hidden = true; });
+  accountModal.addEventListener('click', (e) => { if (e.target === accountModal) accountModal.hidden = true; });
+  copyAccountCode.addEventListener('click', async () => {
+    const code = accountCode.textContent || '';
+    if (typeof navigator === 'undefined' || !navigator.clipboard) { toast(code); return; }
+    try { await navigator.clipboard.writeText(code); toast(t('copied')); }
+    catch { toast(code); }
+  });
+  restoreBtn.addEventListener('click', () => {
+    const parsed = parseRecoveryCode(restoreInput.value);
+    if (!parsed) { restoreError.textContent = t('restoreInvalid'); return; }
+    localStorage.setItem(DEVICE_KEY, parsed.id);
+    localStorage.setItem(SECRET_KEY, parsed.secret);
+    toast(t('restoreDone'));
+    if (typeof location !== 'undefined' && typeof location.reload === 'function') location.reload();
+  });
+  deleteAccountBtn.addEventListener('click', () => {
+    if (!deleteArmed) {
+      deleteArmed = true;
+      deleteAccountBtn.textContent = t('deleteConfirm');
+      return;
+    }
+    ensureSocket().then(() => send({ type: 'delete_account', deviceId: getDeviceId(), secret: getDeviceSecret() })).catch(() => {});
+    ['tayf:profile', 'tayf:friends', 'tayf:history', 'tayf:active', 'tayf:age', 'tayf:lang', 'tayf:theme']
+      .forEach((k) => localStorage.removeItem(k));
+    localStorage.setItem('tayf:deletedAt', String(Date.now()));
+    accountModal.hidden = true;
+    profileGate.hidden = true;
+    deletedGate.hidden = false;
+    goIdle();
+    closeChatScreen();
+  });
+  undeleteBtn.addEventListener('click', () => {
+    ensureSocket().then(() => send({ type: 'account_check', deviceId: getDeviceId(), secret: getDeviceSecret() })).catch(() => {});
+  });
+
   copyFriendCode.addEventListener('click', async () => {
     const code = friendCodeValue.textContent || '';
     try { await navigator.clipboard.writeText(code); toast(t('copied')); }
@@ -1780,6 +1981,32 @@
         renderFriends();
         break;
       }
+      case 'friend_list':
+        (Array.isArray(msg.friends) ? msg.friends : []).forEach((f) => {
+          if (!f || !f.friendId) return;
+          addFriendLocal({
+            friendId: f.friendId,
+            peerId: f.peerId || '',
+            name: f.name || t('stranger'),
+            gender: f.gender === 'girl' ? 'girl' : 'boy',
+          });
+        });
+        renderFriends();
+        break;
+      case 'account_restored':
+        localStorage.removeItem('tayf:deletedAt');
+        deletedGate.hidden = true;
+        toast(t('accountRestored'));
+        if (localStorage.getItem('tayf:age') !== 'yes') ageGate.hidden = false;
+        else if (!getProfile() || !getProfile().birth) showProfileGate();
+        break;
+      case 'account_purged':
+      case 'account_none':
+        localStorage.removeItem('tayf:deletedAt');
+        deletedGate.hidden = true;
+        toast(t(msg.type === 'account_purged' ? 'accountPurged' : 'accountNone'));
+        ageGate.hidden = false;
+        break;
       case 'friend_request': {
         const from = msg.from || {};
         const fromCurrent = state === 'chatting' && currentPartner && from.deviceId && currentPartner.deviceId === from.deviceId;
@@ -1798,6 +2025,8 @@
         if (f.deviceId) {
           notifications = notifications.filter((n) => (n.deviceId || '') !== f.deviceId);
           renderNotifications();
+          if (currentPartner && currentPartner.deviceId === f.deviceId) currentPartner.isFriend = true;
+          updateFriendAction();
           const list = getHistory().map((h) => (h.peerId && h.peerId === f.deviceId ? { ...h, friendId: msg.friendId } : h));
           saveHistory(list);
           renderHistory();
@@ -1821,6 +2050,12 @@
         else if (msg.code === 'friend_not_found') toast(t('friendNotFound'));
         else if (msg.code === 'peer_offline') toast(t('peerOffline'));
         else if (msg.code === 'request_pending') toast(t('requestPending'));
+        else if (msg.code === 'already_friends') {
+          friendRequestPending = false;
+          if (currentPartner) currentPartner.isFriend = true;
+          updateFriendAction();
+          toast(t('alreadyFriends'));
+        }
         break;
     }
   }
@@ -1839,6 +2074,7 @@
       else if (!friendsModal.hidden) friendsModal.hidden = true;
       else if (!notifModal.hidden) notifModal.hidden = true;
       else if (!historyModal.hidden) historyModal.hidden = true;
+      else if (!accountModal.hidden) accountModal.hidden = true;
       else if (!friendCodeModal.hidden) friendCodeModal.hidden = true;
       else if (!friendReqModal.hidden) suspendFriendRequest();
     }
@@ -1855,10 +2091,17 @@
   }, 60000);
   yearEl.textContent = ar(new Date().getFullYear());
 
-  if (localStorage.getItem('tayf:age') !== 'yes') {
-    ageGate.hidden = false;
-  } else if (!getProfile() || !getProfile().birth) {
-    showProfileGate();
+  const DELETE_TTL = 30 * 24 * 60 * 60 * 1000;
+  const deletedAt = Number(localStorage.getItem('tayf:deletedAt') || 0);
+  if (deletedAt && Date.now() - deletedAt < DELETE_TTL) {
+    deletedGate.hidden = false;
+  } else {
+    if (deletedAt) localStorage.removeItem('tayf:deletedAt');
+    if (localStorage.getItem('tayf:age') !== 'yes') {
+      ageGate.hidden = false;
+    } else if (!getProfile() || !getProfile().birth) {
+      showProfileGate();
+    }
   }
 
   // استرجاع المحادثة بعد الريفريش: نرجع لنفس الشات لو لسه مفتوح
@@ -1872,7 +2115,7 @@
   }
   const activeJoin = readActive();
   const activeProfile = getProfile();
-  if (activeJoin && localStorage.getItem('tayf:age') === 'yes' && activeProfile && activeProfile.birth) {
+  if (activeJoin && deletedGate.hidden && localStorage.getItem('tayf:age') === 'yes' && activeProfile && activeProfile.birth) {
     startJoin(activeJoin);
   }
 

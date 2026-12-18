@@ -99,8 +99,8 @@ class FakeEl {
 const initiallyHidden = new Set([
   'ageGate', 'ageDenied', 'profileGate', 'chatScreen', 'searchRing', 'typingRow',
   'chatForm', 'chatBody', 'cancelSearchBtn', 'reportModal', 'rxPicker',
-  'friendReqModal', 'friendCodeModal', 'friendsModal', 'toast', 'notifModal', 'historyModal', 'recordingChip',
-  'blockModal', 'blockedBar', 'replyPreview',
+  'friendReqModal', 'friendCodeModal', 'friendsModal', 'toast', 'notifModal', 'historyModal', 'recUi',
+  'blockModal', 'blockedBar', 'replyPreview', 'deletedGate', 'accountModal', 'profileAccountRow',
 ]);
 const els = {};
 for (const id of htmlIds) els[id] = new FakeEl(id, initiallyHidden.has(id));
@@ -206,6 +206,7 @@ const tick = () => new Promise((r) => setImmediate(r));
   assert.equal(ws.url, 'ws://example.test/ws');
   ws.open();
   assert.equal(ws.last('join'), undefined);
+  assert.deepEqual(ws.last('friend_sync'), { type: 'friend_sync', deviceId: store['tayf:device'], secret: store['tayf:secret'] });
   assert.equal(document.documentElement.getAttribute('data-theme'), 'dark');
 
   // 2) عدّاد المتصلين
@@ -390,8 +391,10 @@ const tick = () => new Promise((r) => setImmediate(r));
   ws.server({ type: 'message', id: 'v1', kind: 'voice', audio: VOICE_DATA, duration: 4 });
   const voiceRow = els.chatBody.children[els.chatBody.children.length - 1];
   assert.ok(voiceRow.className.includes('msg-row--theirs'));
-  assert.equal(voiceRow.children[0].children[0].src, VOICE_DATA);
-  assert.equal(voiceRow.children[0].children[0].controls, true);
+  const voiceBox = voiceRow.children[0].children[0];
+  assert.equal(voiceBox.className, 'voice-player');
+  assert.equal(voiceBox.children[0].className, 'voice-play');
+  assert.equal(voiceBox.children[3].src, VOICE_DATA);
   const countBeforeBadVoice = els.chatBody.children.length;
   ws.server({ type: 'message', id: 'v2', kind: 'voice', audio: 'data:text/html;base64,AAAA' });
   assert.equal(els.chatBody.children.length, countBeforeBadVoice);
@@ -412,14 +415,20 @@ const tick = () => new Promise((r) => setImmediate(r));
   assert.deepEqual(ws.last('report'), { type: 'report', reason: 'إزعاج' });
 
   // 12) طلب صداقة -> قبول -> كود
-  ws.server({ type: 'matched', partner: { name: 'ليلى', gender: 'girl', country: 'MA' } });
+  ws.server({ type: 'matched', partner: { name: 'ليلى', gender: 'girl', country: 'MA', deviceId: 'dev-l' } });
+  const reqCountBefore = ws.sent.filter((m) => m.type === 'friend_request').length;
   els.addFriendBtn.dispatch('click');
   assert.deepEqual(ws.last('friend_request'), { type: 'friend_request' });
+  assert.equal(els.addFriendBtn.disabled, true);
+  els.addFriendBtn.dispatch('click');
+  assert.equal(ws.sent.filter((m) => m.type === 'friend_request').length, reqCountBefore + 1, 'طلب صداقة واحد فقط');
   ws.server({ type: 'friend_request', from: { name: 'ليلى', gender: 'girl', country: 'MA' } });
   assert.equal(els.friendReqModal.hidden, false);
   els.acceptFriend.dispatch('click');
   assert.deepEqual(ws.last('friend_response'), { type: 'friend_response', accept: true });
   ws.server({ type: 'friend_added', friendId: 'friend-1', friend: { name: 'ليلى', gender: 'girl', country: 'MA', deviceId: 'dev-l' } });
+  assert.equal(els.addFriendBtn.hidden, true, 'زر الإضافة يختفي بعد الصداقة');
+  assert.equal(els.friendTag.hidden, false, 'تظهر كلمة صديق');
   assert.equal(els.friendCodeModal.hidden, false);
   assert.equal(els.friendCodeValue.textContent, 'friend-1');
   assert.ok(JSON.parse(store['tayf:friends']).some((f) => f.friendId === 'friend-1'));
@@ -500,6 +509,38 @@ const tick = () => new Promise((r) => setImmediate(r));
   ws.server({ type: 'blocked' });
   assert.match(els.overlayTitle.textContent, /تم حظرك/);
   els.exitChatBtn.dispatch('click');
+
+  // 18) الحساب: مزامنة الأصدقاء، كود الاسترجاع، والحذف المجدول
+  ws.server({ type: 'friend_list', friends: [{ friendId: 'friend-9', name: 'وائل', gender: 'boy', peerId: 'dev-w' }] });
+  assert.ok(JSON.parse(store['tayf:friends']).some((f) => f.friendId === 'friend-9'));
+
+  const deviceBeforeDelete = store['tayf:device'];
+  els.chatProfileBtn.dispatch('click');
+  assert.equal(els.profileGate.hidden, false);
+  assert.equal(els.profileAccountRow.hidden, false);
+  els.accountBtn.dispatch('click');
+  assert.equal(els.accountModal.hidden, false);
+  assert.ok(els.accountCode.textContent.startsWith('TAYF.'));
+  els.restoreInput.value = 'not-a-code';
+  els.restoreBtn.dispatch('click');
+  assert.match(els.restoreError.textContent, /مش صحيح/);
+
+  els.deleteAccountBtn.dispatch('click');
+  assert.equal(els.deleteAccountBtn.textContent, 'اضغط تاني للتأكيد');
+  els.deleteAccountBtn.dispatch('click');
+  await tick();
+  assert.equal(ws.last('delete_account').deviceId, deviceBeforeDelete);
+  assert.equal(store['tayf:profile'], undefined);
+  assert.ok(store['tayf:deletedAt']);
+  assert.equal(els.deletedGate.hidden, false);
+  assert.equal(els.accountModal.hidden, true);
+
+  els.undeleteBtn.dispatch('click');
+  await tick();
+  assert.equal(ws.last('account_check').deviceId, store['tayf:device']);
+  ws.server({ type: 'account_restored' });
+  assert.equal(els.deletedGate.hidden, true);
+  assert.equal(store['tayf:deletedAt'], undefined);
 
   console.log('✓ اختبار الواجهة نجح');
   process.exit(0);

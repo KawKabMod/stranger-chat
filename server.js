@@ -126,6 +126,17 @@ const reports = new Map();
 const blocks = new Map();
 /** deviceId -> آخر وقت ظهور (ms) */
 const lastSeen = new Map();
+/** deviceId -> وقت الحذف النهائي (ms) */
+const pendingDeletes = new Map();
+/** deviceId -> السر المحلي (لمنع انتحال الجهاز بمعرّفه العلني) */
+const deviceSecrets = new Map();
+
+function rememberSecret(deviceId, secret) {
+  if (!deviceId || !secret) return false;
+  const cur = deviceSecrets.get(deviceId);
+  if (!cur) { deviceSecrets.set(deviceId, secret); return true; }
+  return cur === secret;
+}
 /** عدد الاتصالات النشطة/المتاحة للإحصاء */
 let onlineCount = 0;
 /** friendId -> { friendId, members, createdAt } — في الذاكرة فقط */
@@ -186,6 +197,25 @@ function storedMemberOf(state) {
   const p = profileOf(state);
   delete p.avatar;
   return { deviceId: state.deviceId, ...p };
+}
+
+function purgeDevice(deviceId) {
+  if (!deviceId) return;
+  for (const [id, rec] of friends) {
+    if (rec && Array.isArray(rec.members) && rec.members.some((m) => m.deviceId === deviceId)) friends.delete(id);
+  }
+  blocks.delete(deviceId);
+  for (const set of blocks.values()) set.delete(deviceId);
+  lastSeen.delete(deviceId);
+  pendingDeletes.delete(deviceId);
+  deviceSecrets.delete(deviceId);
+}
+
+function purgeExpiredDeletes() {
+  const now = Date.now();
+  for (const [id, at] of pendingDeletes) {
+    if (now >= at) purgeDevice(id);
+  }
 }
 
 function isBlocked(a, b) {
@@ -370,6 +400,7 @@ function handleConnection(ws, req) {
 
     switch (msg.type) {
       case 'join': {
+        purgeExpiredDeletes();
         // يجب تأكيد السن (18+) قبل الدخول
         if (msg.ageOk !== true) {
           safeSend(ws, { type: 'error', code: 'age_required' });
@@ -385,6 +416,7 @@ function handleConnection(ws, req) {
         state.deviceId = cleanId(msg.deviceId);
         state.avatar = cleanAvatar(msg.avatar);
         state.birthOk = true;
+        rememberSecret(state.deviceId, cleanId(msg.secret));
 
         // إعادة الاتصال بعد انقطاع النت: لمّ الشمل مع الطرف الذي كان ينتظر
         const waiting = state.deviceId ? pending.get(state.deviceId) : null;
@@ -547,6 +579,51 @@ function handleConnection(ws, req) {
         break;
       }
 
+      case 'friend_sync': {
+        const deviceId = cleanId(msg.deviceId);
+        if (!rememberSecret(deviceId, cleanId(msg.secret))) { safeSend(ws, { type: 'error', code: 'bad_secret' }); break; }
+        const out = [];
+        for (const [friendId, rec] of friends) {
+          const me = rec.members.find((m) => m.deviceId === deviceId);
+          if (!me) continue;
+          const other = rec.members.find((m) => m.deviceId !== deviceId) || me;
+          out.push({
+            friendId,
+            peerId: other.deviceId || '',
+            name: other.name || '',
+            gender: other.gender === 'girl' ? 'girl' : 'boy',
+            country: other.country || 'XX',
+          });
+        }
+        safeSend(ws, { type: 'friend_list', friends: out });
+        break;
+      }
+
+      case 'delete_account': {
+        const deviceId = cleanId(msg.deviceId);
+        if (!deviceId) return;
+        if (!rememberSecret(deviceId, cleanId(msg.secret))) { safeSend(ws, { type: 'error', code: 'bad_secret' }); break; }
+        pendingDeletes.set(deviceId, Date.now() + 30 * 24 * 60 * 60 * 1000);
+        unpair(ws, 'ended');
+        dequeue(ws);
+        safeSend(ws, { type: 'account_deleted', deleteAfter: pendingDeletes.get(deviceId) });
+        break;
+      }
+
+      case 'account_check': {
+        const deviceId = cleanId(msg.deviceId);
+        if (!deviceId || !pendingDeletes.has(deviceId)) { safeSend(ws, { type: 'account_none' }); break; }
+        if (!rememberSecret(deviceId, cleanId(msg.secret))) { safeSend(ws, { type: 'error', code: 'bad_secret' }); break; }
+        if (Date.now() >= pendingDeletes.get(deviceId)) {
+          purgeDevice(deviceId);
+          safeSend(ws, { type: 'account_purged' });
+        } else {
+          pendingDeletes.delete(deviceId);
+          safeSend(ws, { type: 'account_restored' });
+        }
+        break;
+      }
+
       case 'profile_update': {
         const name = cleanName(msg.name);
         if (name) state.name = name;
@@ -573,6 +650,14 @@ function handleConnection(ws, req) {
         const partnerState = targetWs && clients.get(targetWs);
         if (!partnerState || targetWs === ws) { safeSend(ws, { type: 'error', code: 'peer_offline' }); break; }
         if (partnerState.friendRequestFrom) { safeSend(ws, { type: 'error', code: 'request_pending' }); break; }
+        let already = false;
+        if (state.deviceId && partnerState.deviceId) {
+          for (const rec of friends.values()) {
+            const ids = rec.members.map((m) => m.deviceId);
+            if (ids.includes(state.deviceId) && ids.includes(partnerState.deviceId)) { already = true; break; }
+          }
+        }
+        if (already) { safeSend(ws, { type: 'error', code: 'already_friends' }); break; }
         state.friendRequestTo = targetWs;
         partnerState.friendRequestFrom = ws;
         safeSend(targetWs, { type: 'friend_request', from: profileOf(state) });
@@ -612,6 +697,7 @@ function handleConnection(ws, req) {
           return;
         }
         if (deviceId) state.deviceId = deviceId;
+        rememberSecret(state.deviceId, cleanId(msg.secret));
         const joinName = cleanName(msg.name);
         if (joinName) state.name = joinName;
         if (msg.gender === 'girl' || msg.gender === 'boy') state.gender = msg.gender;

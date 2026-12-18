@@ -69,6 +69,8 @@ const assertNone = async (c, type) => {
   const storage = {
     get: async (k) => storageData.get(k),
     put: async (k, v) => { storageData.set(k, v); },
+    delete: async (k) => { storageData.delete(k); },
+    list: async ({ prefix } = {}) => new Map([...storageData].filter(([k]) => !prefix || k.startsWith(prefix))),
   };
   const lobby = new Lobby({ storage, waitUntil: (p) => p }, {});
   const connectTo = async (target, ip) => {
@@ -220,18 +222,10 @@ const assertNone = async (c, type) => {
   X.json({ type: 'message', kind: 'voice', audio: 'data:text/html;base64,AAAA' });
   await assertNone(Y, 'message');
 
-  // 10ج) طلب صداقة موجّه لجهاز معيّن (من سجل الدردشات) وقبوله
+  // 10ج) طلب صداقة مكرر لنفس الصديق مرفوض
   [X, Y].forEach((c) => c.clear());
   X.json({ type: 'friend_request', toDeviceId: 'dev-y' });
-  const targetedReq = await assertNext(Y, 'friend_request');
-  assert.equal(targetedReq.from.deviceId, 'dev-x');
-  assert.equal(targetedReq.from.name, 'سارة٣');
-  Y.json({ type: 'friend_response', accept: true });
-  const addedX = await assertNext(X, 'friend_added');
-  const addedY = await assertNext(Y, 'friend_added');
-  assert.equal(addedX.friendId, addedY.friendId);
-  X.json({ type: 'friend_request', toDeviceId: 'dev-none' });
-  assert.equal((await assertNext(X, 'error')).code, 'peer_offline');
+  assert.equal((await assertNext(X, 'error')).code, 'already_friends');
   [X, Y].forEach((c) => c.clear());
 
   // 10د) الحظر يمنع إعادة المطابقة، وإلغاء الحظر يرجعها
@@ -280,6 +274,42 @@ const assertNone = async (c, type) => {
   assert.equal(n2.partner.name, 'مريم');
   assert.equal(m2.partner.deviceId, 'dev-n');
   assert.equal(m2.partner.avatar, 'data:image/png;base64,BBBB');
+
+  // طلب صداقة موجّه لجهاز معيّن (من سجل الدردشات) وقبوله
+  [M, N2].forEach((c) => c.clear());
+  M.json({ type: 'friend_request', toDeviceId: 'dev-n' });
+  const targetedReq = await assertNext(N2, 'friend_request');
+  assert.equal(targetedReq.from.deviceId, 'dev-m');
+  N2.json({ type: 'friend_response', accept: true });
+  const addedM = await assertNext(M, 'friend_added');
+  const addedN = await assertNext(N2, 'friend_added');
+  assert.equal(addedM.friendId, addedN.friendId);
+  M.json({ type: 'friend_request', toDeviceId: 'dev-n' });
+  assert.equal((await assertNext(M, 'error')).code, 'already_friends');
+  M.json({ type: 'friend_request', toDeviceId: 'dev-none' });
+  assert.equal((await assertNext(M, 'error')).code, 'peer_offline');
+
+  // 11ب) الحساب: مزامنة الأصدقاء، استرجاع، وحذف نهائي بعد ٣٠ يوم
+  X.json({ type: 'friend_sync', deviceId: 'dev-x', secret: 'sec-x' });
+  const synced = await assertNext(X, 'friend_list');
+  assert.ok(synced.friends.length >= 1);
+  X.json({ type: 'delete_account', deviceId: 'dev-x', secret: 'sec-x' });
+  const del = await assertNext(X, 'account_deleted');
+  assert.ok(del.deleteAfter > Date.now());
+  X.json({ type: 'account_check', deviceId: 'dev-x', secret: 'sec-x' });
+  assert.equal((await assertNext(X, 'account_restored')).type, 'account_restored');
+
+  X.json({ type: 'delete_account', deviceId: 'dev-x', secret: 'sec-x' });
+  await assertNext(X, 'account_deleted');
+  const realNow = Date.now;
+  Date.now = () => realNow() + 31 * 24 * 60 * 60 * 1000;
+  X.json({ type: 'account_check', deviceId: 'dev-x', secret: 'sec-x' });
+  assert.equal((await assertNext(X, 'account_purged')).type, 'account_purged');
+  Date.now = realNow;
+  const leftover = [...storageData.entries()].filter(
+    ([k, rec]) => k.startsWith('friend:') && rec && Array.isArray(rec.members) && rec.members.some((m) => m.deviceId === 'dev-x')
+  );
+  assert.equal(leftover.length, 0, 'لا تبقى سجلات صداقة بعد الحذف النهائي');
 
   console.log('✓ اختبار منطق Cloudflare Workers نجح');
   process.exit(0);

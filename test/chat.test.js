@@ -215,6 +215,8 @@ const assertNone = async (c, type) => {
   const addedM = await assertNext(M, 'friend_added');
   const addedN = await assertNext(N2, 'friend_added');
   assert.equal(addedM.friendId, addedN.friendId);
+  M.json({ type: 'friend_request', toDeviceId: 'dev-n' });
+  assert.equal((await assertNext(M, 'error')).code, 'already_friends');
   M.json({ type: 'friend_request', toDeviceId: 'dev-none' });
   assert.equal((await assertNext(M, 'error')).code, 'peer_offline');
 
@@ -240,6 +242,44 @@ const assertNone = async (c, type) => {
   await assertNext(P, 'matched');
   await assertNext(Q, 'matched');
   P.close(); Q.close();
+
+  // 12و) الحساب: مزامنة الأصدقاء، استرجاع، وحذف نهائي بعد ٣٠ يوم
+  const U = new FakeSocket('U', '10.0.2.9');
+  const V = new FakeSocket('V', '10.0.2.10');
+  await tick();
+  U.clear(); V.clear();
+  U.json({ type: 'join', ageOk: true, birthOk: true, deviceId: 'dev-u' });
+  V.json({ type: 'join', ageOk: true, birthOk: true, deviceId: 'dev-v' });
+  await assertNext(U, 'matched');
+  await assertNext(V, 'matched');
+  U.clear(); V.clear();
+  U.json({ type: 'friend_request' });
+  await assertNext(V, 'friend_request');
+  V.json({ type: 'friend_response', accept: true });
+  const addedU = await assertNext(U, 'friend_added');
+  await assertNext(V, 'friend_added');
+
+  U.json({ type: 'friend_sync', deviceId: 'dev-u', secret: 'sec-u' });
+  const synced = await assertNext(U, 'friend_list');
+  assert.ok(synced.friends.some((f) => f.friendId === addedU.friendId && f.peerId === 'dev-v'));
+
+  U.json({ type: 'delete_account', deviceId: 'dev-u', secret: 'sec-u' });
+  const del = await assertNext(U, 'account_deleted');
+  assert.ok(del.deleteAfter > Date.now());
+  U.json({ type: 'account_check', deviceId: 'dev-u', secret: 'sec-u' });
+  assert.equal((await assertNext(U, 'account_restored')).type, 'account_restored');
+
+  U.json({ type: 'delete_account', deviceId: 'dev-u', secret: 'sec-u' });
+  await assertNext(U, 'account_deleted');
+  const realNow = Date.now;
+  Date.now = () => realNow() + 31 * 24 * 60 * 60 * 1000;
+  U.json({ type: 'account_check', deviceId: 'dev-u', secret: 'sec-u' });
+  assert.equal((await assertNext(U, 'account_purged')).type, 'account_purged');
+  Date.now = realNow;
+
+  V.json({ type: 'friend_join', friendId: addedU.friendId, deviceId: 'dev-v' });
+  assert.equal((await assertNext(V, 'error')).code, 'friend_not_found');
+  U.close(); V.close();
 
   // 13) إغلاق كل الاتصالات
   A.close();

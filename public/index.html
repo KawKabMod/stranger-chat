@@ -48,6 +48,20 @@
     </div>
   </div>
 
+  <!-- حساب مجدول للحذف -->
+  <div class="gate" id="deletedGate" hidden role="dialog" aria-modal="true" aria-labelledby="deletedTitle">
+    <div class="gate-card">
+      <span class="gate-mark gate-mark--danger" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4.5h6V7M6.5 7l1 13h9l1-13"/><path d="M10 11v5M14 11v5"/></svg>
+      </span>
+      <h2 id="deletedTitle" data-i18n="deletedTitle">حسابك مجدول للحذف</h2>
+      <p data-i18n="deletedDesc">هيتحذف نهائيًا بعد ٣٠ يوم. لو عايز ترجع، استرجع خلال المدة دي.</p>
+      <div class="gate-actions">
+        <button type="button" class="btn btn-primary" id="undeleteBtn" data-i18n="restoreAccount">استرجاع الحساب</button>
+      </div>
+    </div>
+  </div>
+
   <!-- الاسم والجنس وتاريخ الميلاد (وصورة اختيارية) -->
   <div class="gate" id="profileGate" hidden role="dialog" aria-modal="true" aria-labelledby="profileTitle">
     <div class="gate-card gate-card--wide">
@@ -81,6 +95,9 @@
       <div class="gate-actions">
         <button type="button" class="btn btn-primary btn-block" id="profileSave" data-i18n="letsGo">يلا، ابدأ</button>
         <button type="button" class="btn btn-ghost btn-block" id="profileCancel" data-i18n="cancelEdit" hidden>إلغاء</button>
+      </div>
+      <div class="profile-account" id="profileAccountRow" hidden>
+        <button type="button" class="btn btn-soft" id="accountBtn" data-i18n="account">الحساب</button>
       </div>
     </div>
   </div>
@@ -290,6 +307,10 @@
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="8" r="3.2"/><path d="M4.2 19c.5-3 2.7-4.6 5.8-4.6 1.2 0 2.3.3 3.2.8"/><path d="M18 14v6M15 17h6"/></svg>
               <span class="btn-label" data-i18n="addFriend">أضف صديق</span>
             </button>
+            <span class="friend-tag" id="friendTag" hidden>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="8" r="3.2"/><path d="M4.2 19c.5-3 2.7-4.6 5.8-4.6 1.2 0 2.3.3 3.2.8"/><path d="M15 17.5l2 2 4-4.5"/></svg>
+              <span data-i18n="friend">صديق</span>
+            </span>
             <button type="button" class="btn btn-soft" id="skipBtn" title="انتقل إلى شخص جديد" aria-label="تخطَّ">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 6l6 6-6 6M13 6l6 6-6 6"/></svg>
               <span class="btn-label" data-i18n="skip">تخطَّ</span>
@@ -344,7 +365,17 @@
           <button type="button" class="icon-btn voice-btn" id="voiceBtn" aria-label="تسجيل صوتي" title="تسجيل صوتي" aria-pressed="false">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3.5" width="6" height="11" rx="3"/><path d="M6 11a6 6 0 0 0 12 0"/><path d="M12 17v3.5"/></svg>
           </button>
-          <span class="recording-chip" id="recordingChip" hidden><span class="rec-dot" aria-hidden="true"></span><b id="recordingTime">٠:٠٠</b></span>
+          <div class="rec-ui" id="recUi" hidden>
+            <span class="rec-dot" aria-hidden="true"></span>
+            <b class="rec-time" id="recordingTime">٠:٠٠</b>
+            <span class="rec-wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
+            <button type="button" class="rec-action rec-cancel" id="recCancel" aria-label="إلغاء التسجيل" title="إلغاء التسجيل">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4.5h6V7M6.5 7l1 13h9l1-13"/><path d="M10 11v5M14 11v5"/></svg>
+            </button>
+            <button type="button" class="rec-action rec-send" id="recSend" aria-label="إرسال التسجيل" title="إرسال التسجيل">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l16-7-7 16-2.2-6.8L4 12Z"/></svg>
+            </button>
+          </div>
           <input type="text" id="msgInput" class="msg-input" data-i18n-ph="msgPlaceholder" placeholder="اكتب رسالتك هنا…" maxlength="1000" autocomplete="off" enterkeyhint="send" aria-label="رسالتك" />
           <button type="submit" class="btn btn-primary send-btn" id="sendBtn" data-i18n="send">إرسال</button>
         </form>
@@ -455,6 +486,29 @@
       <div class="friends-list" id="historyList"></div>
       <p class="history-hint" data-i18n="historyHint">كل محادثة بتختفي من السجل بعد ٢٤ ساعة.</p>
       <button type="button" class="btn btn-ghost btn-block" id="closeHistory" data-i18n="cancel">إغلاق</button>
+    </div>
+  </div>
+
+  <!-- الحساب: كود استرجاع + حذف -->
+  <div class="modal" id="accountModal" hidden role="dialog" aria-modal="true" aria-labelledby="accountTitle">
+    <div class="modal-card">
+      <h3 id="accountTitle" data-i18n="accountTitle">الحساب</h3>
+      <p data-i18n="accountDesc">مفيش حسابات على طيف. احفظ كود الاسترجاع عشان بياناتك متضيعش لو غيّرت جهازك.</p>
+      <label class="field-label" data-i18n="recoveryCode">كود الاسترجاع</label>
+      <code class="friend-code" id="accountCode">—</code>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-primary" id="copyAccountCode" data-i18n="copy">انسخ الكود</button>
+        <button type="button" class="btn btn-ghost" id="closeAccount" data-i18n="done">تم</button>
+      </div>
+      <label class="field-label" for="restoreInput" data-i18n="restoreLabel">عندك كود؟ استرجع حسابك</label>
+      <input type="text" class="field-input" id="restoreInput" placeholder="TAYF-…" autocomplete="off" spellcheck="false" />
+      <p class="field-hint" id="restoreError" role="status" aria-live="polite"></p>
+      <button type="button" class="btn btn-ghost btn-block" id="restoreBtn" data-i18n="restore">استرجاع</button>
+      <div class="account-danger">
+        <h4 data-i18n="deleteAccount">حذف الحساب</h4>
+        <p data-i18n="deleteAccountDesc">بياناتك هتتحذف خلال ٣٠ يوم. لو رجعت قبلها بيتلغى الحذف، وبعدها بتتحذف نهائيًا.</p>
+        <button type="button" class="btn btn-danger btn-block" id="deleteAccountBtn" data-i18n="deleteAccount">حذف الحساب</button>
+      </div>
     </div>
   </div>
 

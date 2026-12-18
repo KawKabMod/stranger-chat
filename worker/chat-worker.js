@@ -112,10 +112,62 @@ export class Lobby {
     return this.ctx.storage ? this.ctx.storage.put(key, value) : Promise.resolve();
   }
 
+  storageDelete(key) {
+    return this.ctx.storage && this.ctx.storage.delete ? this.ctx.storage.delete(key) : Promise.resolve();
+  }
+
   async loadBlocks(deviceId) {
     if (!deviceId || this.blocks.has(deviceId)) return;
     const list = await this.storageGet('blocks:' + deviceId);
     this.blocks.set(deviceId, new Set(Array.isArray(list) ? list : []));
+  }
+
+  async rememberSecret(deviceId, secret) {
+    if (!deviceId || !secret) return false;
+    const cur = await this.storageGet('deviceSecret:' + deviceId);
+    if (typeof cur !== 'string') { await this.storagePut('deviceSecret:' + deviceId, secret); return true; }
+    return cur === secret;
+  }
+
+  storageList(prefix) {
+    return this.ctx.storage && this.ctx.storage.list
+      ? this.ctx.storage.list({ prefix })
+      : Promise.resolve(new Map());
+  }
+
+  async alreadyFriends(aId, bId) {
+    if (!aId || !bId) return false;
+    const all = await this.storageList('friend:');
+    for (const rec of all.values()) {
+      if (!rec || !Array.isArray(rec.members)) continue;
+      const ids = rec.members.map((m) => m.deviceId);
+      if (ids.includes(aId) && ids.includes(bId)) return true;
+    }
+    return false;
+  }
+
+  async purgeDevice(deviceId) {
+    if (!deviceId) return;
+    const all = await this.storageList('friend:');
+    for (const [key, rec] of all) {
+      if (rec && Array.isArray(rec.members) && rec.members.some((m) => m.deviceId === deviceId)) {
+        await this.storageDelete(key);
+      }
+    }
+    await this.storageDelete('blocks:' + deviceId);
+    await this.storageDelete('lastSeen:' + deviceId);
+    await this.storageDelete('pendingDelete:' + deviceId);
+    await this.storageDelete('deviceSecret:' + deviceId);
+  }
+
+  async purgeExpiredDeletes() {
+    const now = Date.now();
+    if (this._lastPurge && now - this._lastPurge < 60000) return;
+    this._lastPurge = now;
+    const all = await this.storageList('pendingDelete:');
+    for (const [key, at] of all) {
+      if (typeof at === 'number' && now >= at) await this.purgeDevice(key.slice('pendingDelete:'.length));
+    }
   }
 
   /* --------------------------- الاتصالات --------------------------- */
@@ -363,6 +415,7 @@ export class Lobby {
 
     switch (msg.type) {
       case 'join': {
+        await this.purgeExpiredDeletes();
         if (msg.ageOk !== true) {
           safeSend(ws, { type: 'error', code: 'age_required' });
           return;
@@ -378,6 +431,7 @@ export class Lobby {
         state.avatar = cleanAvatar(msg.avatar);
         state.birthOk = msg.birthOk === true;
         await this.loadBlocks(state.deviceId);
+        await this.rememberSecret(state.deviceId, cleanId(msg.secret));
 
         // reconnect: if this device had a parked partner, reunite them
         this.pending = this.pending || new Map();
@@ -544,6 +598,56 @@ export class Lobby {
         break;
       }
 
+      case 'friend_sync': {
+        const deviceId = cleanId(msg.deviceId);
+        if (!(await this.rememberSecret(deviceId, cleanId(msg.secret)))) { safeSend(ws, { type: 'error', code: 'bad_secret' }); break; }
+        const all = await this.storageList('friend:');
+        const out = [];
+        for (const [friendId, rec] of all) {
+          if (!rec || !Array.isArray(rec.members)) continue;
+          const me = rec.members.find((m) => m.deviceId === deviceId);
+          if (!me) continue;
+          const other = rec.members.find((m) => m.deviceId !== deviceId) || me;
+          out.push({
+            friendId,
+            peerId: other.deviceId || '',
+            name: other.name || '',
+            gender: other.gender === 'girl' ? 'girl' : 'boy',
+            country: other.country || 'XX',
+          });
+        }
+        safeSend(ws, { type: 'friend_list', friends: out });
+        break;
+      }
+
+      case 'delete_account': {
+        const deviceId = cleanId(msg.deviceId);
+        if (!deviceId) return;
+        if (!(await this.rememberSecret(deviceId, cleanId(msg.secret)))) { safeSend(ws, { type: 'error', code: 'bad_secret' }); break; }
+        const deleteAfter = Date.now() + 30 * 24 * 60 * 60 * 1000;
+        await this.storagePut('pendingDelete:' + deviceId, deleteAfter);
+        this.unpair(ws, 'ended');
+        this.dequeue(ws);
+        safeSend(ws, { type: 'account_deleted', deleteAfter });
+        break;
+      }
+
+      case 'account_check': {
+        const deviceId = cleanId(msg.deviceId);
+        if (!deviceId) return;
+        const deleteAfter = await this.storageGet('pendingDelete:' + deviceId);
+        if (typeof deleteAfter !== 'number') { safeSend(ws, { type: 'account_none' }); break; }
+        if (!(await this.rememberSecret(deviceId, cleanId(msg.secret)))) { safeSend(ws, { type: 'error', code: 'bad_secret' }); break; }
+        if (Date.now() >= deleteAfter) {
+          await this.purgeDevice(deviceId);
+          safeSend(ws, { type: 'account_purged' });
+        } else {
+          await this.storageDelete('pendingDelete:' + deviceId);
+          safeSend(ws, { type: 'account_restored' });
+        }
+        break;
+      }
+
       case 'profile_update': {
         const name = cleanName(msg.name);
         if (name) state.name = name;
@@ -571,6 +675,10 @@ export class Lobby {
         const partnerState = targetWs && this.clients.get(targetWs);
         if (!partnerState || targetWs === ws) { safeSend(ws, { type: 'error', code: 'peer_offline' }); break; }
         if (partnerState.friendRequestFrom) { safeSend(ws, { type: 'error', code: 'request_pending' }); break; }
+        if (await this.alreadyFriends(state.deviceId, partnerState.deviceId)) {
+          safeSend(ws, { type: 'error', code: 'already_friends' });
+          break;
+        }
         state.friendRequestTo = targetWs;
         partnerState.friendRequestFrom = ws;
         safeSend(targetWs, { type: 'friend_request', from: profileOf(state) });
@@ -611,6 +719,7 @@ export class Lobby {
         }
         if (deviceId) state.deviceId = deviceId;
         await this.loadBlocks(state.deviceId);
+        await this.rememberSecret(state.deviceId, cleanId(msg.secret));
         const joinName = cleanName(msg.name);
         if (joinName) state.name = joinName;
         if (msg.gender === 'girl' || msg.gender === 'boy') state.gender = msg.gender;
