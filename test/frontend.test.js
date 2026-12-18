@@ -218,7 +218,7 @@ const tick = () => new Promise((r) => setImmediate(r));
   els.themeBtn.dispatch('click');
   assert.equal(document.documentElement.getAttribute('data-theme'), 'light');
   assert.equal(store['tayf:theme'], 'light');
-  assert.equal(els.themeBtn.textContent, '🌙');
+  assert.ok(els.themeBtn.innerHTML.includes('<svg'), 'أيقونة الثيم SVG');
   els.themeBtn.dispatch('click');
   assert.equal(document.documentElement.getAttribute('data-theme'), 'dark');
 
@@ -242,7 +242,7 @@ const tick = () => new Promise((r) => setImmediate(r));
   assert.equal(els.peerName.textContent, 'سامي');
   assert.equal(els.peerFlag.textContent, '🇪🇬');
   assert.equal(els.peerFlag.hidden, false);
-  assert.match(els.peerGender.textContent, /♂/);
+  assert.equal(els.peerGender.textContent, 'ذكر');
   assert.equal(els.chatBody.children.length, 1);
   assert.ok(els.chatBody.children[0].className.includes('msg-row--system'));
 

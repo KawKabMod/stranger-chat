@@ -31,19 +31,23 @@
       pill1: 'بدون تسجيل',
       pill2: 'اسمك بس',
       pill3: 'رسائلك لا تُحفظ',
-      heroLine1: 'غريب؟',
-      heroLine2: 'همس… وخلاص.',
-      heroSub: 'اسمك وجنسك بس، والباقي بينك وبين اللي قدامك. ابدأ وهنطابقك فورًا مع شخص متصل دلوقتي.',
+      heroLine1: 'غريب واحد.',
+      heroLine2: 'وحديث واحد.',
+      heroSub: 'مساحة هادئة للكلام مع شخص جديد. بدون حساب، بدون ضوضاء، ورسائلك لا تُحفظ.',
+      previewLive: 'مباشر',
+      previewTheirs: 'مساء الخير…',
+      previewMine: 'أهلًا، كيف حالك؟',
+      previewFoot: 'رسائلك لا تُحفظ',
       start: 'ابدأ الدردشة',
       onlineNow: 'متصل الآن',
       finePrint: 'للبالغين فقط (+١٨). بالبدء أنت توافق على',
       and: 'و',
-      featuresTitle: 'خفيفة، سريعة، ومجهولة',
-      featuresSub: 'كل اللي محتاجه إنك تكون لطيف… والباقي علينا.',
-      f1Title: 'بوجه صغير، بدون حساب',
-      f1Desc: 'اسم وجنس بس. مفيش تسجيل ولا ملف شخصي، ورسائلك بتتمّر ولا بتتخزن.',
+      featuresTitle: 'بسيط، هادئ، ومجهول',
+      featuresSub: 'كل ما تحتاجه مساحة آمنة للكلام… والباقي علينا.',
+      f1Title: 'بلا حساب، بلا أثر',
+      f1Desc: 'اسمك وجنسك فقط. لا تسجيل ولا ملف شخصي، ورسائلك تمر ولا تُخزَّن.',
       f2Title: 'ردود بلا كلام',
-      f2Desc: 'إحدى عشر إحساس جاهزين، لكل واحد شكله الخاص على طيف. تقدر ترد بلمسة بدل ما تكتب.',
+      f2Desc: 'أحد عشر إحساسًا جاهزًا، لكل واحد شكله الخاص على طيف. تقدر ترد بلمسة بدل ما تكتب.',
       f3Title: 'تخطَّ أو أضف صديق',
       f3Desc: 'مش عاجبك؟ تخطَّ. عاجبك؟ اضغط أضف صديق وقابلاه تاني في أي وقت.',
       faqTitle: 'الأسئلة الشائعة',
@@ -89,7 +93,7 @@
       friendCodeTitle: 'اتضافت صديق!',
       friendCodeDesc: 'كود الصداقة ده متاح للطرفين. احفظه عشان ترجعوا لبعض في أي وقت.',
       copy: 'انسخ الكود',
-      copied: 'تم النسخ ✓',
+      copied: 'تم النسخ',
       done: 'تم',
       friendsTitle: 'أصدقاؤك',
       friendsDesc: 'اضغط على صديق عشان تبدأ معاه دردشة خاصة لما يكون متصل.',
@@ -107,7 +111,7 @@
       partnerDisconnectDesc: 'اضغط للبحث عن شخص جديد.',
       ended: 'انتهت المحادثة',
       endedDesc: 'اضغط لبدء محادثة جديدة مع شخص آخر.',
-      matched: 'اتطابقت مع {name}. ابدأ الكلام بأهلًا 👋',
+      matched: 'اتطابقت مع {name}. ابدأ الكلام بأهلًا.',
       searchCancelled: 'تم إلغاء البحث',
       searchCancelledDesc: 'اضغط الزر لما تحب تبدأ من جديد.',
       ageRequired: 'لازم تأكد إن عمرك ١٨ أو أكثر.',
@@ -138,8 +142,8 @@
       friend: 'صديق',
       netBad: 'النت مش حلو عند الطرف الاخر برجاء الانتظار ...',
       netYou: 'الاتصال عندك ضعيف… بنحاول نرجّع الدردشة.',
-      reconnected: 'رجعنا للمحادثة تاني ✅',
-      friendMatched: 'اتطابقت مع صديقك. قول أهلًا 🤝',
+      reconnected: 'رجعنا للمحادثة تاني',
+      friendMatched: 'اتطابقت مع صديقك. قول أهلًا.',
     },
     en: {
       brand: 'Tayf',
@@ -167,17 +171,21 @@
       pill1: 'No sign-up',
       pill2: 'Just a name',
       pill3: 'Messages not saved',
-      heroLine1: 'A stranger?',
-      heroLine2: 'A whisper… and that’s it.',
-      heroSub: 'Just your name and gender — the rest stays between you two. Start and we’ll match you instantly with someone online now.',
+      heroLine1: 'One stranger.',
+      heroLine2: 'One conversation.',
+      heroSub: 'A quiet space to talk to someone new. No account, no noise, and your messages are never stored.',
+      previewLive: 'Live',
+      previewTheirs: 'Good evening…',
+      previewMine: 'Hey, how are you?',
+      previewFoot: 'Your messages are never stored',
       start: 'Start chatting',
       onlineNow: 'Online now',
       finePrint: 'Adults only (18+). By starting you agree to the',
       and: 'and',
-      featuresTitle: 'Light, fast, anonymous',
-      featuresSub: 'Be kind. We’ll handle the rest.',
-      f1Title: 'A face, no account',
-      f1Desc: 'Just a name and gender. No sign-up, no profile — your messages pass through, never stored.',
+      featuresTitle: 'Simple, quiet, private',
+      featuresSub: 'Everything you need is a safe space to talk. We handle the rest.',
+      f1Title: 'No account, no trace',
+      f1Desc: 'Just your name and gender. No sign-up, no profile — your messages pass through, never stored.',
       f2Title: 'Replies without words',
       f2Desc: 'Eleven ready feelings, each with its own look on Tayf. React with a tap instead of typing.',
       f3Title: 'Skip or add a friend',
@@ -225,7 +233,7 @@
       friendCodeTitle: 'Friend added!',
       friendCodeDesc: 'This friend code is saved on both sides. Keep it to find each other again.',
       copy: 'Copy code',
-      copied: 'Copied ✓',
+      copied: 'Copied',
       done: 'Done',
       friendsTitle: 'Your friends',
       friendsDesc: 'Tap a friend to start a private chat when they’re online.',
@@ -243,7 +251,7 @@
       partnerDisconnectDesc: 'Press to find someone new.',
       ended: 'Chat ended',
       endedDesc: 'Press to start a new chat.',
-      matched: "You're matched with {name}. Say hi 👋",
+      matched: "You're matched with {name}. Say hi.",
       searchCancelled: 'Search cancelled',
       searchCancelledDesc: 'Press the button whenever you’re ready.',
       ageRequired: 'You must confirm you are 18 or older.',
@@ -274,8 +282,8 @@
       friend: 'Friend',
       netBad: "The other person's internet isn't great right now. Please wait ...",
       netYou: 'Your connection is weak… trying to reconnect.',
-      reconnected: 'Back in the chat ✅',
-      friendMatched: "You're matched with your friend. Say hi 🤝",
+      reconnected: 'Back in the chat',
+      friendMatched: "You're matched with your friend. Say hi.",
     },
   };
 
@@ -450,7 +458,6 @@
   }
 
   function genderLabel(g) { return g === 'girl' ? t('genderGirl') : t('genderBoy'); }
-  function genderMark(g) { return g === 'girl' ? '♀' : '♂'; }
 
   function calcAge(dateStr) {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) return -1;
@@ -465,14 +472,16 @@
   }
 
   /* =============================== الثيم =============================== */
+  const ICON_SUN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.2 5.2l1.4 1.4M17.4 17.4l1.4 1.4M18.8 5.2l-1.4 1.4M6.6 17.4l-1.4 1.4"/></svg>';
+  const ICON_MOON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.4 14.2A8.2 8.2 0 0 1 9.8 3.6a8.3 8.3 0 1 0 10.6 10.6Z"/></svg>';
   function applyTheme(theme) {
     const dark = theme !== 'light';
     document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
-    const icon = dark ? '☀️' : '🌙';
-    if ($('themeBtn')) $('themeBtn').textContent = icon;
-    if ($('themeBtnChat')) $('themeBtnChat').textContent = icon;
+    const icon = dark ? ICON_SUN : ICON_MOON;
+    if ($('themeBtn')) $('themeBtn').innerHTML = icon;
+    if ($('themeBtnChat')) $('themeBtnChat').innerHTML = icon;
     const meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.setAttribute('content', dark ? '#0D1A19' : '#F7F4EC');
+    if (meta) meta.setAttribute('content', dark ? '#0A100E' : '#F4F0E6');
   }
   function toggleTheme() {
     const cur = document.documentElement.getAttribute('data-theme') || 'dark';
@@ -642,7 +651,7 @@
       peerName.textContent = name;
       const flag = flagEmoji(partner.country);
       if (flag) { peerFlag.textContent = flag; peerFlag.hidden = false; peerFlag.title = partner.country; }
-      peerGender.textContent = (partner.gender === 'girl' ? '♀ ' : '♂ ') + genderLabel(partner.gender);
+      peerGender.textContent = genderLabel(partner.gender);
       peerGender.hidden = false;
       peerStatus.innerHTML = '<span class="dot"></span> ' + escapeHtml(t('statusOnline'));
     } else if (kind === 'waiting') {
@@ -653,7 +662,7 @@
       peerStatus.innerHTML = '<span class="dot dot--waiting"></span> ' + escapeHtml(t('statusWaiting'));
     } else if (kind === 'friend_wait') {
       currentPartner = null;
-      peerAvatar.textContent = '🤝';
+      peerAvatar.textContent = '…';
       peerAvatar.className = 'avatar avatar--waiting';
       peerName.textContent = t('friendWaitTitle');
       peerStatus.innerHTML = '<span class="dot dot--waiting"></span> ' + escapeHtml(t('friendWaitStatus'));
@@ -769,7 +778,7 @@
       rxBtn.type = 'button';
       rxBtn.className = 'rx-trigger';
       rxBtn.title = t('react');
-      rxBtn.textContent = '☺';
+      rxBtn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M8.6 14.2c.9 1.1 2 1.7 3.4 1.7s2.5-.6 3.4-1.7"/><path d="M9 9.7h.01M15 9.7h.01"/></svg>';
       rxBtn.addEventListener('click', (e) => {
         e.stopPropagation();
         openReactionPicker(msgId, wrap);

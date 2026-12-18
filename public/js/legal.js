@@ -21,12 +21,14 @@
     theme = localStorage.getItem(THEME_KEY) === 'light' ? 'light' : 'dark';
   } catch { /* تجاهل */ }
 
+  const ICON_SUN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.2 5.2l1.4 1.4M17.4 17.4l1.4 1.4M18.8 5.2l-1.4 1.4M6.6 17.4l-1.4 1.4"/></svg>';
+  const ICON_MOON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.4 14.2A8.2 8.2 0 0 1 9.8 3.6a8.3 8.3 0 1 0 10.6 10.6Z"/></svg>';
   function applyTheme() {
     document.documentElement.setAttribute('data-theme', theme);
     const btn = document.getElementById('legalTheme');
-    if (btn) btn.textContent = theme === 'dark' ? '☀️' : '🌙';
+    if (btn) btn.innerHTML = theme === 'dark' ? ICON_SUN : ICON_MOON;
     const meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.setAttribute('content', theme === 'dark' ? '#0D1A19' : '#F7F4EC');
+    if (meta) meta.setAttribute('content', theme === 'dark' ? '#0A100E' : '#F4F0E6');
   }
 
   function applyLang() {

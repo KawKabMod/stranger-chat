@@ -4,8 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content" />
   <title>طيف — كلمة من غريب، والباقي عليك</title>
-  <meta name="description" content="طيف: دردشة مع غريب واحد بس. اسمك وجنسك بس، والباقي بينك وبين اللي قدامك. بدون تسجيل، ورسائلك لا تُحفظ." />
-  <meta name="theme-color" content="#0D1A19" />
+  <meta name="description" content="طيف: مساحة هادئة للكلام مع شخص جديد. بدون حساب، ورسائلك لا تُحفظ." />
+  <meta name="theme-color" content="#0A100E" />
   <meta property="og:title" content="طيف — كلمة من غريب، والباقي عليك" />
   <meta property="og:description" content="دردشة عشوائية مع شخص جديد: اسم وجنس وهمسة، ورسائلك لا تُحفظ." />
   <meta property="og:type" content="website" />
@@ -18,14 +18,14 @@
   <meta name="apple-mobile-web-app-title" content="طيف" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800;900&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@300;400;500;600;700&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="css/style.css" />
 </head>
 <body>
   <!-- تأكيد السن -->
   <div class="gate" id="ageGate" hidden role="dialog" aria-modal="true" aria-labelledby="ageGateTitle">
     <div class="gate-card">
-      <div class="gate-glyph" aria-hidden="true"><span class="sticker sticker--ghost">👻</span></div>
+      <span class="gate-mark" aria-hidden="true">18+</span>
       <h2 id="ageGateTitle" data-i18n="ageTitle">هل عمرك ١٨ سنة أو أكثر؟</h2>
       <p data-i18n="ageDesc">طيف مخصص للبالغين فقط. أكّد عمرك عشان تدخل.</p>
       <div class="gate-actions">
@@ -37,7 +37,9 @@
 
   <div class="gate" id="ageDenied" hidden role="alertdialog" aria-modal="true" aria-labelledby="ageDeniedTitle">
     <div class="gate-card">
-      <div class="gate-glyph gate-glyph--coral" aria-hidden="true"><span class="sticker sticker--wave">✋</span></div>
+      <span class="gate-mark gate-mark--danger" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </span>
       <h2 id="ageDeniedTitle" data-i18n="deniedTitle">نأسف، طيف للبالغين فقط</h2>
       <p data-i18n="deniedDesc">ما تقدر تستخدم طيف لو عمرك أقل من ١٨ سنة. شكرًا لتفهمك.</p>
       <div class="gate-actions">
@@ -49,7 +51,9 @@
   <!-- الاسم والجنس وتاريخ الميلاد -->
   <div class="gate" id="profileGate" hidden role="dialog" aria-modal="true" aria-labelledby="profileTitle">
     <div class="gate-card gate-card--wide">
-      <div class="gate-glyph" aria-hidden="true"><span class="sticker sticker--spark">✨</span></div>
+      <span class="gate-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.4"/><path d="M5.5 20c.6-3.4 3.2-5.2 6.5-5.2s5.9 1.8 6.5 5.2"/></svg>
+      </span>
       <h2 id="profileTitle" data-i18n="profileTitle">عرّفنا عليك</h2>
       <p data-i18n="profileDesc">اسمك وجنسك وتاريخ ميلادك — علشان نتأكد إنك ١٨+ ونخلي التعارف ألطف.</p>
       <label class="field-label" for="nameInput" data-i18n="nameLabel">الاسم</label>
@@ -57,10 +61,10 @@
       <span class="field-label" data-i18n="genderLabel">أنا</span>
       <div class="gender-pick" role="radiogroup" aria-label="الجنس">
         <button type="button" class="gender-opt is-active" id="genderBoy" data-gender="boy" role="radio" aria-checked="true">
-          <span class="sticker sticker--boy" aria-hidden="true">🙂</span><b data-i18n="boy">ذكر</b>
+          <b data-i18n="boy">ذكر</b>
         </button>
         <button type="button" class="gender-opt" id="genderGirl" data-gender="girl" role="radio" aria-checked="false">
-          <span class="sticker sticker--girl" aria-hidden="true">😊</span><b data-i18n="girl">أنثى</b>
+          <b data-i18n="girl">أنثى</b>
         </button>
       </div>
       <label class="field-label" for="birthInput" data-i18n="birthLabel">تاريخ الميلاد</label>
@@ -73,14 +77,10 @@
   <header class="site-header" id="siteHeader">
     <div class="container header-inner">
       <a class="brand" href="/" aria-label="طيف — الصفحة الرئيسية">
-        <svg class="brand-logo" viewBox="0 0 48 48" aria-hidden="true">
-          <defs><linearGradient id="logoG" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#7BE0C0"/><stop offset="100%" stop-color="#5BC4FF"/></linearGradient></defs>
-          <path d="M24 5c-9.4 0-17 7.4-17 16.6 0 6.3 3.5 11.8 8.7 14.6L13 43l7.1-3.6c1.2.3 2.5.4 3.9.4 9.4 0 17-7.4 17-16.6C41 12.4 33.4 5 24 5Z" fill="url(#logoG)"/>
-          <circle cx="18.5" cy="21.5" r="2.6" fill="#0D1A19"/>
-          <circle cx="29.5" cy="21.5" r="2.6" fill="#0D1A19"/>
-          <path d="M20 29c2.4 2 5.6 2 8 0" fill="none" stroke="#0D1A19" stroke-width="2" stroke-linecap="round"/>
-          <circle cx="14.5" cy="27" r="1.2" fill="#0D1A19" opacity=".18"/>
-          <circle cx="33.5" cy="27" r="1.2" fill="#0D1A19" opacity=".18"/>
+        <svg class="brand-logo" viewBox="0 0 32 32" aria-hidden="true">
+          <rect x="5.4" y="12" width="3.4" height="8" rx="1.7" fill="currentColor" opacity=".55"/>
+          <rect x="14.3" y="7" width="3.4" height="18" rx="1.7" fill="currentColor"/>
+          <rect x="23.2" y="14" width="3.4" height="4" rx="1.7" fill="currentColor" opacity=".38"/>
         </svg>
         <span data-i18n="brand">طيف</span>
       </a>
@@ -88,7 +88,9 @@
         <a href="#faq" data-i18n="navFaq">الأسئلة الشائعة</a>
         <a href="/terms" data-i18n="navTerms">الشروط</a>
         <a href="/privacy" data-i18n="navPrivacy">الخصوصية</a>
-        <button type="button" class="icon-btn theme-btn" id="themeBtn" aria-label="تبديل المظهر" title="تبديل المظهر">☀️</button>
+        <button type="button" class="icon-btn theme-btn" id="themeBtn" aria-label="تبديل المظهر" title="تبديل المظهر">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.2 5.2l1.4 1.4M17.4 17.4l1.4 1.4M18.8 5.2l-1.4 1.4M6.6 17.4l-1.4 1.4"/></svg>
+        </button>
         <button type="button" class="lang-btn" id="langBtn" aria-label="Change language">EN</button>
       </nav>
     </div>
@@ -96,45 +98,80 @@
 
   <main id="landing">
     <section class="hero" id="hero">
-      <div class="container hero-inner">
-        <span class="pill"><span data-i18n="pill1">بدون تسجيل</span><i></i><span data-i18n="pill2">اسمك بس</span><i></i><span data-i18n="pill3">رسائلك لا تُحفظ</span></span>
-        <h1><span data-i18n="heroLine1">غريب؟</span><br /><span class="hl" data-i18n="heroLine2">همس… وخلاص.</span></h1>
-        <p class="hero-sub" data-i18n="heroSub">اسمك وجنسك بس، والباقي بينك وبين اللي قدامك. ابدأ وهنطابقك فورًا مع شخص متصل دلوقتي.</p>
-        <div class="hero-cta">
-          <button type="button" class="btn btn-primary btn-lg" id="startBtn">
-            <span data-i18n="start">ابدأ الدردشة</span>
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-          </button>
-          <span class="online-chip" id="onlineChip"><span class="dot"></span> <span data-i18n="onlineNow">متصل الآن</span>: <b id="onlineCount">٠</b></span>
+      <div class="container hero-grid">
+        <div class="hero-copy">
+          <span class="eyebrow">
+            <span data-i18n="pill1">بدون تسجيل</span><span class="sep"></span>
+            <span data-i18n="pill2">اسمك بس</span><span class="sep"></span>
+            <span data-i18n="pill3">رسائلك لا تُحفظ</span>
+          </span>
+          <h1><span data-i18n="heroLine1">غريب واحد.</span><br /><span class="hl" data-i18n="heroLine2">وحديث واحد.</span></h1>
+          <p class="hero-sub" data-i18n="heroSub">مساحة هادئة للكلام مع شخص جديد. بدون حساب، بدون ضوضاء، ورسائلك لا تُحفظ.</p>
+          <div class="hero-cta">
+            <button type="button" class="btn btn-primary btn-lg" id="startBtn">
+              <span data-i18n="start">ابدأ الدردشة</span>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </button>
+            <span class="online-chip" id="onlineChip"><span class="dot"></span> <span data-i18n="onlineNow">متصل الآن</span>: <b id="onlineCount">٠</b></span>
+          </div>
+          <p class="fine-print"><span data-i18n="finePrint">للبالغين فقط (+١٨). بالبدء أنت توافق على</span> <a href="/terms" data-i18n="navTerms">الشروط</a> <span data-i18n="and">و</span> <a href="/privacy" data-i18n="navPrivacy">الخصوصية</a>.</p>
         </div>
-        <p class="fine-print"><span data-i18n="finePrint">للبالغين فقط (+١٨). بالبدء أنت توافق على</span> <a href="/terms" data-i18n="navTerms">الشروط</a> <span data-i18n="and">و</span> <a href="/privacy" data-i18n="navPrivacy">الخصوصية</a>.</p>
-      </div>
-      <div class="hero-deco" aria-hidden="true">
-        <span class="bubble bubble-a">أهلًا <span class="sticker sticker--wave">👋</span></span>
-        <span class="bubble bubble-b">إزيك؟</span>
-        <span class="bubble bubble-c">تشرفت <span class="sticker sticker--spark">✨</span></span>
+
+        <div class="hero-visual" aria-hidden="true">
+          <span class="orbit orbit--one"></span>
+          <span class="orbit orbit--two"></span>
+          <div class="preview-card">
+            <div class="preview-top">
+              <svg class="brand-logo" viewBox="0 0 32 32" aria-hidden="true">
+                <rect x="5.4" y="12" width="3.4" height="8" rx="1.7" fill="currentColor" opacity=".55"/>
+                <rect x="14.3" y="7" width="3.4" height="18" rx="1.7" fill="currentColor"/>
+                <rect x="23.2" y="14" width="3.4" height="4" rx="1.7" fill="currentColor" opacity=".38"/>
+              </svg>
+              <span data-i18n="brand">طيف</span>
+              <span class="preview-live"><span class="dot"></span> <span data-i18n="previewLive">مباشر</span></span>
+            </div>
+            <div class="preview-body">
+              <div class="preview-bubble" data-i18n="previewTheirs">مساء الخير…</div>
+              <div class="preview-bubble preview-bubble--mine" data-i18n="previewMine">أهلًا، كيف حالك؟</div>
+              <div class="preview-typing"><i></i><i></i><i></i></div>
+            </div>
+            <div class="preview-foot">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><rect x="5" y="10" width="14" height="10" rx="2.5"/><path d="M8.5 10V7.5a3.5 3.5 0 0 1 7 0V10"/></svg>
+              <span data-i18n="previewFoot">رسائلك لا تُحفظ</span>
+            </div>
+          </div>
+        </div>
       </div>
     </section>
 
     <section class="features" id="features">
       <div class="container">
         <div class="section-head">
-          <h2 data-i18n="featuresTitle">خفيفة، سريعة، ومجهولة</h2>
-          <p data-i18n="featuresSub">كل اللي محتاجه إنك تكون لطيف… والباقي علينا.</p>
+          <h2 data-i18n="featuresTitle">بسيط، هادئ، ومجهول</h2>
+          <p data-i18n="featuresSub">كل ما تحتاجه مساحة آمنة للكلام… والباقي علينا.</p>
         </div>
         <div class="cards-3">
           <article class="feature-card">
-            <span class="feature-icon icon-mint" aria-hidden="true"><span class="sticker sticker--ghost">👻</span></span>
-            <h3 data-i18n="f1Title">بوجه صغير، بدون حساب</h3>
-            <p data-i18n="f1Desc">اسم وجنس بس. مفيش تسجيل ولا ملف شخصي، ورسائلك بتتمّر ولا بتتخزن.</p>
+            <span class="feature-num">01</span>
+            <span class="feature-icon icon-mint" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.2"/><path d="M5.8 20c.5-3.2 3-5 6.2-5s5.7 1.8 6.2 5"/></svg>
+            </span>
+            <h3 data-i18n="f1Title">بلا حساب، بلا أثر</h3>
+            <p data-i18n="f1Desc">اسمك وجنسك فقط. لا تسجيل ولا ملف شخصي، ورسائلك تمر ولا تُخزَّن.</p>
           </article>
           <article class="feature-card">
-            <span class="feature-icon icon-coral" aria-hidden="true"><span class="sticker sticker--zap">⚡</span></span>
+            <span class="feature-num">02</span>
+            <span class="feature-icon icon-coral" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.2"/><path d="M8.5 14.2c.9 1.2 2.1 1.8 3.5 1.8s2.6-.6 3.5-1.8"/><path d="M9 9.6h.01M15 9.6h.01"/></svg>
+            </span>
             <h3 data-i18n="f2Title">ردود بلا كلام</h3>
-            <p data-i18n="f2Desc">إحدى عشر إحساس جاهزين، لكل واحد شكله الخاص على طيف. تقدر ترد بلمسة بدل ما تكتب.</p>
+            <p data-i18n="f2Desc">أحد عشر إحساسًا جاهزًا، لكل واحد شكله الخاص على طيف. تقدر ترد بلمسة بدل ما تكتب.</p>
           </article>
           <article class="feature-card">
-            <span class="feature-icon icon-amber" aria-hidden="true"><span class="sticker sticker--heart">🤍</span></span>
+            <span class="feature-num">03</span>
+            <span class="feature-icon icon-amber" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 14.5l5-5"/><path d="M7.8 16.2l-1.4 1.4a2.9 2.9 0 0 1-4.1-4.1l3-3a2.9 2.9 0 0 1 4.1 0"/><path d="M16.2 7.8l1.4-1.4a2.9 2.9 0 0 1 4.1 4.1l-3 3a2.9 2.9 0 0 1-4.1 0"/></svg>
+            </span>
             <h3 data-i18n="f3Title">تخطَّ أو أضف صديق</h3>
             <p data-i18n="f3Desc">مش عاجبك؟ تخطَّ. عاجبك؟ اضغط أضف صديق وقابلاه تاني في أي وقت.</p>
           </article>
@@ -157,7 +194,14 @@
   <footer class="site-footer">
     <div class="container footer-inner">
       <div>
-        <a class="brand brand--footer" href="/"><span data-i18n="brand">طيف</span></a>
+        <a class="brand brand--footer" href="/">
+          <svg class="brand-logo" viewBox="0 0 32 32" aria-hidden="true">
+            <rect x="5.4" y="12" width="3.4" height="8" rx="1.7" fill="currentColor" opacity=".55"/>
+            <rect x="14.3" y="7" width="3.4" height="18" rx="1.7" fill="currentColor"/>
+            <rect x="23.2" y="14" width="3.4" height="4" rx="1.7" fill="currentColor" opacity=".38"/>
+          </svg>
+          <span data-i18n="brand">طيف</span>
+        </a>
         <p class="footer-tag" data-i18n="footerTag">همسة بين غرباء. ورسائلك ما بتتخزنش.</p>
       </div>
       <nav class="footer-nav" aria-label="روابط التذييل">
@@ -175,10 +219,21 @@
   <!-- ============ شاشة الدردشة (تملأ الشاشة) ============ -->
   <div class="chat-screen" id="chatScreen" hidden aria-label="الدردشة">
     <div class="chat-topbar">
-      <button type="button" class="icon-btn" id="exitChatBtn" aria-label="الخروج من الدردشة">←</button>
-      <div class="brand brand--small"><span data-i18n="brand">طيف</span></div>
+      <button type="button" class="icon-btn" id="exitChatBtn" aria-label="الخروج من الدردشة">
+        <svg class="icon-back" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+      </button>
+      <div class="brand brand--small">
+        <svg class="brand-logo" viewBox="0 0 32 32" aria-hidden="true">
+          <rect x="5.4" y="12" width="3.4" height="8" rx="1.7" fill="currentColor" opacity=".55"/>
+          <rect x="14.3" y="7" width="3.4" height="18" rx="1.7" fill="currentColor"/>
+          <rect x="23.2" y="14" width="3.4" height="4" rx="1.7" fill="currentColor" opacity=".38"/>
+        </svg>
+        <span data-i18n="brand">طيف</span>
+      </div>
       <span class="online-chip online-chip--dark"><span class="dot"></span> <span data-i18n="onlineNow">متصل الآن</span>: <b id="chatOnlineCount">٠</b></span>
-      <button type="button" class="icon-btn theme-btn" id="themeBtnChat" aria-label="تبديل المظهر" title="تبديل المظهر">☀️</button>
+      <button type="button" class="icon-btn theme-btn" id="themeBtnChat" aria-label="تبديل المظهر" title="تبديل المظهر">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.2 5.2l1.4 1.4M17.4 17.4l1.4 1.4M18.8 5.2l-1.4 1.4M6.6 17.4l-1.4 1.4"/></svg>
+      </button>
       <button type="button" class="lang-btn lang-btn--dark" id="chatLangBtn" aria-label="Change language">EN</button>
     </div>
 
@@ -197,10 +252,22 @@
             </div>
           </div>
           <div class="chat-head-actions">
-            <button type="button" class="btn btn-soft" id="friendsBtn" title="الأصدقاء">🤝 <span data-i18n="friends">الأصدقاء</span></button>
-            <button type="button" class="btn btn-soft" id="addFriendBtn" title="أضف صديق">＋ <span data-i18n="addFriend">أضف صديق</span></button>
-            <button type="button" class="btn btn-soft" id="skipBtn" title="انتقل إلى شخص جديد" data-i18n="skip">تخطَّ</button>
-            <button type="button" class="btn btn-soft btn-report" id="reportBtn" title="أبلغ عن هذا الشخص">⚑ <span data-i18n="report">إبلاغ</span></button>
+            <button type="button" class="btn btn-soft" id="friendsBtn" title="الأصدقاء" aria-label="الأصدقاء">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3"/><path d="M3.8 19c.4-2.9 2.5-4.4 5.2-4.4s4.8 1.5 5.2 4.4"/><path d="M16 5.5a3 3 0 0 1 0 5.6M17.5 14.8c1.7.5 2.8 1.9 3.1 4.2"/></svg>
+              <span class="btn-label" data-i18n="friends">الأصدقاء</span>
+            </button>
+            <button type="button" class="btn btn-soft" id="addFriendBtn" title="أضف صديق" aria-label="أضف صديق">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="8" r="3.2"/><path d="M4.2 19c.5-3 2.7-4.6 5.8-4.6 1.2 0 2.3.3 3.2.8"/><path d="M18 14v6M15 17h6"/></svg>
+              <span class="btn-label" data-i18n="addFriend">أضف صديق</span>
+            </button>
+            <button type="button" class="btn btn-soft" id="skipBtn" title="انتقل إلى شخص جديد" aria-label="تخطَّ">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 6l6 6-6 6M13 6l6 6-6 6"/></svg>
+              <span class="btn-label" data-i18n="skip">تخطَّ</span>
+            </button>
+            <button type="button" class="btn btn-soft btn-report" id="reportBtn" title="أبلغ عن هذا الشخص" aria-label="إبلاغ">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 21V4"/><path d="M6 5h11l-2.2 4L17 13H6"/></svg>
+              <span class="btn-label" data-i18n="report">إبلاغ</span>
+            </button>
           </div>
         </div>
 
@@ -224,7 +291,9 @@
         </div>
 
         <form class="chat-form" id="chatForm" hidden autocomplete="off">
-          <button type="button" class="icon-btn emoji-btn" id="emojiBtn" aria-label="ردود">☻</button>
+          <button type="button" class="icon-btn emoji-btn" id="emojiBtn" aria-label="ردود">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.2"/><path d="M8.5 14.2c.9 1.2 2.1 1.8 3.5 1.8s2.6-.6 3.5-1.8"/><path d="M9 9.6h.01M15 9.6h.01"/></svg>
+          </button>
           <input type="text" id="msgInput" class="msg-input" data-i18n-ph="msgPlaceholder" placeholder="اكتب رسالتك هنا…" maxlength="1000" autocomplete="off" enterkeyhint="send" aria-label="رسالتك" />
           <button type="submit" class="btn btn-primary send-btn" id="sendBtn" data-i18n="send">إرسال</button>
         </form>
@@ -238,17 +307,17 @@
       <h3 id="rxTitle" data-i18n="rxTitle">ردّ بلمسة</h3>
       <p data-i18n="rxDesc">اختر إحساسك… على طيف كل إحساس له شكله.</p>
       <div class="rx-grid" id="rxGrid">
-        <button type="button" class="rx-opt" data-emoji="❤️"><span class="sticker sticker--heart">❤️</span></button>
-        <button type="button" class="rx-opt" data-emoji="😍"><span class="sticker sticker--love">😍</span></button>
-        <button type="button" class="rx-opt" data-emoji="😔"><span class="sticker sticker--sad">😔</span></button>
-        <button type="button" class="rx-opt" data-emoji="😂"><span class="sticker sticker--laugh">😂</span></button>
-        <button type="button" class="rx-opt" data-emoji="🙂"><span class="sticker sticker--boy">🙂</span></button>
-        <button type="button" class="rx-opt" data-emoji="🫣"><span class="sticker sticker--shy">🫣</span></button>
-        <button type="button" class="rx-opt" data-emoji="🥲"><span class="sticker sticker--tear">🥲</span></button>
-        <button type="button" class="rx-opt" data-emoji="🙈"><span class="sticker sticker--monkey">🙈</span></button>
-        <button type="button" class="rx-opt" data-emoji="🤍"><span class="sticker sticker--white">🤍</span></button>
-        <button type="button" class="rx-opt" data-emoji="👍"><span class="sticker sticker--ok">👍</span></button>
-        <button type="button" class="rx-opt" data-emoji="👌"><span class="sticker sticker--cool">👌</span></button>
+        <button type="button" class="rx-opt" data-emoji="❤️"><span class="sticker">❤️</span></button>
+        <button type="button" class="rx-opt" data-emoji="😍"><span class="sticker">😍</span></button>
+        <button type="button" class="rx-opt" data-emoji="😔"><span class="sticker">😔</span></button>
+        <button type="button" class="rx-opt" data-emoji="😂"><span class="sticker">😂</span></button>
+        <button type="button" class="rx-opt" data-emoji="🙂"><span class="sticker">🙂</span></button>
+        <button type="button" class="rx-opt" data-emoji="🫣"><span class="sticker">🫣</span></button>
+        <button type="button" class="rx-opt" data-emoji="🥲"><span class="sticker">🥲</span></button>
+        <button type="button" class="rx-opt" data-emoji="🙈"><span class="sticker">🙈</span></button>
+        <button type="button" class="rx-opt" data-emoji="🤍"><span class="sticker">🤍</span></button>
+        <button type="button" class="rx-opt" data-emoji="👍"><span class="sticker">👍</span></button>
+        <button type="button" class="rx-opt" data-emoji="👌"><span class="sticker">👌</span></button>
       </div>
       <button type="button" class="btn btn-ghost btn-block" id="rxClose" data-i18n="cancel">إلغاء</button>
     </div>
@@ -276,7 +345,9 @@
   <!-- طلب صداقة وارد -->
   <div class="modal" id="friendReqModal" hidden role="dialog" aria-modal="true" aria-labelledby="friendReqTitle">
     <div class="modal-card">
-      <div class="gate-glyph gate-glyph--small" aria-hidden="true"><span class="sticker sticker--love">🤝</span></div>
+      <span class="gate-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3"/><path d="M3.8 19c.4-2.9 2.5-4.4 5.2-4.4s4.8 1.5 5.2 4.4"/><path d="M16 5.5a3 3 0 0 1 0 5.6M17.5 14.8c1.7.5 2.8 1.9 3.1 4.2"/></svg>
+      </span>
       <h3 id="friendReqTitle" data-i18n="friendReqTitle">طلب صداقة</h3>
       <p id="friendReqText" data-i18n="friendReqDesc">الشخص اللي بتكلمه عايز يضيفك كصديق.</p>
       <div class="modal-actions">
@@ -289,7 +360,9 @@
   <!-- كود الصداقة -->
   <div class="modal" id="friendCodeModal" hidden role="dialog" aria-modal="true" aria-labelledby="friendCodeTitle">
     <div class="modal-card">
-      <div class="gate-glyph gate-glyph--small" aria-hidden="true"><span class="sticker sticker--spark">✨</span></div>
+      <span class="gate-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 14.5l5-5"/><path d="M7.8 16.2l-1.4 1.4a2.9 2.9 0 0 1-4.1-4.1l3-3a2.9 2.9 0 0 1 4.1 0"/><path d="M16.2 7.8l1.4-1.4a2.9 2.9 0 0 1 4.1 4.1l-3 3a2.9 2.9 0 0 1-4.1 0"/></svg>
+      </span>
       <h3 id="friendCodeTitle" data-i18n="friendCodeTitle">اتضافت صديق!</h3>
       <p data-i18n="friendCodeDesc">كود الصداقة ده متاح للطرفين. احفظه عشان ترجعوا لبعض في أي وقت.</p>
       <code class="friend-code" id="friendCodeValue">—</code>
