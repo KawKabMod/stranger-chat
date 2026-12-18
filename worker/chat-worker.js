@@ -11,7 +11,7 @@ const MAX_VOICE_CHARS = 850000;
 const MAX_REPORTS_KEPT = 50000;
 const MAX_NAME_LENGTH = 24;
 const MAX_ID_LENGTH = 64;
-const DM_MAX_MESSAGES = 60;
+const DM_MAX_MESSAGES = 200;
 
 /** قائمة التفاعلات المسموح بها، بالترتيب */
 const ALLOWED_REACTIONS = ['❤️', '😍', '😔', '😂', '🙂', '🫣', '🥲', '🙈', '🤍', '👍', '👌'];
@@ -190,14 +190,16 @@ export class Lobby {
     }
   }
 
-  historySlice(messages, maxCount = 30, maxChars = 500000) {
+  historySlice(messages, maxCount = 200, maxChars = 600000) {
     const out = [];
     let chars = 0;
     for (let i = messages.length - 1; i >= 0 && out.length < maxCount; i--) {
       const m = messages[i] || {};
-      const size = (typeof m.audio === 'string' ? m.audio.length : 0) + (typeof m.text === 'string' ? m.text.length : 0) + 100;
-      if (out.length && chars + size > maxChars) break;
-      chars += size;
+      const audioLen = typeof m.audio === 'string' ? m.audio.length : 0;
+      if (audioLen) {
+        if (chars + audioLen > maxChars) continue;
+        chars += audioLen;
+      }
       out.unshift(m);
     }
     return out;

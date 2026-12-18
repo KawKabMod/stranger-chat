@@ -151,7 +151,7 @@ const dmOpen = new Map();
 const dmAsks = new Map();
 /** deviceId -> { from, friendId, at } طلبات دردشة للطرف المش أوفلاين */
 const dmAskQueue = new Map();
-const DM_MAX_MESSAGES = 60;
+const DM_MAX_MESSAGES = 200;
 /** deviceId -> { partnerWs, timer } — نافذة إعادة اتصال قصيرة عند انقطاع النت */
 const pending = new Map();
 
@@ -238,14 +238,16 @@ function purgeExpiredDeletes() {
   }
 }
 
-function historySlice(messages, maxCount = 30, maxChars = 500000) {
+function historySlice(messages, maxCount = 200, maxChars = 600000) {
   const out = [];
   let chars = 0;
   for (let i = messages.length - 1; i >= 0 && out.length < maxCount; i--) {
     const m = messages[i] || {};
-    const size = (typeof m.audio === 'string' ? m.audio.length : 0) + (typeof m.text === 'string' ? m.text.length : 0) + 100;
-    if (out.length && chars + size > maxChars) break;
-    chars += size;
+    const audioLen = typeof m.audio === 'string' ? m.audio.length : 0;
+    if (audioLen) {
+      if (chars + audioLen > maxChars) continue;
+      chars += audioLen;
+    }
     out.unshift(m);
   }
   return out;

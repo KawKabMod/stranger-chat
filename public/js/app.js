@@ -118,7 +118,7 @@
       historyTitle: 'سجل الدردشات',
       historyDesc: 'آخر الناس اللي اتكلمت معاهم خلال ٢٤ ساعة. الرسائل نفسها مش بتُحفظ.',
       historyEmpty: 'مفيش دردشات حديثة.',
-      historyHint: 'كل محادثة بتختفي من السجل بعد ٢٤ ساعة.',
+      historyHint: 'محادثات الغرباء بتختفي بعد ٢٤ ساعة، ومحادثات الأصدقاء بتفضل.',
       timeNow: 'الآن',
       timeMin: 'منذ {n} دقيقة',
       timeHour: 'منذ {n} ساعة',
@@ -149,6 +149,13 @@
       voiceMsg: 'رسالة صوتية',
       voicePlay: 'تشغيل التسجيل',
       voicePause: 'إيقاف التسجيل',
+      emojiSmileys: 'وجوه',
+      emojiHearts: 'قلوب',
+      emojiHands: 'إيدين',
+      emojiAnimals: 'حيوانات وطبيعة',
+      emojiFood: 'أكل وشرب',
+      emojiThings: 'حاجات',
+      emojiSymbols: 'رموز',
       block: 'حظر',
       blockTitle: 'حظر هذا الشخص؟',
       blockDesc: 'مش هتتطابق معاه تاني، والمحادثة هتقفل.',
@@ -190,6 +197,7 @@
       historyFriends: 'الأصدقاء',
       historyStrangers: 'الغرباء',
       historyNoTranscript: 'مفيش تفاصيل محفوظة من المحادثة دي.',
+      clearHistory: 'مسح السجل',
       searching: 'جاري البحث عن شخص جديد…',
       searchingDesc: 'استنى لحظة… هنوصلك بأول شخص متاح.',
       connectError: 'تعذّر الاتصال بالسيرفر',
@@ -356,7 +364,7 @@
       historyTitle: 'Chat history',
       historyDesc: 'People you talked to in the last 24 hours. The messages themselves are never stored.',
       historyEmpty: 'No recent chats.',
-      historyHint: 'Each chat disappears from history after 24 hours.',
+      historyHint: 'Stranger chats disappear after 24 hours; friend chats stay.',
       timeNow: 'Just now',
       timeMin: '{n} min ago',
       timeHour: '{n} h ago',
@@ -387,6 +395,13 @@
       voiceMsg: 'Voice message',
       voicePlay: 'Play voice note',
       voicePause: 'Pause voice note',
+      emojiSmileys: 'Smileys',
+      emojiHearts: 'Hearts',
+      emojiHands: 'Hands',
+      emojiAnimals: 'Animals & nature',
+      emojiFood: 'Food & drink',
+      emojiThings: 'Things',
+      emojiSymbols: 'Symbols',
       block: 'Block',
       blockTitle: 'Block this person?',
       blockDesc: "You won't be matched with them again, and this chat ends.",
@@ -428,6 +443,7 @@
       historyFriends: 'Friends',
       historyStrangers: 'Strangers',
       historyNoTranscript: 'No details were saved from this chat.',
+      clearHistory: 'Clear history',
       searching: 'Looking for someone new…',
       searchingDesc: 'Hang tight… we’ll connect you with the next available person.',
       connectError: "Couldn't connect",
@@ -556,9 +572,15 @@
   const notifList = $('notifList');
   const closeNotif = $('closeNotif');
   const historyBtn = $('historyBtn');
+  const historyBtnHome = $('historyBtnHome');
   const historyModal = $('historyModal');
   const historyList = $('historyList');
   const closeHistory = $('closeHistory');
+  const clearHistory = $('clearHistory');
+  const avatarModal = $('avatarModal');
+  const avatarPreview = $('avatarPreview');
+  const avatarModalName = $('avatarModalName');
+  const closeAvatar = $('closeAvatar');
   const voiceBtn = $('voiceBtn');
   const recUi = $('recUi');
   const recCancel = $('recCancel');
@@ -1296,6 +1318,16 @@
     '👍': 'sticker--ok',
     '👌': 'sticker--cool',
   };
+
+  const EMOJI_GROUPS = [
+    { key: 'emojiSmileys', list: ['😀','😃','😄','😁','😆','😅','😂','🤣','😊','😇','🙂','🙃','😉','😌','😍','🥰','😘','😗','😙','😚','😋','😛','😝','😜','🤪','🤨','🧐','🤓','😎','🥳','😏','😒','😞','😔','😟','😕','🙁','☹️','😣','😖','😫','😩','🥺','😢','😭','😤','😠','😡','🤬','🤯','😳','🥵','🥶','😱','😨','😰','😥','😓','🤗','🤔','🤭','🤫','🤥','😶','😐','😑','😬','🙄','😯','😦','😧','😮','😲','🥱','😴','🤤','😪','😵','🤐','🥴','🤢','🤮','🤧','😷','🤒','🤕'] },
+    { key: 'emojiHearts', list: ['❤️','🧡','💛','💚','💙','💜','🖤','🤍','🤎','💔','❣️','💕','💞','💓','💗','💖','💘','💝','💟','♥️','💌','🌹','🌸','🌺','🌷','🌼'] },
+    { key: 'emojiHands', list: ['👍','👎','👌','🤌','🤏','✌️','🤞','🤟','🤘','🤙','👈','👉','👆','👇','☝️','✋','🤚','🖐️','🖖','👋','🤝','🙏','✍️','💅','🤳','💪','🫶','👏','🙌','👐','🤲','🫰','🫱','🫲','🫳','🫴'] },
+    { key: 'emojiAnimals', list: ['🐶','🐱','🐭','🐹','🐰','🦊','🐻','🐼','🐨','🐯','🦁','🐮','🐷','🐸','🐵','🙈','🙉','🙊','🐔','🐧','🐦','🐤','🦄','🐝','🦋','🐢','🐬','🐳','🌙','⭐','✨','🔥','💧','🌈','☀️','🌤️'] },
+    { key: 'emojiFood', list: ['🍎','🍊','🍋','🍌','🍉','🍇','🍓','🫐','🍒','🍑','🥭','🍍','🥥','🥝','🍅','🥑','🥦','🌽','🍞','🧀','🍔','🍟','🍕','🌮','🍣','🍜','🍩','🍪','🎂','🍰','🍫','🍬','☕','🍵','🥤','🍹'] },
+    { key: 'emojiThings', list: ['⚽','🏀','🎮','🎧','🎵','📱','💻','⌚','📷','💡','🔑','🎁','🎈','🎉','🏆','🚗','✈️','🏠','📚','✏️','📌','🔔','⏰','💰','🧿'] },
+    { key: 'emojiSymbols', list: ['✅','❌','⚠️','❓','❗','💯','🔴','🟠','🟡','🟢','🔵','🟣','⚫','⚪','♻️','🔞','🆗','🆕','🔝','🔒','🔓'] },
+  ];
 
   function stickerHtml(emoji, extraClass) {
     const cls = STICKER_MAP[emoji] || 'sticker--spark';
@@ -2041,7 +2073,7 @@
         const small = trimmed.map((h) => ({
           ...h,
           avatar: '',
-          messages: Array.isArray(h.messages) ? h.messages.slice(-20) : [],
+          messages: Array.isArray(h.messages) ? h.messages.slice(-50) : [],
         }));
         localStorage.setItem(HISTORY_KEY, JSON.stringify(small));
       } catch { /* تجاهل */ }
@@ -2050,7 +2082,7 @@
   function pruneHistory() {
     const now = Date.now();
     const list = getHistory();
-    const kept = list.filter((h) => h && typeof h.at === 'number' && now - h.at < HISTORY_TTL);
+    const kept = list.filter((h) => h && typeof h.at === 'number' && (h.friendId || now - h.at < HISTORY_TTL));
     if (kept.length !== list.length) saveHistory(kept);
     return kept;
   }
@@ -2090,7 +2122,7 @@
     if (!entry) return;
     entry.messages = Array.isArray(entry.messages) ? entry.messages : [];
     entry.messages.push({ side, text: String(text).slice(0, 1000), kind: kind || 'text', at: Date.now() });
-    if (entry.messages.length > 60) entry.messages.splice(0, entry.messages.length - 60);
+    if (entry.messages.length > 200) entry.messages.splice(0, entry.messages.length - 200);
     saveHistory(list);
   }
   function timeAgo(at) {
@@ -2102,6 +2134,7 @@
   function historyRow(h) {
     const row = document.createElement('div');
     row.className = 'history-row';
+    row.dataset.kind = h.friendId ? 'friend' : 'stranger';
     row.style.cursor = 'pointer';
     const av = document.createElement('span');
     av.className = 'avatar avatar--small avatar--' + (h.gender === 'girl' ? 'girl' : 'boy');
@@ -2173,6 +2206,10 @@
   }
   function openHistoryEntry(h) {
     historyModal.hidden = true;
+    if (h.friendId) {
+      startJoin({ mode: 'friend', friendId: h.friendId, name: h.name });
+      return;
+    }
     openChatScreen();
     clearChat();
     activeHistoryKey = null;
@@ -2185,9 +2222,38 @@
     endedBar.hidden = false;
     updateHeadForState();
   }
-  historyBtn.addEventListener('click', () => { renderHistory(); historyModal.hidden = false; });
+  let clearHistoryArmed = false;
+  function openHistory() {
+    clearHistoryArmed = false;
+    clearHistory.textContent = t('clearHistory');
+    renderHistory();
+    historyModal.hidden = false;
+  }
+  historyBtn.addEventListener('click', openHistory);
+  historyBtnHome.addEventListener('click', openHistory);
   closeHistory.addEventListener('click', () => { historyModal.hidden = true; });
   historyModal.addEventListener('click', (e) => { if (e.target === historyModal) historyModal.hidden = true; });
+  clearHistory.addEventListener('click', () => {
+    if (!clearHistoryArmed) {
+      clearHistoryArmed = true;
+      clearHistory.textContent = t('deleteConfirm');
+      return;
+    }
+    clearHistoryArmed = false;
+    clearHistory.textContent = t('clearHistory');
+    saveHistory([]);
+    renderHistory();
+  });
+
+  peerAvatar.addEventListener('click', () => {
+    const av = safeAvatar(currentPartner && currentPartner.avatar);
+    if (!av) return;
+    paintAvatar(avatarPreview, av, '');
+    avatarModalName.textContent = (currentPartner && currentPartner.name) || t('stranger');
+    avatarModal.hidden = false;
+  });
+  closeAvatar.addEventListener('click', () => { avatarModal.hidden = true; });
+  avatarModal.addEventListener('click', (e) => { if (e.target === avatarModal) avatarModal.hidden = true; });
 
   /* =============================== الحساب =============================== */
   let deleteArmed = false;
@@ -2553,23 +2619,36 @@
       else if (!notifModal.hidden) notifModal.hidden = true;
       else if (!historyModal.hidden) historyModal.hidden = true;
       else if (!accountModal.hidden) accountModal.hidden = true;
+      else if (!avatarModal.hidden) avatarModal.hidden = true;
       else if (!friendCodeModal.hidden) friendCodeModal.hidden = true;
       else if (!friendReqModal.hidden) suspendFriendRequest();
     }
   });
 
   /* =============================== بدء التشغيل =============================== */
-  [...document.querySelectorAll('.rx-opt')].map((b) => b.getAttribute('data-emoji')).filter(Boolean).forEach((e) => {
-    const b = document.createElement('button');
-    b.type = 'button';
-    b.className = 'emoji-opt';
-    b.textContent = e;
-    b.setAttribute('aria-label', e);
-    b.addEventListener('click', () => {
-      msgInput.value += e;
-      msgInput.focus();
+  EMOJI_GROUPS.forEach((group) => {
+    const section = document.createElement('div');
+    section.className = 'emoji-group';
+    const label = document.createElement('div');
+    label.className = 'emoji-group-label';
+    label.textContent = t(group.key);
+    section.appendChild(label);
+    const grid = document.createElement('div');
+    grid.className = 'emoji-grid';
+    group.list.forEach((e) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'emoji-opt';
+      b.textContent = e;
+      b.setAttribute('aria-label', e);
+      b.addEventListener('click', () => {
+        msgInput.value += e;
+        msgInput.focus();
+      });
+      grid.appendChild(b);
     });
-    emojiPanel.appendChild(b);
+    section.appendChild(grid);
+    emojiPanel.appendChild(section);
   });
   applyLang();
   renderMyProfile();

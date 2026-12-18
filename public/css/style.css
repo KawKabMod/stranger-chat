@@ -487,6 +487,13 @@ html[dir="rtl"] .icon-back { transform: scaleX(-1); }
   background-color: var(--surface-2); background-size: cover; background-position: center;
   background-repeat: no-repeat; color: transparent; overflow: hidden;
 }
+.avatar--chatting { cursor: pointer; }
+.avatar--preview {
+  width: min(68vw, 280px); height: min(68vw, 280px); flex-basis: auto;
+  margin: 4px auto 16px; font-size: 3rem; border: 1px solid var(--line-strong);
+}
+.avatar-card { text-align: center; max-width: 360px; }
+.avatar-card h3 { margin-bottom: 16px; }
 .peer-info { min-width: 0; }
 .peer-info strong { display: block; font-size: 0.96rem; font-weight: 500; line-height: 1.4; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .peer-meta { display: inline-flex; align-items: center; gap: 7px; font-size: 0.75rem; color: var(--muted); flex-wrap: wrap; }
@@ -636,12 +643,18 @@ html[dir="rtl"] .icon-back { transform: scaleX(-1); }
 .reply-preview-body span { font-size: 0.8rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .reply-cancel { width: 28px; height: 28px; flex: 0 0 28px; border-radius: 50%; }
 .emoji-panel {
-  display: flex; flex-wrap: wrap; gap: 4px; flex: 0 0 auto;
-  padding: 8px 16px; border-top: 1px solid var(--line); background: var(--surface);
+  display: block; flex: 0 0 auto;
+  max-height: 196px; overflow-y: auto;
+  padding: 6px 14px 10px; border-top: 1px solid var(--line); background: var(--surface);
 }
+.emoji-group-label {
+  font-size: 0.7rem; font-weight: 500; color: var(--faint);
+  margin: 8px 2px 3px; letter-spacing: 0.02em;
+}
+.emoji-grid { display: flex; flex-wrap: wrap; gap: 1px; }
 .emoji-opt {
-  width: 38px; height: 38px; border-radius: 10px; border: 0; background: transparent;
-  font-size: 1.25rem; line-height: 1; display: grid; place-items: center;
+  width: 36px; height: 36px; border-radius: 9px; border: 0; background: transparent;
+  font-size: 1.22rem; line-height: 1; display: grid; place-items: center;
   font-family: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif;
 }
 .emoji-opt:hover { background: var(--surface-2); }

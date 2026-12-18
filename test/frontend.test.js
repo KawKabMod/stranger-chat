@@ -100,7 +100,7 @@ const initiallyHidden = new Set([
   'ageGate', 'ageDenied', 'profileGate', 'chatScreen', 'searchRing', 'typingRow',
   'chatForm', 'chatBody', 'cancelSearchBtn', 'reportModal', 'rxPicker',
   'friendReqModal', 'friendCodeModal', 'friendsModal', 'toast', 'notifModal', 'historyModal', 'recUi',
-  'blockModal', 'blockedBar', 'replyPreview', 'deletedGate', 'accountModal', 'profileAccountRow', 'endedBar', 'emojiPanel',
+  'blockModal', 'blockedBar', 'replyPreview', 'deletedGate', 'accountModal', 'profileAccountRow', 'endedBar', 'emojiPanel', 'avatarModal',
 ]);
 const els = {};
 for (const id of htmlIds) els[id] = new FakeEl(id, initiallyHidden.has(id));
@@ -352,6 +352,11 @@ const tick = () => new Promise((r) => setImmediate(r));
   ws.server({ type: 'peer_profile', profile: { name: 'سامي', gender: 'boy', country: 'EG', avatar: AVATAR_DATA } });
   assert.equal(els.peerAvatar.classList.contains('avatar--photo'), true);
   assert.equal(els.peerAvatar.textContent, '');
+  els.peerAvatar.dispatch('click');
+  assert.equal(els.avatarModal.hidden, false);
+  assert.equal(els.avatarModalName.textContent, 'سامي');
+  els.closeAvatar.dispatch('click');
+  assert.equal(els.avatarModal.hidden, true);
   ws.server({ type: 'peer_profile', profile: { name: 'سامي', gender: 'boy', country: 'EG', avatar: 'javascript:alert(1)' } });
   assert.equal(els.peerAvatar.classList.contains('avatar--photo'), false);
   assert.equal(els.peerAvatar.textContent, 'س');
@@ -359,9 +364,11 @@ const tick = () => new Promise((r) => setImmediate(r));
   // 8) إرسال رسالة بمعرّف
   els.emojiBtn.dispatch('click');
   assert.equal(els.emojiPanel.hidden, false);
-  assert.equal(els.emojiPanel.children.length, 11);
-  els.emojiPanel.children[0].dispatch('click');
-  assert.ok(els.msgInput.value.includes('❤️'));
+  assert.ok(els.emojiPanel.children.length > 5, 'أقسام الإيموجي');
+  const firstEmoji = allEls.find((el) => el.className === 'emoji-opt');
+  assert.ok(firstEmoji, 'فيه إيموجي في اللوحة');
+  firstEmoji.dispatch('click');
+  assert.ok(els.msgInput.value.length > 0);
   els.emojiBtn.dispatch('click');
   assert.equal(els.emojiPanel.hidden, true);
 
@@ -599,7 +606,7 @@ const tick = () => new Promise((r) => setImmediate(r));
   // 17ب) فتح سجل المحادثة يعرض النص المحفوظ
   els.historyBtn.dispatch('click');
   assert.equal(els.historyModal.hidden, false);
-  const firstHistoryRow = [...els.historyList.children].find((c) => c.className === 'history-row');
+  const firstHistoryRow = [...els.historyList.children].find((c) => c.className === 'history-row' && c.dataset.kind === 'stranger');
   assert.ok(firstHistoryRow, 'فيه عناصر في السجل');
   firstHistoryRow.dispatch('click');
   assert.equal(els.historyModal.hidden, true);

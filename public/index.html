@@ -124,6 +124,9 @@
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 9.5a5.5 5.5 0 0 1 11 0c0 4 1.5 5.5 1.5 5.5H5s1.5-1.5 1.5-5.5Z"/><path d="M10 18.4a2.2 2.2 0 0 0 4 0"/></svg>
           <span class="notif-badge" id="notifBadge" hidden>٠</span>
         </button>
+        <button type="button" class="icon-btn" id="historyBtnHome" aria-label="سجل الدردشات" title="سجل الدردشات">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.2"/><path d="M12 7.2V12l3 2"/></svg>
+        </button>
         <button type="button" class="icon-btn theme-btn" id="themeBtn" aria-label="تبديل المظهر" title="تبديل المظهر">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.2 5.2l1.4 1.4M17.4 17.4l1.4 1.4M18.8 5.2l-1.4 1.4M6.6 17.4l-1.4 1.4"/></svg>
         </button>
@@ -451,6 +454,15 @@
     </div>
   </div>
 
+  <!-- معاينة صورة الملف -->
+  <div class="modal" id="avatarModal" hidden role="dialog" aria-modal="true" aria-labelledby="avatarModalName">
+    <div class="modal-card avatar-card">
+      <span class="avatar avatar--preview" id="avatarPreview" aria-hidden="true">؟</span>
+      <h3 id="avatarModalName">—</h3>
+      <button type="button" class="btn btn-ghost btn-block" id="closeAvatar" data-i18n="cancel">إغلاق</button>
+    </div>
+  </div>
+
   <!-- تأكيد الحظر -->
   <div class="modal" id="blockModal" hidden role="dialog" aria-modal="true" aria-labelledby="blockTitle">
     <div class="modal-card">
@@ -511,7 +523,8 @@
       <h3 id="historyTitle" data-i18n="historyTitle">سجل الدردشات</h3>
       <p data-i18n="historyDesc">آخر الناس اللي اتكلمت معاهم خلال ٢٤ ساعة. الرسائل نفسها مش بتُحفظ.</p>
       <div class="friends-list" id="historyList"></div>
-      <p class="history-hint" data-i18n="historyHint">كل محادثة بتختفي من السجل بعد ٢٤ ساعة.</p>
+      <p class="history-hint" data-i18n="historyHint">محادثات الغرباء بتختفي بعد ٢٤ ساعة، ومحادثات الأصدقاء بتفضل.</p>
+      <button type="button" class="btn btn-ghost btn-block" id="clearHistory" data-i18n="clearHistory">مسح السجل</button>
       <button type="button" class="btn btn-ghost btn-block" id="closeHistory" data-i18n="cancel">إغلاق</button>
     </div>
   </div>
