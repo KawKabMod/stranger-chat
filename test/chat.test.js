@@ -157,9 +157,16 @@ const assertNone = async (c, type) => {
   await assertNext(M, 'matched');
   await assertNext(N, 'matched');
   M.clear(); N.clear();
+  M.json({ type: 'presence', deviceIds: ['dev-n', 'dev-ghost'] });
+  const presOnline = await assertNext(M, 'presence');
+  assert.deepEqual(presOnline.online, ['dev-n']);
   N.close();
   assert.equal((await assertNext(M, 'peer_net')).status, 'bad');
   await assertNone(M, 'partner_left');
+  M.json({ type: 'presence', deviceIds: ['dev-n'] });
+  const presOffline = await assertNext(M, 'presence');
+  assert.deepEqual(presOffline.online, []);
+  assert.ok(presOffline.lastSeen['dev-n'] > 0);
 
   const N2 = new FakeSocket('N2', '10.0.0.8');
   await tick();
@@ -210,6 +217,29 @@ const assertNone = async (c, type) => {
   assert.equal(addedM.friendId, addedN.friendId);
   M.json({ type: 'friend_request', toDeviceId: 'dev-none' });
   assert.equal((await assertNext(M, 'error')).code, 'peer_offline');
+
+  // 12هـ) الحظر يمنع إعادة المطابقة، وإلغاء الحظر يرجعها
+  const P = new FakeSocket('P', '10.0.1.9');
+  const Q = new FakeSocket('Q', '10.0.1.10');
+  await tick();
+  P.clear(); Q.clear();
+  P.json({ type: 'join', ageOk: true, birthOk: true, deviceId: 'dev-p' });
+  Q.json({ type: 'join', ageOk: true, birthOk: true, deviceId: 'dev-q' });
+  await assertNext(P, 'matched');
+  await assertNext(Q, 'matched');
+  P.clear(); Q.clear();
+  P.json({ type: 'block' });
+  await assertNext(Q, 'blocked');
+  assert.equal((await assertNext(P, 'block_ack')).peerId, 'dev-q');
+  P.json({ type: 'join', ageOk: true, birthOk: true, deviceId: 'dev-p' });
+  Q.json({ type: 'join', ageOk: true, birthOk: true, deviceId: 'dev-q' });
+  await assertNone(P, 'matched');
+  await assertNone(Q, 'matched');
+  P.json({ type: 'unblock', toDeviceId: 'dev-q' });
+  await assertNext(P, 'unblocked');
+  await assertNext(P, 'matched');
+  await assertNext(Q, 'matched');
+  P.close(); Q.close();
 
   // 13) إغلاق كل الاتصالات
   A.close();

@@ -70,7 +70,7 @@ const assertNone = async (c, type) => {
     get: async (k) => storageData.get(k),
     put: async (k, v) => { storageData.set(k, v); },
   };
-  const lobby = new Lobby({ storage }, {});
+  const lobby = new Lobby({ storage, waitUntil: (p) => p }, {});
   const connectTo = async (target, ip) => {
     const pair = new WebSocketPair();
     await target.acceptSocket(pair[1], new Request('http://x/ws', { headers: { 'cf-connecting-ip': ip } }));
@@ -234,6 +234,20 @@ const assertNone = async (c, type) => {
   assert.equal((await assertNext(X, 'error')).code, 'peer_offline');
   [X, Y].forEach((c) => c.clear());
 
+  // 10د) الحظر يمنع إعادة المطابقة، وإلغاء الحظر يرجعها
+  X.json({ type: 'block' });
+  await assertNext(Y, 'blocked');
+  assert.equal((await assertNext(X, 'block_ack')).peerId, 'dev-y');
+  X.json({ type: 'join', ageOk: true, birthOk: true, deviceId: 'dev-x' });
+  Y.json({ type: 'join', ageOk: true, birthOk: true, deviceId: 'dev-y' });
+  await assertNone(X, 'matched');
+  await assertNone(Y, 'matched');
+  X.json({ type: 'unblock', toDeviceId: 'dev-y' });
+  await assertNext(X, 'unblocked');
+  await assertNext(X, 'matched');
+  await assertNext(Y, 'matched');
+  [X, Y].forEach((c) => c.clear());
+
   // 11) انقطاع النت: رسالة انتظار ثم رجوع لنفس المحادثة
   const M = await connect('10.0.2.1');
   const N = await connect('10.0.2.2');
@@ -243,9 +257,16 @@ const assertNone = async (c, type) => {
   await assertNext(M, 'matched');
   await assertNext(N, 'matched');
   [M, N].forEach((c) => c.clear());
+  M.json({ type: 'presence', deviceIds: ['dev-n', 'dev-ghost'] });
+  const presOnline = await assertNext(M, 'presence');
+  assert.deepEqual(presOnline.online, ['dev-n']);
   N.close();
   assert.equal((await assertNext(M, 'peer_net')).status, 'bad');
   await assertNone(M, 'partner_left', 'لازم ينتظر قبل إغلاق المحادثة');
+  M.json({ type: 'presence', deviceIds: ['dev-n'] });
+  const presOffline = await assertNext(M, 'presence');
+  assert.deepEqual(presOffline.online, []);
+  assert.ok(presOffline.lastSeen['dev-n'] > 0);
 
   const N2 = await connect('10.0.2.2');
   N2.clear();

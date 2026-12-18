@@ -102,6 +102,7 @@
       friendReqDesc: 'الشخص اللي بتكلمه عايز يضيفك كصديق.',
       friendReqFrom: '«{name}» عايز يضيفك كصديق. توافق؟',
       accept: 'وافق',
+      hold: 'تعليق',
       decline: 'لا',
       friendCodeTitle: 'اتضافت صديق!',
       friendCodeDesc: 'كود الصداقة ده متاح للطرفين. احفظه عشان ترجعوا لبعض في أي وقت.',
@@ -121,7 +122,12 @@
       timeNow: 'الآن',
       timeMin: 'منذ {n} دقيقة',
       timeHour: 'منذ {n} ساعة',
+      lastSeen: 'آخر ظهور {time}',
+      lastSeenNever: 'آخر ظهور غير معروف',
       remove: 'حذف',
+      you: 'أنت',
+      reply: 'رد',
+      cancelReply: 'إلغاء الرد',
       peerOffline: 'الشخص ده مش متصل دلوقتي.',
       requestPending: 'فيه طلب صداقة معلّق بالفعل.',
       voice: 'تسجيل صوتي',
@@ -130,6 +136,13 @@
       micDenied: 'لازم تسمح بالميكروفون عشان تسجّل.',
       voiceTooLong: 'التسجيل طويل أوي. جرّب تسجيل أقصر.',
       voiceMsg: 'رسالة صوتية',
+      block: 'حظر',
+      blockTitle: 'حظر هذا الشخص؟',
+      blockDesc: 'مش هتتطابق معاه تاني، والمحادثة هتقفل.',
+      blockConfirm: 'حظر',
+      blockedYou: 'حظرت هذا الشخص.',
+      blockedNoticeTitle: 'تم حظرك من الشخص',
+      blockedNoticeDesc: 'في حال تكرار البلوكات أو الإبلاغات عليك قد تتعرض لحظر نهائي من الموقع.',
       searching: 'جاري البحث عن شخص جديد…',
       searchingDesc: 'استنى لحظة… هنوصلك بأول شخص متاح.',
       connectError: 'تعذّر الاتصال بالسيرفر',
@@ -274,6 +287,7 @@
       friendReqDesc: 'The person you’re chatting with wants to add you as a friend.',
       friendReqFrom: '“{name}” wants to add you as a friend. Accept?',
       accept: 'Accept',
+      hold: 'Later',
       decline: 'No',
       friendCodeTitle: 'Friend added!',
       friendCodeDesc: 'This friend code is saved on both sides. Keep it to find each other again.',
@@ -293,7 +307,12 @@
       timeNow: 'Just now',
       timeMin: '{n} min ago',
       timeHour: '{n} h ago',
+      lastSeen: 'Last seen {time}',
+      lastSeenNever: 'Last seen unknown',
       remove: 'Remove',
+      you: 'You',
+      reply: 'Reply',
+      cancelReply: 'Cancel reply',
       peerOffline: "That person isn't online right now.",
       requestPending: 'There is already a pending friend request.',
       voice: 'Voice note',
@@ -302,6 +321,13 @@
       micDenied: 'Allow microphone access to record.',
       voiceTooLong: 'That recording is too long. Try a shorter one.',
       voiceMsg: 'Voice message',
+      block: 'Block',
+      blockTitle: 'Block this person?',
+      blockDesc: "You won't be matched with them again, and this chat ends.",
+      blockConfirm: 'Block',
+      blockedYou: 'You blocked this person.',
+      blockedNoticeTitle: 'You were blocked',
+      blockedNoticeDesc: 'Repeated blocks or reports against you may lead to a permanent ban from the site.',
       searching: 'Looking for someone new…',
       searchingDesc: 'Hang tight… we’ll connect you with the next available person.',
       connectError: "Couldn't connect",
@@ -430,6 +456,16 @@
   const voiceBtn = $('voiceBtn');
   const recordingChip = $('recordingChip');
   const recordingTime = $('recordingTime');
+  const replyPreview = $('replyPreview');
+  const replyPreviewName = $('replyPreviewName');
+  const replyPreviewText = $('replyPreviewText');
+  const cancelReply = $('cancelReply');
+  const blockBtn = $('blockBtn');
+  const blockModal = $('blockModal');
+  const confirmBlock = $('confirmBlock');
+  const cancelBlock = $('cancelBlock');
+  const blockedBar = $('blockedBar');
+  const unblockBtn = $('unblockBtn');
 
   const siteHeader = $('siteHeader');
   const landing = $('landing');
@@ -474,6 +510,7 @@
   const friendReqModal = $('friendReqModal');
   const friendReqText = $('friendReqText');
   const acceptFriend = $('acceptFriend');
+  const holdFriend = $('holdFriend');
   const declineFriend = $('declineFriend');
   const friendCodeModal = $('friendCodeModal');
   const friendCodeValue = $('friendCodeValue');
@@ -492,6 +529,7 @@
   const DEVICE_KEY = 'tayf:device';
   const FRIENDS_KEY = 'tayf:friends';
   const HISTORY_KEY = 'tayf:history';
+  const ACTIVE_KEY = 'tayf:active';
   const HISTORY_TTL = 24 * 60 * 60 * 1000;
   const THEME_KEY = 'tayf:theme';
 
@@ -509,6 +547,8 @@
   let birthLocked = false;
   let pendingAvatar = '';
   let profileEditing = false;
+  let replyTarget = null;
+  let blockedPeerId = null;
 
   function uid() {
     return 't' + Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-6);
@@ -863,6 +903,7 @@
     chatBody.innerHTML = '';
     typingRow.hidden = true;
     clearTimeout(typingTimer);
+    clearReply();
   }
 
   function showNetBanner(msg) {
@@ -915,6 +956,7 @@
     chatBody.hidden = !chatting;
     skipBtn.hidden = state === 'friend_wait';
     reportBtn.hidden = !chatting;
+    blockBtn.hidden = !chatting;
     addFriendBtn.hidden = !chatting;
     friendsBtn.hidden = chatting;
   }
@@ -940,6 +982,9 @@
 
   function goIdle(opts) {
     cancelRecording();
+    localStorage.removeItem(ACTIVE_KEY);
+    blockedBar.hidden = true;
+    blockedPeerId = null;
     state = 'idle';
     pendingJoin = null;
     clearChat();
@@ -995,9 +1040,19 @@
     return '<span class="sticker ' + cls + (extraClass ? ' ' + extraClass : '') + '" aria-label="' + emoji + '">' + emoji + '</span>';
   }
 
-  function addMsgExtras(wrap, msgId) {
+  function addMsgExtras(wrap, msgId, kind, snippet) {
     const actions = document.createElement('div');
     actions.className = 'msg-actions';
+    const replyBtn = document.createElement('button');
+    replyBtn.type = 'button';
+    replyBtn.className = 'rx-trigger';
+    replyBtn.title = t('reply');
+    replyBtn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 6.5 4 12l5.5 5.5"/><path d="M4 12h9a6 6 0 0 1 6 6v.5"/></svg>';
+    replyBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      setReplyTarget(msgId, kind, snippet);
+    });
+    actions.appendChild(replyBtn);
     const rxBtn = document.createElement('button');
     rxBtn.type = 'button';
     rxBtn.className = 'rx-trigger';
@@ -1016,24 +1071,35 @@
     wrap.appendChild(rxBar);
   }
 
-  function addBubble(kind, text, msgId) {
+  function addBubble(kind, text, msgId, replyTo) {
     const wrap = document.createElement('div');
     wrap.className = 'msg-row msg-row--' + kind;
     if (msgId) wrap.dataset.msgId = msgId;
 
     const el = document.createElement('div');
     el.className = 'msg msg--' + kind;
-    el.textContent = text;
+    if (replyTo && replyTo.text) {
+      const quote = document.createElement('div');
+      quote.className = 'msg-quote';
+      quote.textContent = (replyTo.name ? replyTo.name + ': ' : '') + replyTo.text;
+      el.appendChild(quote);
+      const body = document.createElement('span');
+      body.className = 'msg-text';
+      body.textContent = text;
+      el.appendChild(body);
+    } else {
+      el.textContent = text;
+    }
     wrap.appendChild(el);
 
-    if (kind === 'mine' || kind === 'theirs') addMsgExtras(wrap, msgId);
+    if (kind === 'mine' || kind === 'theirs') addMsgExtras(wrap, msgId, kind, text);
 
     chatBody.appendChild(wrap);
     chatBody.scrollTop = chatBody.scrollHeight;
     return wrap;
   }
 
-  function addVoiceBubble(kind, audio, duration, msgId) {
+  function addVoiceBubble(kind, audio, duration, msgId, replyTo) {
     const src = safeAudio(audio);
     if (!src) return null;
     const wrap = document.createElement('div');
@@ -1042,13 +1108,19 @@
 
     const el = document.createElement('div');
     el.className = 'msg msg--' + kind + ' msg--voice';
+    if (replyTo && replyTo.text) {
+      const quote = document.createElement('div');
+      quote.className = 'msg-quote';
+      quote.textContent = (replyTo.name ? replyTo.name + ': ' : '') + replyTo.text;
+      el.appendChild(quote);
+    }
     const player = document.createElement('audio');
     player.controls = true;
     player.preload = 'metadata';
     player.src = src;
     el.appendChild(player);
     wrap.appendChild(el);
-    addMsgExtras(wrap, msgId);
+    addMsgExtras(wrap, msgId, kind, t('voiceMsg'));
 
     chatBody.appendChild(wrap);
     chatBody.scrollTop = chatBody.scrollHeight;
@@ -1118,13 +1190,31 @@
   });
 
   /* =============================== إرسال =============================== */
+  function setReplyTarget(msgId, kind, snippet) {
+    if (!msgId) return;
+    const name = kind === 'mine' ? t('you') : ((currentPartner && currentPartner.name) || t('stranger'));
+    replyTarget = { id: msgId, name, text: String(snippet || '').slice(0, 120) };
+    replyPreviewName.textContent = name;
+    replyPreviewText.textContent = replyTarget.text;
+    replyPreview.hidden = false;
+    msgInput.focus();
+  }
+  function clearReply() {
+    replyTarget = null;
+    replyPreview.hidden = true;
+  }
+  cancelReply.addEventListener('click', clearReply);
+
   chatForm.addEventListener('submit', (e) => {
     e.preventDefault();
     const text = msgInput.value.trim();
     if (!text || state !== 'chatting') return;
     const id = uid();
-    send({ type: 'message', text, id });
-    addBubble('mine', text, id);
+    const payload = { type: 'message', text, id };
+    if (replyTarget) payload.replyTo = replyTarget;
+    send(payload);
+    addBubble('mine', text, id, replyTarget);
+    clearReply();
     msgInput.value = '';
     msgInput.focus();
   });
@@ -1249,6 +1339,7 @@
     if (!ensureReady()) { pendingJoin = join; return; }
     openChatScreen();
     pendingJoin = join;
+    localStorage.setItem(ACTIVE_KEY, JSON.stringify({ mode: join.mode, friendId: join.friendId || '', name: join.name || '' }));
     try {
       await ensureSocket();
       if (join.mode === 'friend') goFriendWait(join.name);
@@ -1294,6 +1385,18 @@
     if (state === 'chatting') send({ type: 'report', reason: selected ? selected.value : '' });
   });
 
+  /* =============================== الحظر =============================== */
+  blockBtn.addEventListener('click', () => { if (state === 'chatting') blockModal.hidden = false; });
+  cancelBlock.addEventListener('click', () => { blockModal.hidden = true; });
+  blockModal.addEventListener('click', (e) => { if (e.target === blockModal) blockModal.hidden = true; });
+  confirmBlock.addEventListener('click', () => {
+    blockModal.hidden = true;
+    if (state === 'chatting') send({ type: 'block' });
+  });
+  unblockBtn.addEventListener('click', () => {
+    send({ type: 'unblock', toDeviceId: blockedPeerId || '' });
+  });
+
   /* =============================== الأصدقاء =============================== */
   function addFriendLocal(entry) {
     if (!entry || !entry.friendId) return;
@@ -1320,20 +1423,45 @@
       row.className = 'friend-row';
       const name = f.name || t('stranger');
       const g = f.gender === 'girl' ? 'girl' : 'boy';
-      const av = safeAvatar(f.avatar);
-      const avatarHtml = av
-        ? '<span class="avatar avatar--small avatar--photo avatar--' + g + '" style="background-image:url(\'' + av + '\')"></span>'
-        : '<span class="avatar avatar--small avatar--' + g + '">' + escapeHtml((name.trim()[0] || '؟').toUpperCase()) + '</span>';
-      row.innerHTML =
-        avatarHtml +
-        '<span class="friend-meta"><b>' + escapeHtml(name) + '</b><small>' + escapeHtml(genderLabel(g)) + '</small></span>' +
-        '<span class="friend-go">→</span>';
+      const av = document.createElement('span');
+      av.className = 'avatar avatar--small avatar--' + g;
+      paintAvatar(av, f.avatar, (name.trim()[0] || '؟').toUpperCase());
+      row.appendChild(av);
+      const meta = document.createElement('div');
+      meta.className = 'friend-meta';
+      const b = document.createElement('b');
+      b.textContent = name;
+      const small = document.createElement('small');
+      small.textContent = friendStatusLine(f, g);
+      meta.appendChild(b);
+      meta.appendChild(small);
+      row.appendChild(meta);
+      const go = document.createElement('span');
+      go.className = 'friend-go';
+      go.textContent = '→';
+      row.appendChild(go);
       row.addEventListener('click', () => {
         friendsModal.hidden = true;
         startJoin({ mode: 'friend', friendId: f.friendId, name });
       });
       friendsList.appendChild(row);
     });
+  }
+
+  function friendStatusLine(f, g) {
+    const base = genderLabel(g);
+    const pr = f.peerId ? presence.get(f.peerId) : null;
+    if (!pr) return base;
+    if (pr.online) return base + ' · ' + t('statusOnline');
+    if (pr.lastSeen) return base + ' · ' + t('lastSeen', { time: timeAgo(pr.lastSeen) });
+    return base + ' · ' + t('lastSeenNever');
+  }
+
+  function requestPresence() {
+    const ids = [...new Set(getFriends().map((f) => f.peerId).filter(Boolean))];
+    if (!ids.length) return;
+    presence.clear();
+    send({ type: 'presence', deviceIds: ids });
   }
 
   addFriendBtn.addEventListener('click', () => {
@@ -1344,16 +1472,27 @@
     setTimeout(() => { addFriendBtn.disabled = false; }, 4000);
   });
 
-  friendsBtn.addEventListener('click', () => { renderFriends(); friendsModal.hidden = false; });
+  friendsBtn.addEventListener('click', () => { renderFriends(); requestPresence(); friendsModal.hidden = false; });
   closeFriends.addEventListener('click', () => { friendsModal.hidden = true; });
   friendsModal.addEventListener('click', (e) => { if (e.target === friendsModal) friendsModal.hidden = true; });
 
-  acceptFriend.addEventListener('click', () => { send({ type: 'friend_response', accept: true }); friendReqModal.hidden = true; });
-  declineFriend.addEventListener('click', () => { send({ type: 'friend_response', accept: false }); friendReqModal.hidden = true; });
-  friendReqModal.addEventListener('click', (e) => { if (e.target === friendReqModal) { friendReqModal.hidden = true; send({ type: 'friend_response', accept: false }); } });
+  acceptFriend.addEventListener('click', () => { currentRequestFrom = null; send({ type: 'friend_response', accept: true }); friendReqModal.hidden = true; });
+  holdFriend.addEventListener('click', suspendFriendRequest);
+  declineFriend.addEventListener('click', () => { currentRequestFrom = null; send({ type: 'friend_response', accept: false }); friendReqModal.hidden = true; });
+  friendReqModal.addEventListener('click', (e) => { if (e.target === friendReqModal) suspendFriendRequest(); });
 
   /* =============================== الإشعارات =============================== */
   let notifications = [];
+  let currentRequestFrom = null;
+  const presence = new Map(); // deviceId -> { online, lastSeen }
+
+  function suspendFriendRequest() {
+    friendReqModal.hidden = true;
+    if (currentRequestFrom) {
+      pushNotification(currentRequestFrom);
+      currentRequestFrom = null;
+    }
+  }
 
   function renderNotifications() {
     const count = notifications.length;
@@ -1618,10 +1757,34 @@
       case 'reported':
         toast(t('reportedToast'));
         break;
+      case 'block_ack': {
+        blockedPeerId = msg.peerId || (currentPartner && currentPartner.deviceId) || '';
+        state = 'blocked';
+        blockedBar.hidden = false;
+        localStorage.removeItem(ACTIVE_KEY);
+        clearReply();
+        updateHeadForState();
+        addBubble('system', t('blockedYou'));
+        break;
+      }
+      case 'blocked':
+        goIdle({ title: t('blockedNoticeTitle'), text: t('blockedNoticeDesc') });
+        break;
+      case 'unblocked':
+        goIdle();
+        break;
+      case 'presence': {
+        presence.clear();
+        (Array.isArray(msg.online) ? msg.online : []).forEach((id) => presence.set(id, { online: true, lastSeen: 0 }));
+        Object.entries(msg.lastSeen || {}).forEach(([id, ts]) => presence.set(id, { online: false, lastSeen: Number(ts) || 0 }));
+        renderFriends();
+        break;
+      }
       case 'friend_request': {
         const from = msg.from || {};
         const fromCurrent = state === 'chatting' && currentPartner && from.deviceId && currentPartner.deviceId === from.deviceId;
         if (fromCurrent || !from.deviceId) {
+          currentRequestFrom = from;
           friendReqText.textContent = t('friendReqFrom', { name: from.name || t('stranger') });
           friendReqModal.hidden = false;
         } else {
@@ -1672,11 +1835,12 @@
     if (e.key === 'Escape') {
       if (!rxPicker.hidden) closeReactionPicker();
       else if (!reportModal.hidden) reportModal.hidden = true;
+      else if (!blockModal.hidden) blockModal.hidden = true;
       else if (!friendsModal.hidden) friendsModal.hidden = true;
       else if (!notifModal.hidden) notifModal.hidden = true;
       else if (!historyModal.hidden) historyModal.hidden = true;
       else if (!friendCodeModal.hidden) friendCodeModal.hidden = true;
-      else if (!friendReqModal.hidden) { friendReqModal.hidden = true; send({ type:'friend_response', accept:false }); }
+      else if (!friendReqModal.hidden) suspendFriendRequest();
     }
   });
 
@@ -1695,6 +1859,21 @@
     ageGate.hidden = false;
   } else if (!getProfile() || !getProfile().birth) {
     showProfileGate();
+  }
+
+  // استرجاع المحادثة بعد الريفريش: نرجع لنفس الشات لو لسه مفتوح
+  function readActive() {
+    try {
+      const a = JSON.parse(localStorage.getItem(ACTIVE_KEY) || 'null');
+      if (!a || (a.mode !== 'random' && a.mode !== 'friend')) return null;
+      if (a.mode === 'friend' && !a.friendId) return null;
+      return { mode: a.mode, friendId: a.friendId || undefined, name: a.name || undefined };
+    } catch { return null; }
+  }
+  const activeJoin = readActive();
+  const activeProfile = getProfile();
+  if (activeJoin && localStorage.getItem('tayf:age') === 'yes' && activeProfile && activeProfile.birth) {
+    startJoin(activeJoin);
   }
 
   // عدّاد المتصلين بدون دخول للدردشة

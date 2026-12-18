@@ -447,6 +447,12 @@ html[dir="rtl"] .icon-back { transform: scaleX(-1); }
 
 .msg-actions { opacity: 0.3; transition: opacity 0.15s ease; }
 .msg-row:hover .msg-actions, .msg-row:focus-within .msg-actions { opacity: 1; }
+.msg-quote {
+  font-size: 0.76rem; line-height: 1.6; opacity: 0.8;
+  border-inline-start: 2px solid currentColor; padding-inline-start: 8px;
+  margin-bottom: 5px; max-width: 100%; white-space: nowrap;
+  overflow: hidden; text-overflow: ellipsis;
+}
 .rx-trigger {
   border: 1px solid transparent; background: transparent; color: var(--muted);
   width: 26px; height: 26px; border-radius: 999px; display: grid; place-items: center;
@@ -501,6 +507,24 @@ html[dir="rtl"] .icon-back { transform: scaleX(-1); }
   border-top: 1px solid var(--line); background: var(--surface); flex: 0 0 auto;
   padding-bottom: calc(14px + env(safe-area-inset-bottom, 0px));
 }
+.reply-preview {
+  display: flex; align-items: center; gap: 10px; flex: 0 0 auto;
+  padding: 8px 16px; border-top: 1px solid var(--line); background: var(--surface-2);
+}
+.reply-preview-body {
+  flex: 1; min-width: 0; display: flex; flex-direction: column;
+  border-inline-start: 2px solid var(--accent); padding-inline-start: 10px;
+}
+.reply-preview-body b { font-size: 0.76rem; color: var(--accent); font-weight: 500; }
+.reply-preview-body span { font-size: 0.8rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.reply-cancel { width: 28px; height: 28px; flex: 0 0 28px; border-radius: 50%; }
+.blocked-bar {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; flex: 0 0 auto;
+  padding: 12px 16px; padding-bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+  border-top: 1px solid var(--line); background: var(--surface);
+  font-size: 0.85rem; color: var(--muted);
+}
+.blocked-bar .btn { padding: 8px 16px; }
 .msg-input {
   flex: 1; min-width: 0; border: 1px solid var(--line); background: var(--bg);
   border-radius: 11px; padding: 12px 16px; font-size: 0.92rem; outline: none;
@@ -627,7 +651,7 @@ html[dir="rtl"] .icon-back { transform: scaleX(-1); }
 .report-reasons label:hover { border-color: var(--line-strong); }
 .report-reasons label:has(input:checked) { border-color: var(--danger); background: var(--danger-soft); }
 .report-reasons input { accent-color: var(--danger); width: 16px; height: 16px; }
-.modal-actions { display: flex; gap: 8px; }
+.modal-actions { display: flex; gap: 8px; flex-wrap: wrap; }
 .modal-actions .btn { flex: 1; }
 
 /* منتقي الردود */

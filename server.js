@@ -122,6 +122,10 @@ const queue = [];
  * تُستخدم فقط لعدم إعادة مطابقة الشخصين معًا.
  */
 const reports = new Map();
+/** الحظر: deviceId لحاظر -> Set(deviceId) لمحظورين */
+const blocks = new Map();
+/** deviceId -> آخر وقت ظهور (ms) */
+const lastSeen = new Map();
 /** عدد الاتصالات النشطة/المتاحة للإحصاء */
 let onlineCount = 0;
 /** friendId -> { friendId, members, createdAt } — في الذاكرة فقط */
@@ -159,6 +163,15 @@ function cleanAudio(raw) {
   if (!/^data:audio\/[a-z0-9.+-]+(?:;[a-z0-9=.+-]+)*;base64,[A-Za-z0-9+/=]+$/i.test(s)) return '';
   return s;
 }
+function cleanReply(raw) {
+  if (!raw || typeof raw !== 'object') return null;
+  const id = cleanId(raw.id);
+  const text = typeof raw.text === 'string'
+    ? raw.text.replace(/[\u0000-\u001f\u007f<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, 140)
+    : '';
+  if (!id || !text) return null;
+  return { id, name: cleanName(raw.name), text };
+}
 function profileOf(state) {
   return {
     deviceId: state.deviceId || '',
@@ -178,7 +191,11 @@ function storedMemberOf(state) {
 function isBlocked(a, b) {
   const aReports = reports.get(a.ipHash);
   const bReports = reports.get(b.ipHash);
-  return Boolean((aReports && aReports.has(b.ipHash)) || (bReports && bReports.has(a.ipHash)));
+  if ((aReports && aReports.has(b.ipHash)) || (bReports && bReports.has(a.ipHash))) return true;
+  if (!a.deviceId || !b.deviceId) return false;
+  const ab = blocks.get(a.deviceId);
+  const ba = blocks.get(b.deviceId);
+  return Boolean((ab && ab.has(b.deviceId)) || (ba && ba.has(a.deviceId)));
 }
 
 function safeSend(ws, payload) {
@@ -429,6 +446,7 @@ function handleConnection(ws, req) {
         const audio = isVoice ? cleanAudio(msg.audio) : '';
         const text = isVoice ? '' : (typeof msg.text === 'string' ? msg.text.replace(/\r\n/g, '\n').trim() : '');
         if (isVoice ? !audio : !text) return;
+        const replyTo = cleanReply(msg.replyTo);
         if (!isVoice && text.length > MAX_MESSAGE_LENGTH) {
           safeSend(ws, { type: 'error', code: 'too_long' });
           return;
@@ -451,9 +469,9 @@ function handleConnection(ws, req) {
         const id = cleanId(msg.id) || crypto.randomUUID();
         if (isVoice) {
           const duration = Math.min(60, Math.max(0, Math.round(Number(msg.duration) || 0)));
-          safeSend(state.partner, { type: 'message', id, kind: 'voice', audio, duration });
+          safeSend(state.partner, { type: 'message', id, kind: 'voice', audio, duration, ...(replyTo ? { replyTo } : {}) });
         } else {
-          safeSend(state.partner, { type: 'message', id, text });
+          safeSend(state.partner, { type: 'message', id, text, ...(replyTo ? { replyTo } : {}) });
         }
         break;
       }
@@ -485,6 +503,47 @@ function handleConnection(ws, req) {
         queue.push(ws);
         safeSend(ws, { type: 'waiting', afterReport: true });
         tryMatch();
+        break;
+      }
+
+      case 'block': {
+        const partner = state.partner;
+        const partnerState = partner && clients.get(partner);
+        const targetId = partnerState && partnerState.deviceId;
+        if (!targetId || !state.deviceId) return;
+        let set = blocks.get(state.deviceId);
+        if (!set) { set = new Set(); blocks.set(state.deviceId, set); }
+        set.add(targetId);
+        unpair(ws, null);
+        state.blockedPeer = targetId;
+        safeSend(partner, { type: 'blocked' });
+        safeSend(ws, { type: 'block_ack', peerId: targetId });
+        break;
+      }
+
+      case 'unblock': {
+        const targetId = cleanId(msg.toDeviceId) || state.blockedPeer;
+        if (!targetId) return;
+        const set = blocks.get(state.deviceId);
+        if (set) set.delete(targetId);
+        state.blockedPeer = null;
+        safeSend(ws, { type: 'unblocked' });
+        tryMatch();
+        break;
+      }
+
+      case 'presence': {
+        const ids = Array.isArray(msg.deviceIds)
+          ? [...new Set(msg.deviceIds.map(cleanId).filter(Boolean))].slice(0, 50)
+          : [];
+        const connected = new Set();
+        for (const st of clients.values()) if (st.deviceId) connected.add(st.deviceId);
+        const online = ids.filter((id) => connected.has(id));
+        const seen = {};
+        for (const id of ids) {
+          if (!connected.has(id) && lastSeen.has(id)) seen[id] = lastSeen.get(id);
+        }
+        safeSend(ws, { type: 'presence', online, lastSeen: seen });
         break;
       }
 
@@ -597,6 +656,7 @@ function handleConnection(ws, req) {
 
   ws.on('close', () => {
     const state = clients.get(ws);
+    if (state && state.deviceId) lastSeen.set(state.deviceId, Date.now());
     dequeue(ws);
     if (state && state.partner && state.deviceId) {
       const partnerWs = state.partner;

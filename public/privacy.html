@@ -49,10 +49,10 @@
             <li><b>عنوان IP:</b> بيستخدم مؤقتًا في ذاكرة السيرفر بصيغة مُشفّرة (Hash) لغرض واحد: منع إعادة مطابقتك مع الشخص اللي أبلغت عنه، وحماية الخدمة من الإساءة. لا يُخزَّن عنوان IP نفسه ولا يُربط بأي محادثة.</li>
             <li><b>سجل الخادم المؤقت:</b> قد يحتفظ مزود الاستضافة بسجلات تقنية أساسية (مثل وقت الاتصال) لأغراض التشغيل والأمان فقط.</li>
             <li><b>تخزين محلي على جهازك:</b> بنحفظ في متصفحك فقط تأكيدك إن عمرك ١٨ سنة أو أكثر، واسمك وجنسك وتاريخ ميلادك، وصورتك الاختيارية، وسجل آخر الدردشات (٢٤ ساعة)، ومعرّف جهاز عشان الأصدقاء، ولغة الموقع والمظهر. الصورة بتتبعت للطرف الآخر خلال المحادثة فقط ومش بتُخزَّن على السيرفر.</li>
-            <li><b>الأصدقاء:</b> على Cloudflare Workers بيُحفظ كود الصداقة وأسماء الأصدقاء ومعرّفات الأجهزة في تخزين الـ Durable Object عشان ترجعوا لبعض. معرّف جهازك العشوائي بيتبعت للطرف اللي بتكلمه أثناء المحادثة عشان تقدر تضيفه كصديق. مفيش أي نص رسائل أو تسجيلات صوتية محفوظة.</li>
+            <li><b>الأصدقاء:</b> على Cloudflare Workers بيُحفظ كود الصداقة وأسماء الأصدقاء ومعرّفات الأجهزة في تخزين الـ Durable Object عشان ترجعوا لبعض، ومع آخر وقت ظهور لكل جهاز عشان تشوف مين متصل أو آخر ظهوره. معرّف جهازك العشوائي بيتبعت للطرف اللي بتكلمه أثناء المحادثة عشان تقدر تضيفه كصديق. مفيش أي نص رسائل أو تسجيلات صوتية محفوظة.</li>
           </ul>
           <h2>٤. البلاغات</h2>
-          <p>عند الإبلاغ عن شخص، السيرفر يسجل في الذاكرة فقط علاقة «مُبلِّغ ← مُبلَّغ عنه» (بصيغة IP مُشفّرة) عشان ما يتمش مطابقتكما مرة تانية. هذه البيانات مؤقتة في الذاكرة وتضيع عند إعادة تشغيل السيرفر، ولا تحتوي على نص الرسائل.</p>
+          <p>عند الإبلاغ عن شخص، السيرفر يسجل في الذاكرة فقط علاقة «مُبلِّغ ← مُبلَّغ عنه» (بصيغة IP مُشفّرة) عشان ما يتمش مطابقتكما مرة تانية. هذه البيانات مؤقتة في الذاكرة وتضيع عند إعادة تشغيل السيرفر، ولا تحتوي على نص الرسائل. وعند الحظر، بيُحفظ معرّف الجهاز العشوائي في قائمة الحظر على السيرفر (وفي تخزين Durable Object على Cloudflare) عشان ما يتمش مطابقتكما مرة تانية، وتقدر تلغي الحظر في أي وقت.</p>
           <h2>٥. الأطفال</h2>
           <p>الخدمة مخصصة للبالغين (١٨ سنة أو أكثر) فقط، ولا نجمع عن قصد أي بيانات من الأطفال.</p>
           <h2>٦. أمان المعلومات</h2>
@@ -80,10 +80,10 @@
             <li><b>IP address:</b> held briefly in server memory as a hash, only to avoid rematching you with someone you reported and to protect the service. The raw IP is never stored or tied to a chat.</li>
             <li><b>Short-lived server logs:</b> the host may keep basic technical logs (such as connection time) for operations and security only.</li>
             <li><b>Local storage on your device:</b> your browser only keeps your age confirmation, name, gender and birth date, your optional photo, your recent chat history (24 hours), a device ID for friends, and your language and theme choice. The photo is sent to the other person during the chat only and is never stored on the server.</li>
-            <li><b>Friends:</b> on Cloudflare Workers the friend code, friend names and device IDs are kept in Durable Object storage so you can find each other again. Your random device ID is sent to the person you chat with so you can add them as a friend. No message text or voice recordings are ever saved.</li>
+            <li><b>Friends:</b> on Cloudflare Workers the friend code, friend names and device IDs are kept in Durable Object storage so you can find each other again, along with each device’s last-seen time so you can see who is online or when they were last seen. Your random device ID is sent to the person you chat with so you can add them as a friend. No message text or voice recordings are ever saved.</li>
           </ul>
           <h2>4. Reports</h2>
-          <p>When you report someone, the server keeps in memory only the “reporter → reported” relation (as a hashed IP) so you aren’t matched again. It’s temporary, lost on restart, and contains no message text.</p>
+          <p>When you report someone, the server keeps in memory only the “reporter → reported” relation (as a hashed IP) so you aren’t matched again. It’s temporary, lost on restart, and contains no message text. When you block someone, the random device ID is kept in a block list on the server (in Durable Object storage on Cloudflare) so you aren’t matched again; you can unblock at any time.</p>
           <h2>5. Children</h2>
           <p>The service is for adults (18+) only, and we do not knowingly collect data from children.</p>
           <h2>6. Security</h2>

@@ -61,6 +61,15 @@ function cleanAudio(raw) {
   if (!/^data:audio\/[a-z0-9.+-]+(?:;[a-z0-9=.+-]+)*;base64,[A-Za-z0-9+/=]+$/i.test(s)) return '';
   return s;
 }
+function cleanReply(raw) {
+  if (!raw || typeof raw !== 'object') return null;
+  const id = cleanId(raw.id);
+  const text = typeof raw.text === 'string'
+    ? raw.text.replace(/[\u0000-\u001f\u007f<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, 140)
+    : '';
+  if (!id || !text) return null;
+  return { id, name: cleanName(raw.name), text };
+}
 
 function profileOf(state) {
   return {
@@ -87,6 +96,8 @@ export class Lobby {
     this.queue = [];
     /** ipHash مُبلِّغ -> Set(ipHash مُبلَّغ عنه) */
     this.reports = new Map();
+    /** deviceId لحاظر -> Set(deviceId) لمحظورين */
+    this.blocks = new Map();
     /** friendId -> ws منتظر صديقه */
     this.friendWait = new Map();
   }
@@ -99,6 +110,12 @@ export class Lobby {
 
   storagePut(key, value) {
     return this.ctx.storage ? this.ctx.storage.put(key, value) : Promise.resolve();
+  }
+
+  async loadBlocks(deviceId) {
+    if (!deviceId || this.blocks.has(deviceId)) return;
+    const list = await this.storageGet('blocks:' + deviceId);
+    this.blocks.set(deviceId, new Set(Array.isArray(list) ? list : []));
   }
 
   /* --------------------------- الاتصالات --------------------------- */
@@ -160,7 +177,11 @@ export class Lobby {
   isBlocked(a, b) {
     const aReports = this.reports.get(a.ipHash);
     const bReports = this.reports.get(b.ipHash);
-    return Boolean((aReports && aReports.has(b.ipHash)) || (bReports && bReports.has(a.ipHash)));
+    if ((aReports && aReports.has(b.ipHash)) || (bReports && bReports.has(a.ipHash))) return true;
+    if (!a.deviceId || !b.deviceId) return false;
+    const ab = this.blocks.get(a.deviceId);
+    const ba = this.blocks.get(b.deviceId);
+    return Boolean((ab && ab.has(b.deviceId)) || (ba && ba.has(a.deviceId)));
   }
 
   cleanQueue() {
@@ -278,6 +299,11 @@ export class Lobby {
     const state = this.clients.get(ws);
     this.dequeue(ws);
 
+    if (state && state.deviceId) {
+      const saved = this.storagePut('lastSeen:' + state.deviceId, Date.now());
+      if (this.ctx.waitUntil) this.ctx.waitUntil(saved);
+    }
+
     // Grace period: if user was chatting, keep partner waiting briefly.
     if (state && state.partner && state.deviceId) {
       const partner = state.partner;
@@ -351,6 +377,7 @@ export class Lobby {
         state.deviceId = cleanId(msg.deviceId);
         state.avatar = cleanAvatar(msg.avatar);
         state.birthOk = msg.birthOk === true;
+        await this.loadBlocks(state.deviceId);
 
         // reconnect: if this device had a parked partner, reunite them
         this.pending = this.pending || new Map();
@@ -413,6 +440,7 @@ export class Lobby {
         const audio = isVoice ? cleanAudio(msg.audio) : '';
         const text = isVoice ? '' : (typeof msg.text === 'string' ? msg.text.replace(/\r\n/g, '\n').trim() : '');
         if (isVoice ? !audio : !text) return;
+        const replyTo = cleanReply(msg.replyTo);
         if (!isVoice && text.length > MAX_MESSAGE_LENGTH) {
           safeSend(ws, { type: 'error', code: 'too_long' });
           return;
@@ -433,9 +461,9 @@ export class Lobby {
         const id = cleanId(msg.id) || crypto.randomUUID();
         if (isVoice) {
           const duration = Math.min(60, Math.max(0, Math.round(Number(msg.duration) || 0)));
-          safeSend(state.partner, { type: 'message', id, kind: 'voice', audio, duration });
+          safeSend(state.partner, { type: 'message', id, kind: 'voice', audio, duration, ...(replyTo ? { replyTo } : {}) });
         } else {
-          safeSend(state.partner, { type: 'message', id, text });
+          safeSend(state.partner, { type: 'message', id, text, ...(replyTo ? { replyTo } : {}) });
         }
         break;
       }
@@ -466,6 +494,53 @@ export class Lobby {
         this.queue.push(ws);
         safeSend(ws, { type: 'waiting', afterReport: true });
         this.tryMatch();
+        break;
+      }
+
+      case 'block': {
+        const partner = state.partner;
+        const partnerState = partner && this.clients.get(partner);
+        const targetId = partnerState && partnerState.deviceId;
+        if (!targetId || !state.deviceId) return;
+        let set = this.blocks.get(state.deviceId);
+        if (!set) { set = new Set(); this.blocks.set(state.deviceId, set); }
+        set.add(targetId);
+        await this.storagePut('blocks:' + state.deviceId, [...set]);
+        this.unpair(ws, null);
+        state.blockedPeer = targetId;
+        safeSend(partner, { type: 'blocked' });
+        safeSend(ws, { type: 'block_ack', peerId: targetId });
+        break;
+      }
+
+      case 'unblock': {
+        const targetId = cleanId(msg.toDeviceId) || state.blockedPeer;
+        if (!targetId) return;
+        const set = this.blocks.get(state.deviceId);
+        if (set) {
+          set.delete(targetId);
+          await this.storagePut('blocks:' + state.deviceId, [...set]);
+        }
+        state.blockedPeer = null;
+        safeSend(ws, { type: 'unblocked' });
+        this.tryMatch();
+        break;
+      }
+
+      case 'presence': {
+        const ids = Array.isArray(msg.deviceIds)
+          ? [...new Set(msg.deviceIds.map(cleanId).filter(Boolean))].slice(0, 50)
+          : [];
+        const connected = new Set();
+        for (const st of this.clients.values()) if (st.deviceId) connected.add(st.deviceId);
+        const online = ids.filter((id) => connected.has(id));
+        const seen = {};
+        for (const id of ids) {
+          if (connected.has(id)) continue;
+          const ts = await this.storageGet('lastSeen:' + id);
+          if (typeof ts === 'number') seen[id] = ts;
+        }
+        safeSend(ws, { type: 'presence', online, lastSeen: seen });
         break;
       }
 
@@ -535,6 +610,7 @@ export class Lobby {
           return;
         }
         if (deviceId) state.deviceId = deviceId;
+        await this.loadBlocks(state.deviceId);
         const joinName = cleanName(msg.name);
         if (joinName) state.name = joinName;
         if (msg.gender === 'girl' || msg.gender === 'boy') state.gender = msg.gender;

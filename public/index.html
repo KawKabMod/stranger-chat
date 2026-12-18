@@ -294,6 +294,10 @@
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 6l6 6-6 6M13 6l6 6-6 6"/></svg>
               <span class="btn-label" data-i18n="skip">تخطَّ</span>
             </button>
+            <button type="button" class="btn btn-soft btn-report" id="blockBtn" title="حظر" aria-label="حظر">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.4"/><path d="M6.1 6.1l11.8 11.8"/></svg>
+              <span class="btn-label" data-i18n="block">حظر</span>
+            </button>
             <button type="button" class="btn btn-soft btn-report" id="reportBtn" title="أبلغ عن هذا الشخص" aria-label="إبلاغ">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 21V4"/><path d="M6 5h11l-2.2 4L17 13H6"/></svg>
               <span class="btn-label" data-i18n="report">إبلاغ</span>
@@ -318,6 +322,19 @@
         <div class="net-banner" id="netBanner" hidden role="status" aria-live="polite">
           <span class="net-dot" aria-hidden="true"></span>
           <span id="netBannerText" data-i18n="netBad">النت مش حلو عند الطرف الاخر برجاء الانتظار ...</span>
+        </div>
+
+        <div class="blocked-bar" id="blockedBar" hidden>
+          <span data-i18n="blockedYou">حظرت هذا الشخص.</span>
+          <button type="button" class="btn btn-soft" id="unblockBtn" title="إلغاء الحظر">Unblock</button>
+        </div>
+
+        <div class="reply-preview" id="replyPreview" hidden>
+          <div class="reply-preview-body">
+            <b id="replyPreviewName"></b>
+            <span id="replyPreviewText"></span>
+          </div>
+          <button type="button" class="icon-btn reply-cancel" id="cancelReply" aria-label="إلغاء الرد">×</button>
         </div>
 
         <form class="chat-form" id="chatForm" hidden autocomplete="off">
@@ -376,6 +393,18 @@
     </div>
   </div>
 
+  <!-- تأكيد الحظر -->
+  <div class="modal" id="blockModal" hidden role="dialog" aria-modal="true" aria-labelledby="blockTitle">
+    <div class="modal-card">
+      <h3 id="blockTitle" data-i18n="blockTitle">حظر هذا الشخص؟</h3>
+      <p data-i18n="blockDesc">مش هتتطابق معاه تاني، والمحادثة هتقفل.</p>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-danger" id="confirmBlock" data-i18n="blockConfirm">حظر</button>
+        <button type="button" class="btn btn-ghost" id="cancelBlock" data-i18n="cancelEdit">إلغاء</button>
+      </div>
+    </div>
+  </div>
+
   <!-- طلب صداقة وارد -->
   <div class="modal" id="friendReqModal" hidden role="dialog" aria-modal="true" aria-labelledby="friendReqTitle">
     <div class="modal-card">
@@ -386,6 +415,7 @@
       <p id="friendReqText" data-i18n="friendReqDesc">الشخص اللي بتكلمه عايز يضيفك كصديق.</p>
       <div class="modal-actions">
         <button type="button" class="btn btn-primary" id="acceptFriend" data-i18n="accept">وافق</button>
+        <button type="button" class="btn btn-ghost" id="holdFriend" data-i18n="hold">تعليق</button>
         <button type="button" class="btn btn-ghost" id="declineFriend" data-i18n="decline">لا</button>
       </div>
     </div>

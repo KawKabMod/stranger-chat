@@ -100,6 +100,7 @@ const initiallyHidden = new Set([
   'ageGate', 'ageDenied', 'profileGate', 'chatScreen', 'searchRing', 'typingRow',
   'chatForm', 'chatBody', 'cancelSearchBtn', 'reportModal', 'rxPicker',
   'friendReqModal', 'friendCodeModal', 'friendsModal', 'toast', 'notifModal', 'historyModal', 'recordingChip',
+  'blockModal', 'blockedBar', 'replyPreview',
 ]);
 const els = {};
 for (const id of htmlIds) els[id] = new FakeEl(id, initiallyHidden.has(id));
@@ -364,12 +365,26 @@ const tick = () => new Promise((r) => setImmediate(r));
   const heart = allEls.find((el) => el.className === 'rx-opt' && el.getAttribute('data-emoji') === '😂');
   heart.dispatch('click'); // بدون اختيار رسالة لا يرسل شيء
   assert.equal(ws.last('reaction'), undefined);
-  theirs.children[1].children[0].dispatch('click'); // زر الرد داخل الرسالة
+  theirs.children[1].children[1].dispatch('click'); // زر الرد داخل الرسالة
   assert.equal(els.rxPicker.hidden, false);
   heart.dispatch('click');
   assert.deepEqual(ws.last('reaction'), { type: 'reaction', msgId: 'm1', emoji: '😂' });
   assert.equal(els.rxPicker.hidden, true);
   assert.ok(theirs.children[2].children[0].innerHTML.includes('😂'), 'الرد يظهر كستيكر على الرسالة');
+
+  // رد على رسالة: المعاينة تظهر فوق مربع الكتابة والرسالة تخرج مع replyTo
+  theirs.children[1].children[0].dispatch('click');
+  assert.equal(els.replyPreview.hidden, false);
+  assert.equal(els.replyPreviewName.textContent, 'سامي');
+  assert.equal(els.replyPreviewText.textContent, '<script>alert(1)</script>');
+  els.msgInput.value = 'تم';
+  els.chatForm.dispatch('submit');
+  const replyMsg = ws.last('message');
+  assert.equal(replyMsg.text, 'تم');
+  assert.deepEqual(replyMsg.replyTo, { id: 'm1', name: 'سامي', text: '<script>alert(1)</script>' });
+  assert.equal(els.replyPreview.hidden, true);
+  const replyBubble = els.chatBody.children[els.chatBody.children.length - 1];
+  assert.match(replyBubble.children[0].children[0].textContent, /سامي:/);
 
   // 9ب) رسالة صوتية واردة، والصوت غير الصالح يُتجاهل
   ws.server({ type: 'message', id: 'v1', kind: 'voice', audio: VOICE_DATA, duration: 4 });
@@ -404,7 +419,7 @@ const tick = () => new Promise((r) => setImmediate(r));
   assert.equal(els.friendReqModal.hidden, false);
   els.acceptFriend.dispatch('click');
   assert.deepEqual(ws.last('friend_response'), { type: 'friend_response', accept: true });
-  ws.server({ type: 'friend_added', friendId: 'friend-1', friend: { name: 'ليلى', gender: 'girl', country: 'MA' } });
+  ws.server({ type: 'friend_added', friendId: 'friend-1', friend: { name: 'ليلى', gender: 'girl', country: 'MA', deviceId: 'dev-l' } });
   assert.equal(els.friendCodeModal.hidden, false);
   assert.equal(els.friendCodeValue.textContent, 'friend-1');
   assert.ok(JSON.parse(store['tayf:friends']).some((f) => f.friendId === 'friend-1'));
@@ -414,6 +429,11 @@ const tick = () => new Promise((r) => setImmediate(r));
   els.friendsBtn.dispatch('click');
   assert.equal(els.friendsModal.hidden, false);
   assert.equal(els.friendsList.children.length, 1);
+  assert.deepEqual(ws.last('presence'), { type: 'presence', deviceIds: ['dev-l'] });
+  ws.server({ type: 'presence', online: ['dev-l'], lastSeen: {} });
+  assert.match(els.friendsList.children[0].children[1].children[1].textContent, /متصل/);
+  ws.server({ type: 'presence', online: [], lastSeen: { 'dev-l': Date.now() - 3600000 } });
+  assert.match(els.friendsList.children[0].children[1].children[1].textContent, /آخر ظهور/);
   els.friendsList.children[0].dispatch('click');
   await tick();
   const friendJoin = ws.last('friend_join');
@@ -458,6 +478,28 @@ const tick = () => new Promise((r) => setImmediate(r));
   assert.deepEqual(ws.last('leave'), { type: 'leave' });
   assert.equal(els.chatScreen.hidden, true);
   assert.equal(els.landing.hidden, false);
+
+  // 17) الحظر: تأكيد، إخفاء الشات والإدخال، ثم Unblock
+  els.startBtn.dispatch('click');
+  await tick();
+  ws.server({ type: 'matched', partner: { name: 'كريم', gender: 'boy', country: 'SA', deviceId: 'dev-k' } });
+  els.blockBtn.dispatch('click');
+  assert.equal(els.blockModal.hidden, false);
+  els.confirmBlock.dispatch('click');
+  assert.deepEqual(ws.last('block'), { type: 'block' });
+  ws.server({ type: 'block_ack', peerId: 'dev-k' });
+  assert.equal(els.blockModal.hidden, true);
+  assert.equal(els.blockedBar.hidden, false);
+  assert.equal(els.chatForm.hidden, true);
+  assert.match(els.chatBody.children[els.chatBody.children.length - 1].children[0].textContent, /حظرت/);
+  els.unblockBtn.dispatch('click');
+  assert.deepEqual(ws.last('unblock'), { type: 'unblock', toDeviceId: 'dev-k' });
+  ws.server({ type: 'unblocked' });
+  assert.equal(els.blockedBar.hidden, true);
+  // إشعار الطرف المحظور
+  ws.server({ type: 'blocked' });
+  assert.match(els.overlayTitle.textContent, /تم حظرك/);
+  els.exitChatBtn.dispatch('click');
 
   console.log('✓ اختبار الواجهة نجح');
   process.exit(0);
