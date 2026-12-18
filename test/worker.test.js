@@ -191,18 +191,21 @@ const assertNone = async (c, type) => {
   assert.ok(record.members.every((m) => m.avatar === undefined), 'الصورة لا تُحفظ مع الصداقة');
   [X, Y].forEach((c) => c.clear());
 
-  // الدردشة مع صديق: معرّف جهاز خاطئ مرفوض، ثم تطابق خاص
+  // الدردشة الخاصة مع صديق: معرّف جهاز خاطئ مرفوض، والسجل يفتح حتى لو الطرف مش متصل
   Y.json({ type: 'friend_join', friendId: aY.friendId, deviceId: 'wrong' });
   assert.equal((await assertNext(Y, 'error')).code, 'friend_not_found');
   Y.json({ type: 'friend_join', friendId: aY.friendId, deviceId: 'dev-y' });
-  assert.equal((await assertNext(Y, 'friend_waiting')).friendId, aY.friendId);
+  const yHist = await assertNext(Y, 'friend_history');
+  assert.equal(yHist.friendId, aY.friendId);
+  assert.equal(yHist.peer.name, 'سارة');
+  assert.equal(yHist.online, true);
   X.json({ type: 'friend_join', friendId: aX.friendId, deviceId: 'dev-x', avatar: 'data:image/png;base64,CCCC' });
-  assert.equal((await assertNext(X, 'matched')).partner.name, 'عمر');
-  const yMatched = await assertNext(Y, 'matched');
-  assert.equal(yMatched.partner.name, 'سارة');
-  assert.equal(yMatched.partner.avatar, 'data:image/png;base64,CCCC');
+  const xHist = await assertNext(X, 'friend_history');
+  assert.equal(xHist.peer.name, 'عمر');
+  assert.equal(xHist.peer.deviceId, 'dev-y');
+  assert.equal((await assertNext(Y, 'friend_presence')).online, true);
 
-  // تحديث الملف أثناء الدردشة: الاسم والصورة يصلان للطرف الآخر، والصورة غير الصالحة تُتجاهل
+  // تحديث الملف أثناء الدردشة الخاصة يصل للطرف الآخر
   [X, Y].forEach((c) => c.clear());
   X.json({ type: 'profile_update', name: 'سارة٢', avatar: 'data:image/jpeg;base64,AAAA' });
   const pp1 = await assertNext(Y, 'peer_profile');
@@ -213,7 +216,7 @@ const assertNone = async (c, type) => {
   assert.equal(pp2.profile.name, 'سارة٣');
   assert.equal(pp2.profile.avatar, '');
 
-  // 10ب) رسالة صوتية تُمرَّر، والصوت غير الصالح يُرفض
+  // 10ب) رسالة صوتية تُمرَّر في الخاص، والصوت غير الصالح يُرفض
   const VOICE = 'data:audio/webm;codecs=opus;base64,AAAA';
   X.json({ type: 'message', kind: 'voice', audio: VOICE, duration: 6, id: 'v1' });
   const voiceMsg = await assertNext(Y, 'message');
@@ -230,19 +233,45 @@ const assertNone = async (c, type) => {
   assert.equal((await assertNext(X, 'error')).code, 'already_friends');
   [X, Y].forEach((c) => c.clear());
 
-  // 10د) الحظر يمنع إعادة المطابقة، وإلغاء الحظر يرجعها
-  X.json({ type: 'block' });
-  await assertNext(Y, 'blocked');
-  assert.equal((await assertNext(X, 'block_ack')).peerId, 'dev-y');
-  X.json({ type: 'join', ageOk: true, birthOk: true, deviceId: 'dev-x' });
-  Y.json({ type: 'join', ageOk: true, birthOk: true, deviceId: 'dev-y' });
-  await assertNone(X, 'matched');
-  await assertNone(Y, 'matched');
-  X.json({ type: 'unblock', toDeviceId: 'dev-y' });
-  await assertNext(X, 'unblocked');
-  await assertNext(X, 'matched');
-  await assertNext(Y, 'matched');
+  // 10د) الرسائل تتحفظ: Y يقفل الشات، X يبعت، وتظهر لما Y يرجع
+  Y.json({ type: 'leave' });
+  await assertNext(Y, 'idle');
+  X.json({ type: 'message', text: 'أوفلاين', id: 'dm2' });
+  assert.equal((await assertNext(X, 'ack')).state, 'sent');
+  Y.json({ type: 'friend_join', friendId: aY.friendId, deviceId: 'dev-y' });
+  const yBack = await assertNext(Y, 'friend_history');
+  assert.ok(yBack.messages.some((m) => m.id === 'dm2' && m.text === 'أوفلاين'));
+
+  // 10هـ) طلب دردشة من صديق وقبوله
+  X.json({ type: 'friend_ask', friendId: aX.friendId });
+  const ask = await assertNext(Y, 'friend_ask');
+  assert.equal(ask.from.deviceId, 'dev-x');
+  Y.json({ type: 'friend_ask_response', accept: true });
+  await assertNext(X, 'friend_ask_ok');
+  await assertNext(Y, 'friend_ask_ok');
   [X, Y].forEach((c) => c.clear());
+
+  // 10و) الحظر يمنع إعادة المطابقة، وإلغاء الحظر يرجعها
+  const P = await connect('10.0.3.1');
+  const Q = await connect('10.0.3.2');
+  [P, Q].forEach((c) => c.clear());
+  P.json({ type: 'join', ageOk: true, birthOk: true, deviceId: 'dev-p' });
+  Q.json({ type: 'join', ageOk: true, birthOk: true, deviceId: 'dev-q' });
+  await assertNext(P, 'matched');
+  await assertNext(Q, 'matched');
+  [P, Q].forEach((c) => c.clear());
+  P.json({ type: 'block' });
+  await assertNext(Q, 'blocked');
+  assert.equal((await assertNext(P, 'block_ack')).peerId, 'dev-q');
+  P.json({ type: 'join', ageOk: true, birthOk: true, deviceId: 'dev-p' });
+  Q.json({ type: 'join', ageOk: true, birthOk: true, deviceId: 'dev-q' });
+  await assertNone(P, 'matched');
+  await assertNone(Q, 'matched');
+  P.json({ type: 'unblock', toDeviceId: 'dev-q' });
+  await assertNext(P, 'unblocked');
+  await assertNext(P, 'matched');
+  await assertNext(Q, 'matched');
+  [P, Q].forEach((c) => c.clear());
 
   // 11) انقطاع النت: رسالة انتظار ثم رجوع لنفس المحادثة
   const M = await connect('10.0.2.1');

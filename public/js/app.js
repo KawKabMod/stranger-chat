@@ -43,14 +43,14 @@
       navSupport: 'الدعم',
       pill1: 'بدون تسجيل',
       pill2: 'اسمك بس',
-      pill3: 'رسائلك لا تُحفظ',
+      pill3: 'دردشة الغرباء لا تُحفظ',
       heroLine1: 'غريب واحد.',
       heroLine2: 'وحديث واحد.',
-      heroSub: 'مساحة هادئة للكلام مع شخص جديد. بدون حساب، بدون ضوضاء، ورسائلك لا تُحفظ.',
+      heroSub: 'مساحة هادئة للكلام مع شخص جديد. بدون حساب، بدون ضوضاء، ودردشة الغرباء لا تُحفظ.',
       previewLive: 'مباشر',
       previewTheirs: 'مساء الخير…',
       previewMine: 'أهلًا، كيف حالك؟',
-      previewFoot: 'رسائلك لا تُحفظ',
+      previewFoot: 'دردشة الغرباء لا تُحفظ',
       start: 'ابدأ الدردشة',
       onlineNow: 'متصل الآن',
       finePrint: 'للبالغين فقط (+١٨). بالبدء أنت توافق على',
@@ -58,7 +58,7 @@
       featuresTitle: 'بسيط، هادئ، ومجهول',
       featuresSub: 'كل ما تحتاجه مساحة آمنة للكلام… والباقي علينا.',
       f1Title: 'بلا حساب، بلا أثر',
-      f1Desc: 'اسمك وجنسك وصورة اختيارية. لا تسجيل ولا حساب، ورسائلك تمر ولا تُخزَّن.',
+      f1Desc: 'اسمك وجنسك وصورة اختيارية. لا تسجيل ولا حساب، ورسائل الغرباء تمر ولا تُخزَّن.',
       f2Title: 'ردود بلا كلام',
       f2Desc: 'أحد عشر إحساسًا جاهزًا، لكل واحد شكله الخاص على طيف. تقدر ترد بلمسة بدل ما تكتب.',
       f3Title: 'تخطَّ أو أضف صديق',
@@ -69,12 +69,12 @@
       q2: 'محتاج حساب؟',
       a2: 'لأ. هتكتب اسمك وتختار جنسك بس، ومفيش تسجيل ولا كلمة سر.',
       q3: 'محادثاتي بتتسجل؟',
-      a3: 'لأ. الرسائل بتتبعت مباشرة ومش بتتخزن على السيرفر. أول ما المحادثة تخلص، بتضيع.',
+      a3: 'دردشة الغرباء لأ: الرسائل بتتبعت مباشرة ومش بتتخزن على السيرفر. أما الشات الخاص مع صديق فبيتحفظ عشان ترجع له في أي وقت، وبيتحذف مع حذف الحساب.',
       q4: 'عجبتني المحادثة، أقدر أرجع لها؟',
       a4: 'أيوه. اضغط «أضف صديق» ولما يوافق، هتلاقيه في قائمة الأصدقاء وتقدر تبدأ معاه دردشة خاصة في أي وقت.',
       q5: 'مين يقدر يستخدم الموقع؟',
       a5: 'البالغون فقط: لازم يكون عمرك ١٨ سنة أو أكثر.',
-      footerTag: 'همسة بين غرباء. ورسائلك ما بتتخزنش.',
+      footerTag: 'همسة بين غرباء. ودردشة الغرباء ما بتتخزنش.',
       footerCopy: 'للبالغين فقط (+١٨).',
       offline: 'غير متصل',
       friends: 'الأصدقاء',
@@ -131,6 +131,10 @@
       netWeak: 'نت الطرف الآخر ضعيف',
       netBadShort: 'نت الطرف الآخر سيئ',
       remove: 'حذف',
+      themeDark: 'مظهر طيف الداكن',
+      themeLight: 'مظهر فاتح',
+      themeNight: 'مظهر ليلي',
+      themeSand: 'مظهر رملي',
       you: 'أنت',
       reply: 'رد',
       cancelReply: 'إلغاء الرد',
@@ -169,6 +173,15 @@
       accountRestored: 'تم استرجاع الحساب.',
       accountPurged: 'الحساب اتحذف نهائيًا.',
       accountNone: 'مفيش حساب مجدول للحذف.',
+      askChat: 'اطلب دردشة',
+      askSent: 'بعتنا طلب الدردشة…',
+      friendAskTitle: 'طلب دردشة',
+      friendAskFrom: '«{name}» عايز يكلمك في الشات الخاص.',
+      friendAskOk: 'الصديق قبل الدعوة، اتفضلوا اتكلموا.',
+      friendAskDeclined: 'الصديق رفض الدعوة.',
+      peerBusy: 'الصديق مشغول دلوقتي.',
+      dmEmpty: 'لسه مفيش رسائل هنا. ابدأ الكلام أو استنى صديقك.',
+      dmFriend: 'صديقك',
       searching: 'جاري البحث عن شخص جديد…',
       searchingDesc: 'استنى لحظة… هنوصلك بأول شخص متاح.',
       connectError: 'تعذّر الاتصال بالسيرفر',
@@ -260,14 +273,14 @@
       navSupport: 'Support',
       pill1: 'No sign-up',
       pill2: 'Just a name',
-      pill3: 'Messages not saved',
+      pill3: 'Stranger chats not stored',
       heroLine1: 'One stranger.',
       heroLine2: 'One conversation.',
-      heroSub: 'A quiet space to talk to someone new. No account, no noise, and your messages are never stored.',
+      heroSub: 'A quiet space to talk to someone new. No account, no noise, and stranger chats are never stored.',
       previewLive: 'Live',
       previewTheirs: 'Good evening…',
       previewMine: 'Hey, how are you?',
-      previewFoot: 'Your messages are never stored',
+      previewFoot: 'Stranger chats are never stored',
       start: 'Start chatting',
       onlineNow: 'Online now',
       finePrint: 'Adults only (18+). By starting you agree to the',
@@ -275,7 +288,7 @@
       featuresTitle: 'Simple, quiet, private',
       featuresSub: 'Everything you need is a safe space to talk. We handle the rest.',
       f1Title: 'No account, no trace',
-      f1Desc: 'Just your name, gender and an optional photo. No sign-up, no account — your messages pass through, never stored.',
+      f1Desc: 'Just your name, gender and an optional photo. No sign-up, no account — stranger messages pass through, never stored.',
       f2Title: 'Replies without words',
       f2Desc: 'Eleven ready feelings, each with its own look on Tayf. React with a tap instead of typing.',
       f3Title: 'Skip or add a friend',
@@ -286,12 +299,12 @@
       q2: 'Do I need an account?',
       a2: 'No. Just a name and your gender. No sign-up, no password.',
       q3: 'Are my chats saved?',
-      a3: 'No. Messages go straight between you two and are never stored on the server. When the chat ends, they’re gone.',
+      a3: 'Not for stranger chats: messages go straight between you two and are never stored on the server. A private chat with a friend is saved so you can come back to it, and it’s deleted with your account.',
       q4: 'Liked the chat — can I come back?',
       a4: 'Yes. Tap “Add friend” and once they accept, they’ll be in your friends list so you can start a private chat anytime.',
       q5: 'Who can use it?',
       a5: 'Adults only: you must be 18 or older.',
-      footerTag: 'A whisper between strangers. Your messages are never stored.',
+      footerTag: 'A whisper between strangers. Stranger chats are never stored.',
       footerCopy: 'Adults only (18+).',
       offline: 'Offline',
       friends: 'Friends',
@@ -348,6 +361,10 @@
       netWeak: "The other person's connection is weak",
       netBadShort: "The other person's connection is poor",
       remove: 'Remove',
+      themeDark: 'Quiet dark theme',
+      themeLight: 'Light theme',
+      themeNight: 'Night theme',
+      themeSand: 'Sand theme',
       you: 'You',
       reply: 'Reply',
       cancelReply: 'Cancel reply',
@@ -386,6 +403,15 @@
       accountRestored: 'Account restored.',
       accountPurged: 'Account permanently deleted.',
       accountNone: 'No scheduled deletion found.',
+      askChat: 'Ask to chat',
+      askSent: 'Chat request sent…',
+      friendAskTitle: 'Chat request',
+      friendAskFrom: '“{name}” wants to chat with you privately.',
+      friendAskOk: 'Your friend accepted. Say hi!',
+      friendAskDeclined: 'Your friend declined the chat request.',
+      peerBusy: 'Your friend is busy right now.',
+      dmEmpty: 'No messages here yet. Start the conversation or wait for your friend.',
+      dmFriend: 'Your friend',
       searching: 'Looking for someone new…',
       searchingDesc: 'Hang tight… we’ll connect you with the next available person.',
       connectError: "Couldn't connect",
@@ -561,6 +587,7 @@
   const reportBtn = $('reportBtn');
   const addFriendBtn = $('addFriendBtn');
   const friendTag = $('friendTag');
+  const askChatBtn = $('askChatBtn');
   const friendsBtn = $('friendsBtn');
   const typingRow = $('typingRow');
   const exitChatBtn = $('exitChatBtn');
@@ -611,7 +638,6 @@
   const SECRET_KEY = 'tayf:secret';
   const FRIENDS_KEY = 'tayf:friends';
   const HISTORY_KEY = 'tayf:history';
-  const ACTIVE_KEY = 'tayf:active';
   const HISTORY_TTL = 24 * 60 * 60 * 1000;
   const THEME_KEY = 'tayf:theme';
 
@@ -637,6 +663,11 @@
   const seenIncoming = new Set();
   let peerRtt = -1;
   let peerNetForcedBad = false;
+  let peerNetType = 'unknown';
+  let dmOnline = false;
+  let dmLastSeen = 0;
+  let dmFriendId = null;
+  let dmAsked = false;
 
   function uid() {
     return 't' + Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-6);
@@ -725,20 +756,24 @@
   /* =============================== الثيم =============================== */
   const ICON_SUN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.2 5.2l1.4 1.4M17.4 17.4l1.4 1.4M18.8 5.2l-1.4 1.4M6.6 17.4l-1.4 1.4"/></svg>';
   const ICON_MOON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.4 14.2A8.2 8.2 0 0 1 9.8 3.6a8.3 8.3 0 1 0 10.6 10.6Z"/></svg>';
+  const THEMES = ['dark', 'light', 'night', 'sand'];
+  const THEME_COLORS = { dark: '#0A100E', light: '#F4F0E6', night: '#0B1020', sand: '#F6F1E7' };
   function applyTheme(theme) {
-    const dark = theme !== 'light';
-    document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
-    const icon = dark ? ICON_SUN : ICON_MOON;
+    const name = THEMES.includes(theme) ? theme : 'dark';
+    const lightish = name === 'light' || name === 'sand';
+    document.documentElement.setAttribute('data-theme', name);
+    const icon = lightish ? ICON_MOON : ICON_SUN;
     if ($('themeBtn')) $('themeBtn').innerHTML = icon;
     if ($('themeBtnChat')) $('themeBtnChat').innerHTML = icon;
     const meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.setAttribute('content', dark ? '#0A100E' : '#F4F0E6');
+    if (meta) meta.setAttribute('content', THEME_COLORS[name]);
   }
   function toggleTheme() {
     const cur = document.documentElement.getAttribute('data-theme') || 'dark';
-    const next = cur === 'dark' ? 'light' : 'dark';
+    const next = THEMES[(THEMES.indexOf(cur) + 1) % THEMES.length] || 'dark';
     localStorage.setItem(THEME_KEY, next);
     applyTheme(next);
+    toast(t('theme' + next.charAt(0).toUpperCase() + next.slice(1)));
   }
   applyTheme(localStorage.getItem(THEME_KEY) || 'dark');
 
@@ -750,7 +785,7 @@
   }
   function safeAudio(a) {
     if (typeof a !== 'string') return '';
-    if (a.length > 400000) return '';
+    if (a.length > 850000) return '';
     return /^data:audio\/[a-z0-9.+-]+(?:;[a-z0-9=.+-]+)*;base64,[A-Za-z0-9+/=]+$/i.test(a) ? a : '';
   }
   function paintAvatar(el, avatar, fallback) {
@@ -953,7 +988,7 @@
               if (ws && ws.readyState === WebSocket.OPEN) send({ type: 'ping', at: Date.now() });
             }, 15000);
           }
-          if (pendingJoin && (state === 'waiting' || state === 'friend_wait' || (state === 'chatting'))) {
+          if (pendingJoin && (state === 'waiting' || state === 'friend_wait' || state === 'chatting' || state === 'dm')) {
             // resend join after reconnect (also used for resume)
             sendJoin(pendingJoin);
           }
@@ -964,7 +999,7 @@
         socket.addEventListener('close', () => {
           if (ws === socket) ws = null;
           if (manualClose) { manualClose = false; return; }
-          if (state === 'chatting' || state === 'waiting' || state === 'friend_wait') {
+          if (state === 'chatting' || state === 'waiting' || state === 'friend_wait' || state === 'dm') {
             showNetBanner(t('netBad'));
             scheduleReconnect();
           }
@@ -1041,8 +1076,8 @@
     peerFlag.textContent = '';
     peerGender.hidden = true;
     peerGender.textContent = '';
-    if (kind !== 'chatting') setPeerNet('unknown');
-    if (kind === 'chatting' && partner) {
+    if (kind !== 'chatting' && kind !== 'dm') setPeerNet('unknown');
+    if ((kind === 'chatting' || kind === 'dm') && partner) {
       currentPartner = partner;
       const name = partner.name || t('stranger');
       peerAvatar.className = 'avatar avatar--chatting avatar--' + (partner.gender === 'girl' ? 'girl' : 'boy');
@@ -1052,7 +1087,8 @@
       if (flag) { peerFlag.textContent = flag; peerFlag.hidden = false; peerFlag.title = partner.country; }
       peerGender.textContent = genderLabel(partner.gender) + (partner.age ? ' · ' + t('yearsOld', { n: ar(partner.age) }) : '');
       peerGender.hidden = false;
-      peerStatus.innerHTML = '<span class="dot"></span> ' + escapeHtml(t('statusOnline'));
+      if (kind === 'dm') renderDmStatus();
+      else peerStatus.innerHTML = '<span class="dot"></span> ' + escapeHtml(t('statusOnline'));
     } else if (kind === 'waiting') {
       currentPartner = null;
       peerAvatar.className = 'avatar avatar--waiting';
@@ -1074,6 +1110,16 @@
     }
   }
 
+  function renderDmStatus() {
+    if (state !== 'dm') return;
+    if (dmOnline) {
+      peerStatus.innerHTML = '<span class="dot"></span> ' + escapeHtml(t('statusOnline'));
+    } else {
+      const time = dmLastSeen ? t('lastSeen', { time: timeAgo(dmLastSeen) }) : t('statusIdle');
+      peerStatus.innerHTML = '<span class="dot dot--idle"></span> ' + escapeHtml(time);
+    }
+  }
+
   function isCurrentPeerFriend() {
     if (pendingJoin && pendingJoin.mode === 'friend') return true;
     if (currentPartner && currentPartner.isFriend) return true;
@@ -1089,16 +1135,20 @@
     addFriendBtn.disabled = friendRequestPending;
   }
 
+  function inChatView() { return state === 'chatting' || state === 'dm'; }
+
   function updateHeadForState() {
     const chatting = state === 'chatting';
-    const waiting = state === 'waiting' || state === 'friend_wait';
-    chatForm.hidden = !chatting;
-    chatBody.hidden = !chatting;
-    skipBtn.hidden = state === 'friend_wait';
+    const inChat = inChatView();
+    chatForm.hidden = !inChat;
+    chatBody.hidden = !inChat;
+    skipBtn.hidden = state !== 'chatting';
     reportBtn.hidden = !chatting;
     blockBtn.hidden = !chatting;
     updateFriendAction();
-    friendsBtn.hidden = chatting;
+    askChatBtn.hidden = state !== 'dm';
+    askChatBtn.disabled = !dmOnline || dmAsked;
+    friendsBtn.hidden = inChat;
   }
 
   function setOverlay(mode, opts) {
@@ -1122,10 +1172,13 @@
 
   function goIdle(opts) {
     cancelRecording();
-    localStorage.removeItem(ACTIVE_KEY);
     blockedBar.hidden = true;
     blockedPeerId = null;
     friendRequestPending = false;
+    dmFriendId = null;
+    dmOnline = false;
+    dmLastSeen = 0;
+    dmAsked = false;
     state = 'idle';
     pendingJoin = null;
     clearChat();
@@ -1152,6 +1205,7 @@
     friendRequestPending = false;
     peerRtt = -1;
     peerNetForcedBad = false;
+    peerNetType = 'unknown';
     if (!resumed) clearChat();
     setOverlay('chatting');
     setPeer('chatting', partner || { name: t('stranger'), gender: 'boy', country: 'XX' });
@@ -1180,25 +1234,9 @@
     '👌': 'sticker--cool',
   };
 
-  /* إيموجي طيف المخصص: رسومات خطية موحّدة بدل إيموجي النظام */
-  const EMOJI_SVG = {
-    '❤️': '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.2S4.6 15.7 4.6 10.5A4.25 4.25 0 0 1 12 7a4.25 4.25 0 0 1 7.4 3.5c0 5.2-7.4 9.7-7.4 9.7Z" fill="currentColor"/></svg>',
-    '🤍': '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><path d="M12 20.2S4.6 15.7 4.6 10.5A4.25 4.25 0 0 1 12 7a4.25 4.25 0 0 1 7.4 3.5c0 5.2-7.4 9.7-7.4 9.7Z"/></svg>',
-    '🙂': '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="8.2" fill="currentColor" fill-opacity=".08"/><circle cx="9.2" cy="10.2" r=".85" fill="currentColor" stroke="none"/><circle cx="14.8" cy="10.2" r=".85" fill="currentColor" stroke="none"/><path d="M8.4 14c.9 1.2 2.1 1.8 3.6 1.8s2.7-.6 3.6-1.8"/></svg>',
-    '😔': '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="8.2" fill="currentColor" fill-opacity=".08"/><circle cx="9.2" cy="10" r=".85" fill="currentColor" stroke="none"/><circle cx="14.8" cy="10" r=".85" fill="currentColor" stroke="none"/><path d="M8.7 16c.8-1.2 1.9-1.8 3.3-1.8s2.5.6 3.3 1.8"/><path d="M16.6 12.2c.6.9.9 1.5.9 2a.9.9 0 0 1-1.8 0c0-.5.3-1.1.9-2Z" fill="currentColor" stroke="none" opacity=".7"/></svg>',
-    '😂': '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.2" fill="currentColor" fill-opacity=".08"/><path d="M7.4 9.9c.7-.9 1.5-.9 2.2 0M14.4 9.9c.7-.9 1.5-.9 2.2 0"/><path d="M7.6 13.3c.9 2 2.5 3 4.4 3s3.5-1 4.4-3c-3-.7-5.8-.7-8.8 0Z" fill="currentColor" stroke="none" opacity=".75"/><path d="M17.9 6.5c.6 1 1 1.7 1 2.2a1 1 0 0 1-2 0c0-.5.4-1.2 1-2.2Z" fill="currentColor" stroke="none"/></svg>',
-    '😍': '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="8.2" fill="currentColor" fill-opacity=".08"/><path d="M9.1 11.4S7.4 10.3 7.4 9.1a1.15 1.15 0 0 1 1.7-.6 1.15 1.15 0 0 1 1.7.6c0 1.2-1.7 2.3-1.7 2.3ZM15.1 11.4s-1.7-1.1-1.7-2.3a1.15 1.15 0 0 1 1.7-.6 1.15 1.15 0 0 1 1.7.6c0 1.2-1.7 2.3-1.7 2.3Z" fill="currentColor" stroke="none"/><path d="M8.4 14c.9 1.2 2.1 1.8 3.6 1.8s2.7-.6 3.6-1.8"/></svg>',
-    '🥲': '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="8.2" fill="currentColor" fill-opacity=".08"/><circle cx="9.2" cy="10" r=".85" fill="currentColor" stroke="none"/><circle cx="14.8" cy="10" r=".85" fill="currentColor" stroke="none"/><path d="M8.4 14c.9 1.2 2.1 1.8 3.6 1.8s2.7-.6 3.6-1.8"/><path d="M16.8 12.2c.7 1 1 1.7 1 2.2a1 1 0 0 1-2 0c0-.5.3-1.2 1-2.2Z" fill="currentColor" stroke="none"/></svg>',
-    '🫣': '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.2" fill="currentColor" fill-opacity=".08"/><circle cx="12" cy="10.4" r=".9" fill="currentColor" stroke="none"/><path d="M7 15V9.8a1.6 1.6 0 0 1 3.2 0V13M13.8 15V9.8a1.6 1.6 0 0 1 3.2 0V13"/><path d="M10.4 16.3c.5.4 1 .6 1.6.6s1.1-.2 1.6-.6"/></svg>',
-    '🙈': '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.2" fill="currentColor" fill-opacity=".08"/><path d="M5.9 10.1h12.2a1.9 1.9 0 0 1 0 3.8H5.9a1.9 1.9 0 0 1 0-3.8Z" fill="currentColor" opacity=".16"/><path d="M8.4 10.3v3.4M12 10.3v3.4M15.6 10.3v3.4"/><path d="M9.6 17c.7.5 1.5.8 2.4.8s1.7-.3 2.4-.8"/></svg>',
-    '👍': '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.2 11.4h2.2V19H7.2a1 1 0 0 1-1-1v-5.6a1 1 0 0 1 1-1Z" fill="currentColor" opacity=".14"/><path d="M9.4 18.6h6.1a2 2 0 0 0 2-1.6l.8-3.8a1.7 1.7 0 0 0-1.7-2h-2.5l.5-2.4a1.9 1.9 0 0 0-1.9-2.3c-.5 0-.9.3-1.1.8l-2.2 4.5"/><path d="M9.4 11.4v7.2"/></svg>',
-    '👌': '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8.9" cy="8.9" r="3" fill="currentColor" fill-opacity=".12"/><path d="M11.2 11.1l5.1 5.1a2.7 2.7 0 0 1-3.8 3.8l-3.3-3.3a3.6 3.6 0 0 1 2-6.1Z" fill="currentColor" opacity=".12"/><path d="M13.4 10.2h3.4M13.8 12.6h3.4M14.8 15h3"/></svg>',
-  };
-
   function stickerHtml(emoji, extraClass) {
     const cls = STICKER_MAP[emoji] || 'sticker--spark';
-    const art = EMOJI_SVG[emoji] || emoji;
-    return '<span class="sticker ' + cls + (extraClass ? ' ' + extraClass : '') + '" role="img" aria-label="' + emoji + '" data-emoji="' + emoji + '">' + art + '</span>';
+    return '<span class="sticker ' + cls + (extraClass ? ' ' + extraClass : '') + '" role="img" aria-label="' + emoji + '" data-emoji="' + emoji + '">' + emoji + '</span>';
   }
 
   function addMsgExtras(wrap, msgId, kind, snippet) {
@@ -1266,7 +1304,7 @@
     const s = Math.max(0, Math.floor(Number(sec) || 0));
     return ar(Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'));
   }
-  function addVoiceBubble(kind, audio, duration, msgId, replyTo) {
+  function addVoiceBubble(kind, audio, duration, msgId, replyTo, isHistory) {
     const src = safeAudio(audio);
     if (!src) return null;
     const wrap = document.createElement('div');
@@ -1306,10 +1344,10 @@
     let heardSent = false;
     const newDot = document.createElement('span');
     newDot.className = 'voice-new-dot';
-    if (kind === 'theirs') box.appendChild(newDot);
+    if (kind === 'theirs' && !isHistory) box.appendChild(newDot);
 
     play.addEventListener('click', () => {
-      if (kind === 'theirs' && !heardSent && msgId) {
+      if (kind === 'theirs' && !heardSent && msgId && !isHistory) {
         heardSent = true;
         send({ type: 'heard', id: msgId });
         newDot.hidden = true;
@@ -1441,11 +1479,23 @@
   /* =============================== جودة النت =============================== */
   function setPeerNet(level) {
     if (!peerNet) return;
-    peerNet.hidden = !(state === 'chatting' && level !== 'unknown');
-    peerNet.className = 'net-bars net-bars--' + level;
+    peerNet.hidden = !(inChatView() && level !== 'unknown');
+    const typeClass = peerNetType === 'wifi' ? 'net-type--wifi' : peerNetType === 'cellular' ? 'net-type--data' : '';
+    peerNet.className = 'net-ind net-ind--' + level + (typeClass ? ' ' + typeClass : '');
     const label = level === 'weak' ? t('netWeak') : level === 'bad' ? t('netBadShort') : t('netGood');
     peerNet.setAttribute('aria-label', label);
     peerNet.title = label;
+  }
+  function netType() {
+    try {
+      if (typeof navigator === 'undefined') return 'unknown';
+      const c = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
+      if (!c) return 'unknown';
+      if (c.type === 'wifi' || c.type === 'ethernet') return 'wifi';
+      if (c.type === 'cellular') return 'cellular';
+      if (c.effectiveType) return 'cellular';
+    } catch { /* تجاهل */ }
+    return 'unknown';
   }
   function updatePeerNet() {
     let level = 'good';
@@ -1520,7 +1570,7 @@
   chatForm.addEventListener('submit', (e) => {
     e.preventDefault();
     const text = msgInput.value.trim();
-    if (!text || state !== 'chatting') return;
+    if (!text || !inChatView()) return;
     const id = uid();
     const payload = { type: 'message', text, id };
     if (replyTarget) payload.replyTo = replyTarget;
@@ -1583,7 +1633,7 @@
     }
     try {
       recStream = await navigator.mediaDevices.getUserMedia({
-        audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
+        audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: true, sampleRate: 48000, channelCount: 1 },
       });
     } catch {
       toast(t('micDenied'));
@@ -1613,8 +1663,8 @@
       recChunks = [];
       recorder = null;
       recCancelled = false;
-      if (wasCancelled || state !== 'chatting' || !blob.size) return;
-      if (blob.size > 260000) { toast(t('voiceTooLong')); return; }
+      if (wasCancelled || !inChatView() || !blob.size) return;
+      if (blob.size > 600000) { toast(t('voiceTooLong')); return; }
       const duration = Math.min(60, Math.round((Date.now() - recStart) / 1000));
       const reader = new FileReader();
       reader.onload = () => {
@@ -1641,7 +1691,7 @@
   }
 
   msgInput.addEventListener('input', () => {
-    if (state !== 'chatting' || !msgInput.value.trim()) return;
+    if (!inChatView() || !msgInput.value.trim()) return;
     const now = Date.now();
     if (now - lastTypingSent > 1500) { lastTypingSent = now; send({ type: 'typing' }); }
   });
@@ -1666,7 +1716,6 @@
     if (!ensureReady()) { pendingJoin = join; return; }
     openChatScreen();
     pendingJoin = join;
-    localStorage.setItem(ACTIVE_KEY, JSON.stringify({ mode: join.mode, friendId: join.friendId || '', name: join.name || '' }));
     try {
       await ensureSocket();
       if (join.mode === 'friend') goFriendWait(join.name);
@@ -1689,7 +1738,7 @@
   });
 
   exitChatBtn.addEventListener('click', () => {
-    if (state === 'chatting' || state === 'waiting' || state === 'friend_wait') {
+    if (inChatView() || state === 'waiting' || state === 'friend_wait') {
       send({ type: 'leave' });
     }
     goIdle();
@@ -1800,6 +1849,12 @@
   });
 
   friendsBtn.addEventListener('click', () => { renderFriends(); requestPresence(); friendsModal.hidden = false; });
+  askChatBtn.addEventListener('click', () => {
+    if (state !== 'dm' || !dmFriendId || !dmOnline || dmAsked) return;
+    send({ type: 'friend_ask', friendId: dmFriendId });
+    dmAsked = true;
+    updateHeadForState();
+  });
   closeFriends.addEventListener('click', () => { friendsModal.hidden = true; });
   friendsModal.addEventListener('click', (e) => { if (e.target === friendsModal) friendsModal.hidden = true; });
 
@@ -1836,7 +1891,8 @@
       notifList.appendChild(p);
       return;
     }
-    notifications.forEach((from, index) => {
+    notifications.forEach((item, index) => {
+      const from = item.from || {};
       const row = document.createElement('div');
       row.className = 'notif-row';
       const av = document.createElement('span');
@@ -1848,7 +1904,7 @@
       const b = document.createElement('b');
       b.textContent = from.name || t('stranger');
       const small = document.createElement('small');
-      small.textContent = t('friendReqTitle');
+      small.textContent = item.kind === 'ask' ? t('friendAskTitle') : t('friendReqTitle');
       meta.appendChild(b);
       meta.appendChild(small);
       row.appendChild(meta);
@@ -1858,12 +1914,27 @@
       ok.type = 'button';
       ok.className = 'btn btn-primary';
       ok.textContent = t('accept');
-      ok.addEventListener('click', () => { send({ type: 'friend_response', accept: true }); removeNotification(index); });
+      ok.addEventListener('click', () => {
+        if (item.kind === 'ask') {
+          send({ type: 'friend_ask_response', accept: true });
+          removeNotification(index);
+          const friend = getFriends().find((f) => f.friendId === item.friendId);
+          notifModal.hidden = true;
+          startJoin({ mode: 'friend', friendId: item.friendId, name: (friend && friend.name) || from.name || t('dmFriend') });
+        } else {
+          send({ type: 'friend_response', accept: true });
+          removeNotification(index);
+        }
+      });
       const no = document.createElement('button');
       no.type = 'button';
       no.className = 'btn btn-ghost';
       no.textContent = t('decline');
-      no.addEventListener('click', () => { send({ type: 'friend_response', accept: false }); removeNotification(index); });
+      no.addEventListener('click', () => {
+        if (item.kind === 'ask') send({ type: 'friend_ask_response', accept: false });
+        else send({ type: 'friend_response', accept: false });
+        removeNotification(index);
+      });
       actions.appendChild(ok);
       actions.appendChild(no);
       row.appendChild(actions);
@@ -1874,10 +1945,10 @@
     notifications.splice(index, 1);
     renderNotifications();
   }
-  function pushNotification(from) {
-    const key = from.deviceId || from.name || '';
-    notifications = notifications.filter((n) => (n.deviceId || n.name || '') !== key);
-    notifications.unshift(from);
+  function pushNotification(from, kind = 'request', friendId = '') {
+    const key = kind + ':' + (from.deviceId || from.name || '');
+    notifications = notifications.filter((n) => n.kind + ':' + ((n.from && (n.from.deviceId || n.from.name)) || '') !== key);
+    notifications.unshift({ kind, from, friendId });
     renderNotifications();
     toast(t('notifNew'));
   }
@@ -2106,7 +2177,7 @@
         if (state === 'chatting' && msg.profile) setPeer('chatting', msg.profile);
         break;
       case 'message': {
-        if (state === 'chatting' && msg.id) {
+        if (inChatView() && msg.id) {
           const mid = String(msg.id);
           const duplicate = seenIncoming.has(mid);
           seenIncoming.add(mid);
@@ -2118,13 +2189,13 @@
             break;
           }
         }
-        if (state === 'chatting' && msg.kind === 'voice') {
+        if (inChatView() && msg.kind === 'voice') {
           const audio = safeAudio(msg.audio);
           if (audio) addVoiceBubble('theirs', audio, msg.duration, msg.id || uid(), msg.replyTo);
           typingRow.hidden = true;
           clearTimeout(typingTimer);
           hideNetBanner();
-        } else if (state === 'chatting' && typeof msg.text === 'string') {
+        } else if (inChatView() && typeof msg.text === 'string') {
           addBubble('theirs', msg.text, msg.id || uid(), msg.replyTo);
           typingRow.hidden = true;
           clearTimeout(typingTimer);
@@ -2133,12 +2204,12 @@
         break;
       }
       case 'reaction':
-        if (state === 'chatting' && msg.msgId) {
+        if (inChatView() && msg.msgId) {
           addReactionToMessage(msg.msgId, msg.emoji, false, msg.remove === true);
         }
         break;
       case 'typing':
-        if (state === 'chatting') {
+        if (inChatView()) {
           typingRow.hidden = false;
           clearTimeout(typingTimer);
           typingTimer = setTimeout(() => { typingRow.hidden = true; }, 2600);
@@ -2171,11 +2242,12 @@
         const at = Number(msg.at) || 0;
         if (!at) break;
         const rtt = Math.max(0, Date.now() - at);
-        if (state === 'chatting') send({ type: 'net_rtt', rtt });
+        if (inChatView()) send({ type: 'net_rtt', rtt, netType: netType() });
         break;
       }
       case 'net_rtt':
         peerRtt = Math.min(60000, Math.max(0, Number(msg.rtt) || 0));
+        if (msg.netType === 'wifi' || msg.netType === 'cellular') peerNetType = msg.netType;
         updatePeerNet();
         break;
       case 'reported':
@@ -2185,7 +2257,6 @@
         blockedPeerId = msg.peerId || (currentPartner && currentPartner.deviceId) || '';
         state = 'blocked';
         blockedBar.hidden = false;
-        localStorage.removeItem(ACTIVE_KEY);
         clearReply();
         updateHeadForState();
         addBubble('system', t('blockedYou'));
@@ -2230,6 +2301,66 @@
         toast(t(msg.type === 'account_purged' ? 'accountPurged' : 'accountNone'));
         ageGate.hidden = false;
         break;
+      case 'friend_history': {
+        dmFriendId = msg.friendId || (pendingJoin && pendingJoin.friendId) || null;
+        dmOnline = msg.online === true;
+        dmLastSeen = Number(msg.lastSeen) || 0;
+        dmAsked = false;
+        state = 'dm';
+        clearChat();
+        const peer = msg.peer || {};
+        const partner = {
+          name: peer.name || (pendingJoin && pendingJoin.name) || t('dmFriend'),
+          gender: peer.gender === 'girl' ? 'girl' : 'boy',
+          country: peer.country || 'XX',
+          age: peer.age || 0,
+          deviceId: peer.deviceId || '',
+        };
+        setOverlay('chatting');
+        setPeer('dm', partner);
+        updateHeadForState();
+        hideNetBanner();
+        const msgs = Array.isArray(msg.messages) ? msg.messages : [];
+        const myId = getDeviceId();
+        msgs.forEach((m) => {
+          if (!m || !m.id) return;
+          seenIncoming.add(String(m.id));
+          const side = m.from === myId ? 'mine' : 'theirs';
+          if (m.kind === 'voice') addVoiceBubble(side, m.audio, m.duration, m.id, m.replyTo, true);
+          else addBubble(side, typeof m.text === 'string' ? m.text : '', m.id, m.replyTo);
+        });
+        if (!msgs.length) addBubble('system', t('dmEmpty'));
+        break;
+      }
+      case 'friend_presence':
+        if (state !== 'dm') break;
+        dmOnline = msg.online === true;
+        if (Number(msg.lastSeen)) dmLastSeen = Number(msg.lastSeen);
+        renderDmStatus();
+        updateHeadForState();
+        break;
+      case 'friend_ask':
+        pushNotification(msg.from || {}, 'ask', msg.friendId || '');
+        break;
+      case 'friend_ask_sent':
+        toast(t('askSent'));
+        break;
+      case 'friend_ask_ok': {
+        toast(t('friendAskOk'));
+        dmAsked = false;
+        const opening = pendingJoin && pendingJoin.mode === 'friend' && pendingJoin.friendId === msg.friendId;
+        if (state !== 'dm' && !opening) {
+          const friend = getFriends().find((f) => f.friendId === msg.friendId);
+          if (friend) startJoin({ mode: 'friend', friendId: friend.friendId, name: friend.name });
+        }
+        updateHeadForState();
+        break;
+      }
+      case 'friend_ask_declined':
+        dmAsked = false;
+        updateHeadForState();
+        toast(t('friendAskDeclined'));
+        break;
       case 'friend_request': {
         const from = msg.from || {};
         const fromCurrent = state === 'chatting' && currentPartner && from.deviceId && currentPartner.deviceId === from.deviceId;
@@ -2246,7 +2377,7 @@
         const f = msg.friend || {};
         addFriendLocal({ friendId: msg.friendId, name: f.name || t('stranger'), gender: f.gender || 'boy', avatar: safeAvatar(f.avatar), peerId: f.deviceId || '' });
         if (f.deviceId) {
-          notifications = notifications.filter((n) => (n.deviceId || '') !== f.deviceId);
+          notifications = notifications.filter((n) => !n.from || (n.from.deviceId || '') !== f.deviceId);
           renderNotifications();
           if (currentPartner && currentPartner.deviceId === f.deviceId) currentPartner.isFriend = true;
           updateFriendAction();
@@ -2304,10 +2435,6 @@
   });
 
   /* =============================== بدء التشغيل =============================== */
-  document.querySelectorAll('.rx-opt').forEach((btn) => {
-    const e = btn.getAttribute('data-emoji');
-    if (e && EMOJI_SVG[e]) btn.innerHTML = stickerHtml(e);
-  });
   applyLang();
   renderMyProfile();
   pruneHistory();
@@ -2329,21 +2456,6 @@
     } else if (!getProfile() || !getProfile().birth) {
       showProfileGate();
     }
-  }
-
-  // استرجاع المحادثة بعد الريفريش: نرجع لنفس الشات لو لسه مفتوح
-  function readActive() {
-    try {
-      const a = JSON.parse(localStorage.getItem(ACTIVE_KEY) || 'null');
-      if (!a || (a.mode !== 'random' && a.mode !== 'friend')) return null;
-      if (a.mode === 'friend' && !a.friendId) return null;
-      return { mode: a.mode, friendId: a.friendId || undefined, name: a.name || undefined };
-    } catch { return null; }
-  }
-  const activeJoin = readActive();
-  const activeProfile = getProfile();
-  if (activeJoin && deletedGate.hidden && localStorage.getItem('tayf:age') === 'yes' && activeProfile && activeProfile.birth) {
-    startJoin(activeJoin);
   }
 
   // عدّاد المتصلين بدون دخول للدردشة

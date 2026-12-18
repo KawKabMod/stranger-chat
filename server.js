@@ -19,7 +19,7 @@ const PORT = Number(process.env.PORT) || 3000;
 const HOST = process.env.HOST || '0.0.0.0';
 const PUBLIC_DIR = path.join(__dirname, 'public');
 const MAX_MESSAGE_LENGTH = 1000;
-const MAX_VOICE_CHARS = 400000;
+const MAX_VOICE_CHARS = 850000;
 const MAX_REPORTS_KEPT = 50000;
 const MAX_NAME_LENGTH = 24;
 const MAX_ID_LENGTH = 64;
@@ -143,6 +143,13 @@ let onlineCount = 0;
 const friends = new Map();
 /** friendId -> ws منتظر صديقه */
 const friendWait = new Map();
+/** friendId -> [رسائل المحادثة الخاصة] */
+const dmChats = new Map();
+/** friendId -> Map(deviceId -> ws المفتوح على المحادثة) */
+const dmOpen = new Map();
+/** deviceId -> { fromWs, friendId } طلبات دردشة معلقة */
+const dmAsks = new Map();
+const DM_MAX_MESSAGES = 60;
 /** deviceId -> { partnerWs, timer } — نافذة إعادة اتصال قصيرة عند انقطاع النت */
 const pending = new Map();
 
@@ -227,6 +234,54 @@ function purgeExpiredDeletes() {
   for (const [id, at] of pendingDeletes) {
     if (now >= at) purgeDevice(id);
   }
+}
+
+function historySlice(messages, maxCount = 30, maxChars = 500000) {
+  const out = [];
+  let chars = 0;
+  for (let i = messages.length - 1; i >= 0 && out.length < maxCount; i--) {
+    const m = messages[i] || {};
+    const size = (typeof m.audio === 'string' ? m.audio.length : 0) + (typeof m.text === 'string' ? m.text.length : 0) + 100;
+    if (out.length && chars + size > maxChars) break;
+    chars += size;
+    out.unshift(m);
+  }
+  return out;
+}
+
+function deviceOnline(deviceId) {
+  if (!deviceId) return false;
+  for (const st of clients.values()) if (st.deviceId === deviceId) return true;
+  return false;
+}
+
+function dmOpenMap(friendId) {
+  let m = dmOpen.get(friendId);
+  if (!m) { m = new Map(); dmOpen.set(friendId, m); }
+  return m;
+}
+
+function leaveDm(ws) {
+  const state = clients.get(ws);
+  if (!state || !state.dmFriendId) return;
+  const friendId = state.dmFriendId;
+  const peerId = state.dmPeerId;
+  state.dmFriendId = null;
+  state.dmPeerId = null;
+  const opens = dmOpen.get(friendId);
+  if (!opens) return;
+  if (opens.get(state.deviceId) === ws) opens.delete(state.deviceId);
+  if (opens.size === 0) dmOpen.delete(friendId);
+  const peerWs = peerId && opens.get(peerId);
+  if (peerWs) safeSend(peerWs, { type: 'friend_presence', online: deviceOnline(peerId), lastSeen: lastSeen.get(peerId) || 0 });
+}
+
+function findWsByDevice(deviceId) {
+  if (!deviceId) return null;
+  for (const [candidate, st] of clients) {
+    if (st.deviceId === deviceId && candidate.readyState === 1) return candidate;
+  }
+  return null;
 }
 
 function isBlocked(a, b) {
@@ -478,6 +533,7 @@ function handleConnection(ws, req) {
 
       case 'leave': {
         dequeue(ws);
+        leaveDm(ws);
         if (state.friendWaitId) {
           if (friendWait.get(state.friendWaitId) === ws) friendWait.delete(state.friendWaitId);
           state.friendWaitId = null;
@@ -488,7 +544,7 @@ function handleConnection(ws, req) {
       }
 
       case 'message': {
-        if (!state.partner && !(state.parkedFor && pending.has(state.parkedFor))) return;
+        if (!state.partner && !state.dmFriendId && !(state.parkedFor && pending.has(state.parkedFor))) return;
         const isVoice = msg.kind === 'voice';
         const audio = isVoice ? cleanAudio(msg.audio) : '';
         const text = isVoice ? '' : (typeof msg.text === 'string' ? msg.text.replace(/\r\n/g, '\n').trim() : '');
@@ -521,6 +577,23 @@ function handleConnection(ws, req) {
         } else {
           payload = { type: 'message', id, text, ...(replyTo ? { replyTo } : {}) };
         }
+        if (state.dmFriendId) {
+          const entry = {
+            id, from: state.deviceId, at: Date.now(),
+            ...(isVoice
+              ? { kind: 'voice', audio, duration: Math.min(60, Math.max(0, Math.round(Number(msg.duration) || 0))) }
+              : { text }),
+            ...(replyTo ? { replyTo } : {}),
+          };
+          const list = dmChats.get(state.dmFriendId) || [];
+          list.push(entry);
+          if (list.length > DM_MAX_MESSAGES) list.splice(0, list.length - DM_MAX_MESSAGES);
+          dmChats.set(state.dmFriendId, list);
+          const peerWs = dmOpen.get(state.dmFriendId) && dmOpen.get(state.dmFriendId).get(state.dmPeerId);
+          if (peerWs) safeSend(peerWs, payload);
+          safeSend(ws, { type: 'ack', id, state: 'sent' });
+          break;
+        }
         if (state.partner && safeSend(state.partner, payload)) {
           safeSend(ws, { type: 'ack', id, state: 'sent' });
         } else if (state.parkedFor && pending.has(state.parkedFor)) {
@@ -533,20 +606,25 @@ function handleConnection(ws, req) {
       }
 
       case 'reaction': {
-        if (!state.partner) return;
+        const target = state.partner || (state.dmFriendId && dmOpen.get(state.dmFriendId) && dmOpen.get(state.dmFriendId).get(state.dmPeerId));
+        if (!target) return;
         const emoji = typeof msg.emoji === 'string' ? msg.emoji : '';
         const msgId = cleanId(msg.msgId);
         if (!msgId) return;
         if (msg.remove === true) {
-          safeSend(state.partner, { type: 'reaction', msgId, remove: true });
+          safeSend(target, { type: 'reaction', msgId, remove: true });
         } else if (ALLOWED_REACTIONS.includes(emoji)) {
-          safeSend(state.partner, { type: 'reaction', msgId, emoji });
+          safeSend(target, { type: 'reaction', msgId, emoji });
         }
         break;
       }
 
       case 'typing': {
         if (state.partner) safeSend(state.partner, { type: 'typing' });
+        else if (state.dmFriendId) {
+          const peerWs = dmOpen.get(state.dmFriendId) && dmOpen.get(state.dmFriendId).get(state.dmPeerId);
+          if (peerWs) safeSend(peerWs, { type: 'typing' });
+        }
         break;
       }
 
@@ -567,6 +645,7 @@ function handleConnection(ws, req) {
       }
 
       case 'block': {
+        leaveDm(ws);
         const partner = state.partner;
         const partnerState = partner && clients.get(partner);
         const targetId = partnerState && partnerState.deviceId;
@@ -599,15 +678,17 @@ function handleConnection(ws, req) {
       case 'net_rtt':
         if (state.partner) {
           const rtt = Math.min(60000, Math.max(0, Number(msg.rtt) || 0));
-          safeSend(state.partner, { type: 'net_rtt', rtt });
+          const netType = msg.netType === 'wifi' ? 'wifi' : msg.netType === 'cellular' ? 'cellular' : 'unknown';
+          safeSend(state.partner, { type: 'net_rtt', rtt, netType });
         }
         break;
 
       case 'delivered':
       case 'heard': {
         const id = cleanId(msg.id);
-        if (!id || !state.partner) return;
-        safeSend(state.partner, { type: 'ack', id, state: msg.type === 'heard' ? 'heard' : 'delivered' });
+        const target = state.partner || (state.dmFriendId && dmOpen.get(state.dmFriendId) && dmOpen.get(state.dmFriendId).get(state.dmPeerId));
+        if (!id || !target) return;
+        safeSend(target, { type: 'ack', id, state: msg.type === 'heard' ? 'heard' : 'delivered' });
         break;
       }
 
@@ -650,6 +731,7 @@ function handleConnection(ws, req) {
         const deviceId = cleanId(msg.deviceId);
         if (!deviceId) return;
         if (!rememberSecret(deviceId, cleanId(msg.secret))) { safeSend(ws, { type: 'error', code: 'bad_secret' }); break; }
+        leaveDm(ws);
         pendingDeletes.set(deviceId, Date.now() + 30 * 24 * 60 * 60 * 1000);
         unpair(ws, 'ended');
         dequeue(ws);
@@ -675,9 +757,8 @@ function handleConnection(ws, req) {
         const name = safeDisplayName(msg.name);
         if (name) state.name = name;
         if (msg.avatar !== undefined) state.avatar = cleanAvatar(msg.avatar);
-        if (state.partner) {
-          safeSend(state.partner, { type: 'peer_profile', profile: profileOf(state) });
-        }
+        const profileTarget = state.partner || (state.dmFriendId && dmOpen.get(state.dmFriendId) && dmOpen.get(state.dmFriendId).get(state.dmPeerId));
+        if (profileTarget) safeSend(profileTarget, { type: 'peer_profile', profile: profileOf(state) });
         break;
       }
 
@@ -752,25 +833,28 @@ function handleConnection(ws, req) {
         if (msg.avatar !== undefined) state.avatar = cleanAvatar(msg.avatar);
         dequeue(ws);
         if (state.partner) unpair(ws, 'skip');
-        const waiting = friendWait.get(friendId);
-        if (waiting && waiting !== ws) {
-          const waitingState = clients.get(waiting);
-          if (waitingState && waitingState.friendWaitId === friendId) {
-            friendWait.delete(friendId);
-            waitingState.friendWaitId = null;
-            state.friendWaitId = null;
-            state.privateFriend = friendId;
-            waitingState.privateFriend = friendId;
-            state.partner = waiting;
-            waitingState.partner = ws;
-            safeSend(waiting, { type: 'matched', partner: profileOf(state) });
-            safeSend(ws, { type: 'matched', partner: profileOf(waitingState) });
-            return;
-          }
-        }
-        state.friendWaitId = friendId;
-        friendWait.set(friendId, ws);
-        safeSend(ws, { type: 'friend_waiting', friendId });
+        leaveDm(ws);
+        const other = record.members.find((m) => m.deviceId !== deviceId) || record.members[0];
+        state.dmFriendId = friendId;
+        state.dmPeerId = other.deviceId || '';
+        const opens = dmOpenMap(friendId);
+        opens.set(state.deviceId, ws);
+        const peerOpen = other.deviceId ? opens.get(other.deviceId) : null;
+        safeSend(ws, {
+          type: 'friend_history',
+          friendId,
+          messages: historySlice(dmChats.get(friendId) || []),
+          online: deviceOnline(other.deviceId),
+          lastSeen: lastSeen.get(other.deviceId) || 0,
+          peer: {
+            deviceId: other.deviceId || '',
+            name: other.name || '',
+            gender: other.gender === 'girl' ? 'girl' : 'boy',
+            country: other.country || 'XX',
+            age: other.age || 0,
+          },
+        });
+        if (peerOpen) safeSend(peerOpen, { type: 'friend_presence', online: true, lastSeen: 0 });
         break;
       }
 
@@ -783,6 +867,35 @@ function handleConnection(ws, req) {
         break;
       }
 
+      case 'friend_ask': {
+        const friendId = cleanId(msg.friendId);
+        const record = friendId ? friends.get(friendId) : null;
+        const me = record && record.members.find((m) => m.deviceId === state.deviceId);
+        if (!me) return;
+        const other = record.members.find((m) => m.deviceId !== state.deviceId);
+        const otherWs = other && findWsByDevice(other.deviceId);
+        if (!otherWs) { safeSend(ws, { type: 'error', code: 'peer_offline' }); break; }
+        const otherState = clients.get(otherWs);
+        if (otherState.partner && otherState.dmFriendId !== friendId) { safeSend(ws, { type: 'error', code: 'peer_busy' }); break; }
+        dmAsks.set(other.deviceId, { fromWs: ws, friendId });
+        safeSend(otherWs, { type: 'friend_ask', from: profileOf(state), friendId });
+        safeSend(ws, { type: 'friend_ask_sent' });
+        break;
+      }
+
+      case 'friend_ask_response': {
+        const ask = dmAsks.get(state.deviceId);
+        if (!ask) { safeSend(ws, { type: 'error', code: 'request_expired' }); break; }
+        dmAsks.delete(state.deviceId);
+        if (msg.accept === true) {
+          safeSend(ask.fromWs, { type: 'friend_ask_ok', friendId: ask.friendId });
+          safeSend(ws, { type: 'friend_ask_ok', friendId: ask.friendId });
+        } else {
+          safeSend(ask.fromWs, { type: 'friend_ask_declined' });
+        }
+        break;
+      }
+
       default:
         break;
     }
@@ -791,6 +904,12 @@ function handleConnection(ws, req) {
   ws.on('close', () => {
     const state = clients.get(ws);
     if (state && state.deviceId) lastSeen.set(state.deviceId, Date.now());
+    leaveDm(ws);
+    if (state && state.deviceId) {
+      for (const [targetId, ask] of dmAsks) {
+        if (ask.fromWs === ws || targetId === state.deviceId) dmAsks.delete(targetId);
+      }
+    }
     dequeue(ws);
     if (state && state.partner && state.deviceId) {
       const partnerWs = state.partner;

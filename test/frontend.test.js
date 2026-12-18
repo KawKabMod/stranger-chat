@@ -249,6 +249,10 @@ const tick = () => new Promise((r) => setImmediate(r));
   assert.equal(store['tayf:theme'], 'light');
   assert.ok(els.themeBtn.innerHTML.includes('<svg'), 'أيقونة الثيم SVG');
   els.themeBtn.dispatch('click');
+  assert.equal(document.documentElement.getAttribute('data-theme'), 'night');
+  els.themeBtn.dispatch('click');
+  assert.equal(document.documentElement.getAttribute('data-theme'), 'sand');
+  els.themeBtn.dispatch('click');
   assert.equal(document.documentElement.getAttribute('data-theme'), 'dark');
 
   // 6) بدء الدردشة يملأ الشاشة ويرسل الملف + تأكيد الميلاد
@@ -447,10 +451,13 @@ const tick = () => new Promise((r) => setImmediate(r));
   // جودة نت الطرف الآخر: من قياس RTT ومن إشارة السيرفر
   ws.server({ type: 'pong', at: Date.now() - 40 });
   assert.ok(ws.last('net_rtt'), 'الـ RTT يُرسل للطرف الآخر');
-  ws.server({ type: 'net_rtt', rtt: 900 });
-  assert.ok(els.peerNet.className.includes('net-bars--bad'));
+  ws.server({ type: 'net_rtt', rtt: 900, netType: 'wifi' });
+  assert.ok(els.peerNet.className.includes('net-ind--bad'));
+  assert.ok(els.peerNet.className.includes('net-type--wifi'));
+  ws.server({ type: 'net_rtt', rtt: 60, netType: 'cellular' });
+  assert.ok(els.peerNet.className.includes('net-type--data'));
   ws.server({ type: 'peer_net', status: 'bad' });
-  assert.ok(els.peerNet.className.includes('net-bars--weak'));
+  assert.ok(els.peerNet.className.includes('net-ind--weak'));
   ws.server({ type: 'peer_net', status: 'ok' });
 
   // 11) الإبلاغ
@@ -494,10 +501,27 @@ const tick = () => new Promise((r) => setImmediate(r));
   assert.equal(friendJoin.type, 'friend_join');
   assert.equal(friendJoin.friendId, 'friend-1');
   assert.equal(friendJoin.deviceId, store['tayf:device']);
-  ws.server({ type: 'friend_waiting', friendId: 'friend-1' });
-  assert.match(els.overlayTitle.textContent, /انتظار/);
-  ws.server({ type: 'matched', partner: { name: 'ليلى', gender: 'girl', country: 'MA' } });
-  assert.match(els.chatBody.children[0].children[0].textContent, /صديقك/);
+  ws.server({
+    type: 'friend_history',
+    friendId: 'friend-1',
+    messages: [
+      { id: 'h1', from: store['tayf:device'], text: 'رسالتي القديمة', at: Date.now() - 60000 },
+      { id: 'h2', from: 'dev-l', text: 'رد ليلى', at: Date.now() - 30000 },
+    ],
+    online: true,
+    lastSeen: 0,
+    peer: { deviceId: 'dev-l', name: 'ليلى', gender: 'girl', country: 'MA', age: 24 },
+  });
+  assert.equal(els.chatForm.hidden, false, 'الشات الخاص بيفتح بالسجل حتى لو الطرف مش ليف');
+  assert.equal(els.chatOverlay.hidden, true);
+  assert.equal(els.chatBody.children.length, 2);
+  assert.equal(els.chatBody.children[0].children[0].textContent, 'رسالتي القديمة');
+  assert.equal(els.chatBody.children[1].children[0].textContent, 'رد ليلى');
+  assert.equal(els.peerName.textContent, 'ليلى');
+  assert.match(els.peerGender.textContent, /٢٤/);
+  assert.equal(els.askChatBtn.hidden, false);
+  els.askChatBtn.dispatch('click');
+  assert.deepEqual(ws.last('friend_ask'), { type: 'friend_ask', friendId: 'friend-1' });
 
   // 14) تبديل اللغة + رسالة النت الإنجليزية
   els.langBtn.dispatch('click');

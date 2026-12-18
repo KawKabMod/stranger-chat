@@ -7,10 +7,11 @@
  */
 
 const MAX_MESSAGE_LENGTH = 1000;
-const MAX_VOICE_CHARS = 400000;
+const MAX_VOICE_CHARS = 850000;
 const MAX_REPORTS_KEPT = 50000;
 const MAX_NAME_LENGTH = 24;
 const MAX_ID_LENGTH = 64;
+const DM_MAX_MESSAGES = 60;
 
 /** قائمة التفاعلات المسموح بها، بالترتيب */
 const ALLOWED_REACTIONS = ['❤️', '😍', '😔', '😂', '🙂', '🫣', '🥲', '🙈', '🤍', '👍', '👌'];
@@ -113,6 +114,12 @@ export class Lobby {
     this.blocks = new Map();
     /** friendId -> ws منتظر صديقه */
     this.friendWait = new Map();
+    /** friendId -> [رسائل المحادثة الخاصة] (نسخة في الذاكرة) */
+    this.dmChats = new Map();
+    /** friendId -> Map(deviceId -> ws المفتوح على المحادثة) */
+    this.dmOpen = new Map();
+    /** deviceId -> { fromWs, friendId } طلبات دردشة معلقة */
+    this.dmAsks = new Map();
   }
 
   /* --------------------------- تخزين (للدردشة مع الأصدقاء) --------------------------- */
@@ -181,6 +188,73 @@ export class Lobby {
     for (const [key, at] of all) {
       if (typeof at === 'number' && now >= at) await this.purgeDevice(key.slice('pendingDelete:'.length));
     }
+  }
+
+  historySlice(messages, maxCount = 30, maxChars = 500000) {
+    const out = [];
+    let chars = 0;
+    for (let i = messages.length - 1; i >= 0 && out.length < maxCount; i--) {
+      const m = messages[i] || {};
+      const size = (typeof m.audio === 'string' ? m.audio.length : 0) + (typeof m.text === 'string' ? m.text.length : 0) + 100;
+      if (out.length && chars + size > maxChars) break;
+      chars += size;
+      out.unshift(m);
+    }
+    return out;
+  }
+
+  deviceOnline(deviceId) {
+    if (!deviceId) return false;
+    for (const st of this.clients.values()) if (st.deviceId === deviceId) return true;
+    return false;
+  }
+
+  dmOpenMap(friendId) {
+    let m = this.dmOpen.get(friendId);
+    if (!m) { m = new Map(); this.dmOpen.set(friendId, m); }
+    return m;
+  }
+
+  leaveDm(ws) {
+    const state = this.clients.get(ws);
+    if (!state || !state.dmFriendId) return;
+    const friendId = state.dmFriendId;
+    const peerId = state.dmPeerId;
+    state.dmFriendId = null;
+    state.dmPeerId = null;
+    const opens = this.dmOpen.get(friendId);
+    if (!opens) return;
+    if (opens.get(state.deviceId) === ws) opens.delete(state.deviceId);
+    if (opens.size === 0) this.dmOpen.delete(friendId);
+    const peerWs = peerId && opens.get(peerId);
+    if (peerWs) {
+      const notify = async () => {
+        const ts = await this.storageGet('lastSeen:' + peerId);
+        safeSend(peerWs, { type: 'friend_presence', online: this.deviceOnline(peerId), lastSeen: typeof ts === 'number' ? ts : 0 });
+      };
+      if (this.ctx.waitUntil) this.ctx.waitUntil(notify()); else notify();
+    }
+  }
+
+  findWsByDevice(deviceId) {
+    if (!deviceId) return null;
+    for (const [candidate, st] of this.clients) {
+      if (st.deviceId === deviceId && candidate.readyState === 1) return candidate;
+    }
+    return null;
+  }
+
+  async dmMessages(friendId) {
+    if (this.dmChats.has(friendId)) return this.dmChats.get(friendId);
+    const list = await this.storageGet('chat:' + friendId);
+    const arr = Array.isArray(list) ? list : [];
+    this.dmChats.set(friendId, arr);
+    return arr;
+  }
+
+  async saveDmMessages(friendId, list) {
+    this.dmChats.set(friendId, list);
+    await this.storagePut('chat:' + friendId, list);
   }
 
   /* --------------------------- الاتصالات --------------------------- */
@@ -363,8 +437,11 @@ export class Lobby {
     if (!this.clients.has(ws)) return;
     const state = this.clients.get(ws);
     this.dequeue(ws);
-
+    this.leaveDm(ws);
     if (state && state.deviceId) {
+      for (const [targetId, ask] of this.dmAsks) {
+        if (ask.fromWs === ws || targetId === state.deviceId) this.dmAsks.delete(targetId);
+      }
       const saved = this.storagePut('lastSeen:' + state.deviceId, Date.now());
       if (this.ctx.waitUntil) this.ctx.waitUntil(saved);
     }
@@ -495,6 +572,7 @@ export class Lobby {
 
       case 'leave': {
         this.dequeue(ws);
+        this.leaveDm(ws);
         if (state.friendWaitId) {
           if (this.friendWait.get(state.friendWaitId) === ws) this.friendWait.delete(state.friendWaitId);
           state.friendWaitId = null;
@@ -505,7 +583,7 @@ export class Lobby {
       }
 
       case 'message': {
-        if (!state.partner && !(state.parkedFor && this.pending && this.pending.has(state.parkedFor))) return;
+        if (!state.partner && !state.dmFriendId && !(state.parkedFor && this.pending && this.pending.has(state.parkedFor))) return;
         const isVoice = msg.kind === 'voice';
         const audio = isVoice ? cleanAudio(msg.audio) : '';
         const text = isVoice ? '' : (typeof msg.text === 'string' ? msg.text.replace(/\r\n/g, '\n').trim() : '');
@@ -536,6 +614,24 @@ export class Lobby {
         } else {
           payload = { type: 'message', id, text, ...(replyTo ? { replyTo } : {}) };
         }
+        if (state.dmFriendId) {
+          const entry = {
+            id, from: state.deviceId, at: Date.now(),
+            ...(isVoice
+              ? { kind: 'voice', audio, duration: Math.min(60, Math.max(0, Math.round(Number(msg.duration) || 0))) }
+              : { text }),
+            ...(replyTo ? { replyTo } : {}),
+          };
+          const list = await this.dmMessages(state.dmFriendId);
+          list.push(entry);
+          if (list.length > DM_MAX_MESSAGES) list.splice(0, list.length - DM_MAX_MESSAGES);
+          await this.saveDmMessages(state.dmFriendId, list);
+          const opens = this.dmOpen.get(state.dmFriendId);
+          const peerWs = opens && opens.get(state.dmPeerId);
+          if (peerWs) safeSend(peerWs, payload);
+          safeSend(ws, { type: 'ack', id, state: 'sent' });
+          break;
+        }
         if (state.partner && safeSend(state.partner, payload)) {
           safeSend(ws, { type: 'ack', id, state: 'sent' });
         } else if (state.parkedFor && this.pending && this.pending.has(state.parkedFor)) {
@@ -548,20 +644,27 @@ export class Lobby {
       }
 
       case 'reaction': {
-        if (!state.partner) return;
+        const opens = state.dmFriendId && this.dmOpen.get(state.dmFriendId);
+        const target = state.partner || (opens && opens.get(state.dmPeerId));
+        if (!target) return;
         const emoji = typeof msg.emoji === 'string' ? msg.emoji : '';
         const msgId = cleanId(msg.msgId);
         if (!msgId) return;
         if (msg.remove === true) {
-          safeSend(state.partner, { type: 'reaction', msgId, remove: true });
+          safeSend(target, { type: 'reaction', msgId, remove: true });
         } else if (ALLOWED_REACTIONS.includes(emoji)) {
-          safeSend(state.partner, { type: 'reaction', msgId, emoji });
+          safeSend(target, { type: 'reaction', msgId, emoji });
         }
         break;
       }
 
       case 'typing': {
         if (state.partner) safeSend(state.partner, { type: 'typing' });
+        else if (state.dmFriendId) {
+          const opens = this.dmOpen.get(state.dmFriendId);
+          const peerWs = opens && opens.get(state.dmPeerId);
+          if (peerWs) safeSend(peerWs, { type: 'typing' });
+        }
         break;
       }
 
@@ -581,6 +684,7 @@ export class Lobby {
       }
 
       case 'block': {
+        this.leaveDm(ws);
         const partner = state.partner;
         const partnerState = partner && this.clients.get(partner);
         const targetId = partnerState && partnerState.deviceId;
@@ -617,15 +721,18 @@ export class Lobby {
       case 'net_rtt':
         if (state.partner) {
           const rtt = Math.min(60000, Math.max(0, Number(msg.rtt) || 0));
-          safeSend(state.partner, { type: 'net_rtt', rtt });
+          const netType = msg.netType === 'wifi' ? 'wifi' : msg.netType === 'cellular' ? 'cellular' : 'unknown';
+          safeSend(state.partner, { type: 'net_rtt', rtt, netType });
         }
         break;
 
       case 'delivered':
       case 'heard': {
         const id = cleanId(msg.id);
-        if (!id || !state.partner) return;
-        safeSend(state.partner, { type: 'ack', id, state: msg.type === 'heard' ? 'heard' : 'delivered' });
+        const opens = state.dmFriendId && this.dmOpen.get(state.dmFriendId);
+        const target = state.partner || (opens && opens.get(state.dmPeerId));
+        if (!id || !target) return;
+        safeSend(target, { type: 'ack', id, state: msg.type === 'heard' ? 'heard' : 'delivered' });
         break;
       }
 
@@ -672,6 +779,7 @@ export class Lobby {
         const deviceId = cleanId(msg.deviceId);
         if (!deviceId) return;
         if (!(await this.rememberSecret(deviceId, cleanId(msg.secret)))) { safeSend(ws, { type: 'error', code: 'bad_secret' }); break; }
+        this.leaveDm(ws);
         const deleteAfter = Date.now() + 30 * 24 * 60 * 60 * 1000;
         await this.storagePut('pendingDelete:' + deviceId, deleteAfter);
         this.unpair(ws, 'ended');
@@ -700,9 +808,8 @@ export class Lobby {
         const name = safeDisplayName(msg.name);
         if (name) state.name = name;
         if (msg.avatar !== undefined) state.avatar = cleanAvatar(msg.avatar);
-        if (state.partner) {
-          safeSend(state.partner, { type: 'peer_profile', profile: profileOf(state) });
-        }
+        const profileTarget = state.partner || (state.dmFriendId && this.dmOpen.get(state.dmFriendId) && this.dmOpen.get(state.dmFriendId).get(state.dmPeerId));
+        if (profileTarget) safeSend(profileTarget, { type: 'peer_profile', profile: profileOf(state) });
         break;
       }
 
@@ -775,25 +882,30 @@ export class Lobby {
         if (msg.avatar !== undefined) state.avatar = cleanAvatar(msg.avatar);
         this.dequeue(ws);
         if (state.partner) this.unpair(ws, 'skip');
-        const waiting = this.friendWait.get(friendId);
-        if (waiting && waiting !== ws) {
-          const waitingState = this.clients.get(waiting);
-          if (waitingState && waitingState.friendWaitId === friendId) {
-            this.friendWait.delete(friendId);
-            waitingState.friendWaitId = null;
-            state.friendWaitId = null;
-            state.privateFriend = friendId;
-            waitingState.privateFriend = friendId;
-            state.partner = waiting;
-            waitingState.partner = ws;
-            safeSend(waiting, { type: 'matched', partner: profileOf(state) });
-            safeSend(ws, { type: 'matched', partner: profileOf(waitingState) });
-            return;
-          }
-        }
-        state.friendWaitId = friendId;
-        this.friendWait.set(friendId, ws);
-        safeSend(ws, { type: 'friend_waiting', friendId });
+        this.leaveDm(ws);
+        const other = record.members.find((m) => m.deviceId !== deviceId) || record.members[0];
+        state.dmFriendId = friendId;
+        state.dmPeerId = other.deviceId || '';
+        const opens = this.dmOpenMap(friendId);
+        opens.set(state.deviceId, ws);
+        const peerOpen = other.deviceId ? opens.get(other.deviceId) : null;
+        const messages = await this.dmMessages(friendId);
+        const seenTs = await this.storageGet('lastSeen:' + other.deviceId);
+        safeSend(ws, {
+          type: 'friend_history',
+          friendId,
+          messages: this.historySlice(messages),
+          online: this.deviceOnline(other.deviceId),
+          lastSeen: typeof seenTs === 'number' ? seenTs : 0,
+          peer: {
+            deviceId: other.deviceId || '',
+            name: other.name || '',
+            gender: other.gender === 'girl' ? 'girl' : 'boy',
+            country: other.country || 'XX',
+            age: other.age || 0,
+          },
+        });
+        if (peerOpen) safeSend(peerOpen, { type: 'friend_presence', online: true, lastSeen: 0 });
         break;
       }
 
@@ -803,6 +915,35 @@ export class Lobby {
           state.friendWaitId = null;
         }
         safeSend(ws, { type: 'idle' });
+        break;
+      }
+
+      case 'friend_ask': {
+        const friendId = cleanId(msg.friendId);
+        const record = friendId ? await this.storageGet('friend:' + friendId) : null;
+        const me = record && Array.isArray(record.members) && record.members.find((m) => m.deviceId === state.deviceId);
+        if (!me) return;
+        const other = record.members.find((m) => m.deviceId !== state.deviceId);
+        const otherWs = other && this.findWsByDevice(other.deviceId);
+        if (!otherWs) { safeSend(ws, { type: 'error', code: 'peer_offline' }); break; }
+        const otherState = this.clients.get(otherWs);
+        if (otherState.partner && otherState.dmFriendId !== friendId) { safeSend(ws, { type: 'error', code: 'peer_busy' }); break; }
+        this.dmAsks.set(other.deviceId, { fromWs: ws, friendId });
+        safeSend(otherWs, { type: 'friend_ask', from: profileOf(state), friendId });
+        safeSend(ws, { type: 'friend_ask_sent' });
+        break;
+      }
+
+      case 'friend_ask_response': {
+        const ask = this.dmAsks.get(state.deviceId);
+        if (!ask) { safeSend(ws, { type: 'error', code: 'request_expired' }); break; }
+        this.dmAsks.delete(state.deviceId);
+        if (msg.accept === true) {
+          safeSend(ask.fromWs, { type: 'friend_ask_ok', friendId: ask.friendId });
+          safeSend(ws, { type: 'friend_ask_ok', friendId: ask.friendId });
+        } else {
+          safeSend(ask.fromWs, { type: 'friend_ask_declined' });
+        }
         break;
       }
 

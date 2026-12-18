@@ -94,10 +94,70 @@ body {
   transition: background-color 0.3s ease, color 0.3s ease;
 }
 
+html[data-theme="night"] {
+  color-scheme: dark;
+  --bg: #0B1020;
+  --bg-soft: #0F1730;
+  --surface: #131C38;
+  --surface-2: #1A2547;
+  --ink: #E8ECF8;
+  --muted: #9AA7C7;
+  --faint: #6B7899;
+  --line: rgba(232, 236, 248, 0.10);
+  --line-strong: rgba(232, 236, 248, 0.20);
+  --accent: #A8C7FF;
+  --accent-strong: #CBDCFF;
+  --accent-soft: rgba(168, 199, 255, 0.10);
+  --accent-ink: #0A1430;
+  --sand: #E7D3A8;
+  --sand-soft: rgba(231, 211, 168, 0.10);
+  --danger: #F0A0A8;
+  --danger-soft: rgba(240, 160, 168, 0.10);
+  --header: rgba(11, 16, 32, 0.76);
+  --shadow: 0 40px 100px -50px rgba(0, 0, 0, 0.95);
+  --shadow-sm: 0 18px 50px -36px rgba(0, 0, 0, 0.9);
+}
+
+html[data-theme="sand"] {
+  color-scheme: light;
+  --bg: #F6F1E7;
+  --bg-soft: #EFE7D8;
+  --surface: #FFFDF8;
+  --surface-2: #F8F1E4;
+  --ink: #2A241B;
+  --muted: #6F6555;
+  --faint: #948977;
+  --line: rgba(42, 36, 27, 0.10);
+  --line-strong: rgba(42, 36, 27, 0.20);
+  --accent: #8A6A3B;
+  --accent-strong: #6E522C;
+  --accent-soft: rgba(138, 106, 59, 0.09);
+  --accent-ink: #FFFDF8;
+  --sand: #A47A3F;
+  --sand-soft: rgba(164, 122, 63, 0.10);
+  --danger: #B55445;
+  --danger-soft: rgba(181, 84, 69, 0.08);
+  --header: rgba(246, 241, 231, 0.82);
+  --shadow: 0 40px 100px -55px rgba(42, 36, 27, 0.45);
+  --shadow-sm: 0 18px 50px -38px rgba(42, 36, 27, 0.35);
+}
+
 html[data-theme="light"] body {
   background-image:
     radial-gradient(1100px 620px at 82% -12%, rgba(29, 107, 88, 0.055), transparent 62%),
     radial-gradient(900px 560px at 4% 108%, rgba(138, 110, 63, 0.05), transparent 60%);
+}
+
+html[data-theme="night"] body {
+  background-image:
+    radial-gradient(1100px 620px at 82% -12%, rgba(168, 199, 255, 0.08), transparent 62%),
+    radial-gradient(900px 560px at 4% 108%, rgba(231, 211, 168, 0.05), transparent 60%);
+}
+
+html[data-theme="sand"] body {
+  background-image:
+    radial-gradient(1100px 620px at 82% -12%, rgba(138, 106, 59, 0.06), transparent 62%),
+    radial-gradient(900px 560px at 4% 108%, rgba(164, 122, 63, 0.05), transparent 60%);
 }
 
 body.chat-open { overflow: hidden; }
@@ -476,14 +536,22 @@ html[dir="rtl"] .icon-back { transform: scaleX(-1); }
 .msg-status--voice-delivered { color: var(--muted); }
 .msg-status .voice-dot { display: none; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
 .msg-status--voice-delivered .voice-dot { display: inline-block; background: var(--muted); }
+.net-ind { display: inline-flex; align-items: center; gap: 4px; color: var(--faint); }
+.net-ico { width: 13px; height: 13px; }
+.net-ico--wifi, .net-ico--data { display: none; }
+.net-ind.net-type--wifi .net-ico--wifi { display: block; }
+.net-ind.net-type--data .net-ico--data { display: block; }
 .net-bars { display: inline-flex; align-items: flex-end; gap: 2px; height: 12px; }
 .net-bars i { width: 3px; border-radius: 1px; background: var(--faint); }
 .net-bars i:nth-child(1) { height: 5px; }
 .net-bars i:nth-child(2) { height: 8px; }
 .net-bars i:nth-child(3) { height: 11px; }
-.net-bars--good i { background: var(--accent); }
-.net-bars--weak i:nth-child(-n+2) { background: var(--sand); }
-.net-bars--bad i:nth-child(1) { background: var(--danger); }
+.net-ind--good { color: var(--accent); }
+.net-ind--weak { color: var(--sand); }
+.net-ind--bad { color: var(--danger); }
+.net-ind--good .net-bars i { background: var(--accent); }
+.net-ind--weak .net-bars i:nth-child(-n+2) { background: var(--sand); }
+.net-ind--bad .net-bars i:nth-child(1) { background: var(--danger); }
 .voice-new-dot { width: 7px; height: 7px; flex: 0 0 7px; border-radius: 50%; background: var(--accent); }
 .rx-trigger {
   border: 1px solid transparent; background: transparent; color: var(--muted);
@@ -505,14 +573,9 @@ html[dir="rtl"] .icon-back { transform: scaleX(-1); }
   width: 2em; height: 2em; font-size: 1rem; line-height: 1; font-style: normal;
   border-radius: 50%; background: transparent; border: 0;
   user-select: none;
+  font-family: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", "Twemoji Mozilla", sans-serif;
 }
 .sticker--tiny { width: 1.45em; height: 1.45em; font-size: 0.78rem; }
-.sticker svg { width: 100%; height: 100%; display: block; }
-.sticker--heart, .sticker--love, .sticker--tear { color: var(--danger); }
-.sticker--white { color: var(--ink); }
-.sticker--sad { color: var(--muted); }
-.sticker--laugh, .sticker--monkey { color: var(--sand); }
-.sticker--boy, .sticker--shy, .sticker--ok, .sticker--cool { color: var(--accent); }
 .rx-chip { gap: 2px; }
 .rx-chip .sticker { width: 1.5em; height: 1.5em; font-size: 0.95rem; }
 .rx-chip.rx-mine { border-color: var(--accent); background: var(--accent-soft); }
