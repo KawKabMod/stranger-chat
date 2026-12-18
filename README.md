@@ -40,7 +40,29 @@ pnpm test
 - `test/chat.test.js`: يختبر منطق المطابقة والتخطي والإبلاغ والحدود.
 - `test/frontend.test.js`: يختبر واجهة الصفحة وانتقالات الحالة بدون متصفح.
 
-## النشر مجانًا (بدون دومين مدفوع)
+## النشر على Cloudflare Workers (مجاني، بدون كارت، الموقع لا ينام)
+
+المشروع جاهز للنشر على Cloudflare Workers مع Durable Object:
+
+- `wrangler.toml` فيه إعداد الملفات الثابتة (مجلد `public`) والدردشة (`Lobby` Durable Object).
+- `worker/chat-worker.js` هو نسخة السيرفر الخاصة بـ Workers.
+
+الطريقة الأسهل (كلها من لوحة تحكم Cloudflare على الموبايل):
+
+1. اعمل حساب مجاني على [cloudflare.com](https://dash.cloudflare.com) (بدون بطاقة).
+2. **Workers & Pages** ← **Create** ← **Workers** ← **Connect to Git** (أو من إعدادات الـ Worker: **Settings** ← **Builds** ← **Connect**).
+3. ربط GitHub: اسمح لـ Cloudflare بالوصول لمستودع `stranger-chat`.
+4. اختار المستودع والفرع `main`، واترك:
+   - **Build command:** فاضي
+   - **Deploy command:** `npx wrangler deploy`
+   - **Root directory:** `/`
+5. **Save and Deploy**.
+
+بعد دقيقة أو دقايق هيظهر رابط زي `https://stranger-chat.<اسم-حسابك>.workers.dev` وده لينك ثابت مجاني وشغال دائمًا تقريبًا بدون نوم.
+
+بديل: GitHub Actions مع إعداد سرّي `CLOUDFLARE_API_TOKEN` و`CLOUDFLARE_ACCOUNT_ID` وتشغيل `npx wrangler deploy`.
+
+## النشر على Render (مجانًا لكن الموقع ينام)
 
 الموقع محتاج استضافة تدعم **WebSocket** (مش GitHub Pages ولا Netlify static). أبسط حل مجاني:
 
