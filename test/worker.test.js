@@ -227,6 +227,23 @@ const assertNone = async (c, type) => {
   X.json({ type: 'message', kind: 'voice', audio: 'data:text/html;base64,AAAA' });
   await assertNone(Y, 'message');
 
+  // اسم المستخدم: تسجيل، تحقق من التكرار، والبحث
+  X.json({ type: 'profile_update', username: 'sara_1', gov: 'giza' });
+  const upd = await assertNext(Y, 'peer_profile');
+  assert.equal(upd.profile.username, 'sara_1');
+  assert.equal(upd.profile.gov, 'giza');
+  Y.json({ type: 'check_username', username: 'sara_1', deviceId: 'dev-y' });
+  assert.equal((await assertNext(Y, 'username_taken')).username, 'sara_1');
+  Y.json({ type: 'check_username', username: 'sara_1', deviceId: 'dev-x' });
+  assert.equal((await assertNext(Y, 'username_ok')).username, 'sara_1');
+  Y.json({ type: 'search_user', username: 'sara_1' });
+  const found = await assertNext(Y, 'user_found');
+  assert.equal(found.user.deviceId, 'dev-x');
+  assert.equal(found.user.gov, 'giza');
+  assert.equal(found.user.username, 'sara_1');
+  Y.json({ type: 'search_user', username: 'nobody_zzz' });
+  assert.equal((await assertNext(Y, 'user_not_found')).username, 'nobody_zzz');
+
   // 10ج) طلب صداقة مكرر لنفس الصديق مرفوض
   [X, Y].forEach((c) => c.clear());
   X.json({ type: 'friend_request', toDeviceId: 'dev-y' });

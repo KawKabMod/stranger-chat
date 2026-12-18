@@ -180,6 +180,25 @@
       accountRestored: 'تم استرجاع الحساب.',
       accountPurged: 'الحساب اتحذف نهائيًا.',
       accountNone: 'مفيش حساب مجدول للحذف.',
+      usernameLabel: 'اسم المستخدم',
+      usernameHint: 'حروف إنجليزية وأرقام و _ بس، وبيظهر للطرف الآخر وتقدر تبحث بيه.',
+      usernameInvalid: 'اسم المستخدم لازم ٣–٢٠ حرف إنجليزي أو رقم أو _.',
+      usernameTaken: 'اسم المستخدم ده محجوز، جرّب غيره.',
+      govLabel: 'المحافظة (اختياري)',
+      govNone: 'بدون',
+      search: 'بحث',
+      searchUserPh: 'اكتب @username',
+      userNotFound: 'مفيش مستخدم بالاسم ده.',
+      accountWarn: 'ده كود حسابك. احفظه في مكان آمن ومتشاركهوش مع حد. لو سجّلت خروج أو فقدت جهازك، الكود هو الطريقة الوحيدة لرجوع حسابك.',
+      loginLabel: 'تسجيل الدخول بكود الحساب',
+      login: 'تسجيل الدخول',
+      logout: 'تسجيل الخروج',
+      logoutConfirm: 'اضغط تاني للتأكيد',
+      sessionKicked: 'الحساب اتفتح على جهاز تاني، الجلسة دي اتقفلت.',
+      dmInbox: 'الرسائل',
+      dmEmptyInbox: 'مفيش رسائل جديدة.',
+      newMessages: '{n} رسالة جديدة',
+      newDm: 'رسالة جديدة من {name}',
       askChat: 'اطلب دردشة',
       askSent: 'بعتنا طلب الدردشة…',
       friendAskTitle: 'طلب دردشة',
@@ -426,6 +445,25 @@
       accountRestored: 'Account restored.',
       accountPurged: 'Account permanently deleted.',
       accountNone: 'No scheduled deletion found.',
+      usernameLabel: 'Username',
+      usernameHint: 'English letters, numbers and _ only. It is shown to the other person and used for search.',
+      usernameInvalid: 'Username must be 3–20 English letters, numbers or _.',
+      usernameTaken: 'That username is taken. Try another.',
+      govLabel: 'Governorate (optional)',
+      govNone: 'None',
+      search: 'Search',
+      searchUserPh: 'Type @username',
+      userNotFound: 'No user with that username.',
+      accountWarn: 'This is your account code. Keep it somewhere safe and never share it. If you log out or lose your device, this code is the only way back to your account.',
+      loginLabel: 'Log in with your account code',
+      login: 'Log in',
+      logout: 'Log out',
+      logoutConfirm: 'Tap again to confirm',
+      sessionKicked: 'The account was opened on another device, so this session was closed.',
+      dmInbox: 'Messages',
+      dmEmptyInbox: 'No new messages.',
+      newMessages: '{n} new messages',
+      newDm: 'New message from {name}',
       askChat: 'Ask to chat',
       askSent: 'Chat request sent…',
       friendAskTitle: 'Chat request',
@@ -526,6 +564,7 @@
     const ageGate = $('ageGate');
     if (ageGate) ageGate.setAttribute('aria-label', t('ageTitle'));
     document.title = t('title');
+    populateGovernorates();
   }
 
   function toggleLang() {
@@ -544,6 +583,8 @@
   const ageBack = $('ageBack');
   const profileGate = $('profileGate');
   const nameInput = $('nameInput');
+  const usernameInput = $('usernameInput');
+  const govInput = $('govInput');
   const birthInput = $('birthInput');
   const profileSave = $('profileSave');
   const profileError = $('profileError');
@@ -570,6 +611,7 @@
   const chatNotifBadge = $('chatNotifBadge');
   const notifModal = $('notifModal');
   const notifList = $('notifList');
+  const dmList = $('dmList');
   const closeNotif = $('closeNotif');
   const historyBtn = $('historyBtn');
   const historyBtnHome = $('historyBtnHome');
@@ -611,6 +653,10 @@
   const restoreError = $('restoreError');
   const restoreBtn = $('restoreBtn');
   const deleteAccountBtn = $('deleteAccountBtn');
+  const logoutBtn = $('logoutBtn');
+  const userSearchInput = $('userSearchInput');
+  const userSearchBtn = $('userSearchBtn');
+  const userResult = $('userResult');
   const deletedGate = $('deletedGate');
   const undeleteBtn = $('undeleteBtn');
 
@@ -631,6 +677,7 @@
   const friendTag = $('friendTag');
   const askChatBtn = $('askChatBtn');
   const friendsBtn = $('friendsBtn');
+  const dmBadge = $('dmBadge');
   const typingRow = $('typingRow');
   const exitChatBtn = $('exitChatBtn');
 
@@ -647,6 +694,8 @@
   const peerFlag = $('peerFlag');
   const peerGender = $('peerGender');
   const peerNet = $('peerNet');
+  const peerUser = $('peerUser');
+  const peerGov = $('peerGov');
 
   const reportModal = $('reportModal');
   const confirmReport = $('confirmReport');
@@ -680,6 +729,7 @@
   const SECRET_KEY = 'tayf:secret';
   const FRIENDS_KEY = 'tayf:friends';
   const HISTORY_KEY = 'tayf:history';
+  const UNREAD_KEY = 'tayf:unread';
   const HISTORY_TTL = 24 * 60 * 60 * 1000;
   const THEME_KEY = 'tayf:theme';
 
@@ -782,6 +832,62 @@
     if (RESERVED_NAMES.includes(compact)) return t('nameFake');
     if (BAD_NAME_PARTS.some((w) => compact.includes(w))) return t('nameBad');
     return '';
+  }
+
+  function validateUsername(raw) {
+    const u = String(raw || '').trim().replace(/^@/, '');
+    if (!/^[a-zA-Z0-9_]{3,20}$/.test(u)) return t('usernameInvalid');
+    return '';
+  }
+
+  const GOVERNORATES = [
+    { key: 'cairo', ar: 'القاهرة', en: 'Cairo' },
+    { key: 'giza', ar: 'الجيزة', en: 'Giza' },
+    { key: 'alexandria', ar: 'الإسكندرية', en: 'Alexandria' },
+    { key: 'dakahlia', ar: 'الدقهلية', en: 'Dakahlia' },
+    { key: 'red_sea', ar: 'البحر الأحمر', en: 'Red Sea' },
+    { key: 'beheira', ar: 'البحيرة', en: 'Beheira' },
+    { key: 'fayoum', ar: 'الفيوم', en: 'Fayoum' },
+    { key: 'gharbia', ar: 'الغربية', en: 'Gharbia' },
+    { key: 'ismailia', ar: 'الإسماعيلية', en: 'Ismailia' },
+    { key: 'monufia', ar: 'المنوفية', en: 'Monufia' },
+    { key: 'minya', ar: 'المنيا', en: 'Minya' },
+    { key: 'qalyubia', ar: 'القليوبية', en: 'Qalyubia' },
+    { key: 'new_valley', ar: 'الوادي الجديد', en: 'New Valley' },
+    { key: 'suez', ar: 'السويس', en: 'Suez' },
+    { key: 'aswan', ar: 'أسوان', en: 'Aswan' },
+    { key: 'asyut', ar: 'أسيوط', en: 'Asyut' },
+    { key: 'beni_suef', ar: 'بني سويف', en: 'Beni Suef' },
+    { key: 'port_said', ar: 'بورسعيد', en: 'Port Said' },
+    { key: 'damietta', ar: 'دمياط', en: 'Damietta' },
+    { key: 'sharqia', ar: 'الشرقية', en: 'Sharqia' },
+    { key: 'south_sinai', ar: 'جنوب سيناء', en: 'South Sinai' },
+    { key: 'kafr_el_sheikh', ar: 'كفر الشيخ', en: 'Kafr El Sheikh' },
+    { key: 'matrouh', ar: 'مطروح', en: 'Matrouh' },
+    { key: 'luxor', ar: 'الأقصر', en: 'Luxor' },
+    { key: 'qena', ar: 'قنا', en: 'Qena' },
+    { key: 'north_sinai', ar: 'شمال سيناء', en: 'North Sinai' },
+    { key: 'sohag', ar: 'سوهاج', en: 'Sohag' },
+  ];
+  function govLabel(key) {
+    const g = GOVERNORATES.find((x) => x.key === key);
+    return g ? (lang === 'ar' ? g.ar : g.en) : '';
+  }
+  function populateGovernorates() {
+    if (!govInput) return;
+    const current = govInput.value;
+    govInput.innerHTML = '';
+    const none = document.createElement('option');
+    none.value = '';
+    none.textContent = t('govNone');
+    govInput.appendChild(none);
+    GOVERNORATES.forEach((g) => {
+      const o = document.createElement('option');
+      o.value = g.key;
+      o.textContent = lang === 'ar' ? g.ar : g.en;
+      govInput.appendChild(o);
+    });
+    govInput.value = current;
   }
 
   function calcAge(dateStr) {
@@ -907,6 +1013,8 @@
     birthLocked = !!p.birth;
     pendingAvatar = safeAvatar(p.avatar);
     nameInput.value = p.name || '';
+    usernameInput.value = p.username || '';
+    govInput.value = p.gov || '';
     birthInput.value = p.birth || '';
     setGender(hasGender ? p.gender : 'boy');
     genderBoy.disabled = genderLocked;
@@ -959,8 +1067,22 @@
     refreshProfilePhotoUi();
   });
 
+  let pendingProfile = null;
+  function finishProfileSave(data) {
+    saveProfile(data);
+    profileError.textContent = '';
+    hideProfileGate();
+    renderMyProfile();
+    if (state !== 'idle') send({ type: 'profile_update', name: data.name, avatar: data.avatar, username: data.username, gov: data.gov });
+    if (pendingJoin && state === 'idle') { const j = pendingJoin; pendingJoin = null; startJoin(j); }
+    if (!localStorage.getItem('tayf:codeShown')) {
+      localStorage.setItem('tayf:codeShown', '1');
+      openAccount();
+    }
+  }
   profileSave.addEventListener('click', () => {
     const name = nameInput.value.trim().slice(0, 24);
+    const username = usernameInput.value.trim().replace(/^@/, '');
     const existing = getProfile() || {};
     const birth = birthLocked && existing.birth ? existing.birth : birthInput.value;
     if (!name) { profileError.textContent = t('nameRequired'); nameInput.focus(); return; }
@@ -971,14 +1093,23 @@
     if (age < 0) { profileError.textContent = t('birthInvalid'); birthInput.focus(); return; }
     if (age < 18) { profileError.textContent = t('ageTooYoung'); return; }
     if (age > 120) { profileError.textContent = t('birthInvalid'); return; }
+    const usernameError = validateUsername(username);
+    if (usernameError) { profileError.textContent = usernameError; usernameInput.focus(); return; }
     const gender = genderLocked && (existing.gender === 'girl' || existing.gender === 'boy') ? existing.gender : myGender;
-    const avatar = safeAvatar(pendingAvatar);
-    saveProfile({ name, gender, birth, avatar });
-    profileError.textContent = '';
-    hideProfileGate();
-    renderMyProfile();
-    if (state !== 'idle') send({ type: 'profile_update', name, avatar });
-    if (pendingJoin && state === 'idle') { const j = pendingJoin; pendingJoin = null; startJoin(j); }
+    const data = { name, username, gender, birth, avatar: safeAvatar(pendingAvatar), gov: govInput.value || '' };
+    if (existing.username && existing.username.toLowerCase() === username.toLowerCase()) {
+      finishProfileSave(data);
+      return;
+    }
+    pendingProfile = data;
+    profileSave.disabled = true;
+    ensureSocket()
+      .then(() => send({ type: 'check_username', username, deviceId: getDeviceId() }))
+      .catch(() => {
+        profileSave.disabled = false;
+        pendingProfile = null;
+        profileError.textContent = t('connectError');
+      });
   });
   profileCancel.addEventListener('click', () => {
     hideProfileGate();
@@ -1004,7 +1135,7 @@
   function ensureReady() {
     if (localStorage.getItem('tayf:age') !== 'yes') { ageGate.hidden = false; return false; }
     const p = getProfile();
-    if (!p || !p.name || !p.birth) { showProfileGate(); return false; }
+    if (!p || !p.name || !p.birth || !p.username) { showProfileGate(); return false; }
     const age = calcAge(p.birth);
     if (age < 18 || age > 120) { showProfileGate(); return false; }
     return true;
@@ -1075,10 +1206,14 @@
     const p = getProfile() || {};
     const avatar = safeAvatar(p.avatar);
     const age = calcAge(p.birth);
+    const username = p.username || '';
+    const gov = p.gov || '';
     if (join.mode === 'friend') {
-      send({ type: 'friend_join', friendId: join.friendId, deviceId: getDeviceId(), secret: getDeviceSecret(), name: p.name || '', gender: p.gender || 'boy', age, avatar });
+      send({ type: 'friend_join', friendId: join.friendId, deviceId: getDeviceId(), secret: getDeviceSecret(), name: p.name || '', gender: p.gender || 'boy', age, username, gov, avatar });
     } else {
-      send({ type: 'join', ageOk: true, birthOk: true, name: p.name || '', gender: p.gender || 'boy', age, deviceId: getDeviceId(), secret: getDeviceSecret(), avatar });
+      const takeover = localStorage.getItem('tayf:takeover') === '1';
+      if (takeover) localStorage.removeItem('tayf:takeover');
+      send({ type: 'join', ageOk: true, birthOk: true, name: p.name || '', gender: p.gender || 'boy', age, username, gov, deviceId: getDeviceId(), secret: getDeviceSecret(), avatar, ...(takeover ? { takeover: true } : {}) });
     }
   }
 
@@ -1119,6 +1254,10 @@
     peerFlag.textContent = '';
     peerGender.hidden = true;
     peerGender.textContent = '';
+    peerUser.hidden = true;
+    peerUser.textContent = '';
+    peerGov.hidden = true;
+    peerGov.textContent = '';
     if (kind !== 'chatting' && kind !== 'dm') setPeerNet('unknown');
     if ((kind === 'chatting' || kind === 'dm') && partner) {
       currentPartner = partner;
@@ -1126,6 +1265,8 @@
       peerAvatar.className = 'avatar avatar--chatting avatar--' + (partner.gender === 'girl' ? 'girl' : 'boy');
       paintAvatar(peerAvatar, partner.avatar, (name.trim()[0] || '؟').toUpperCase());
       peerName.textContent = name;
+      if (partner.username) { peerUser.textContent = '@' + partner.username; peerUser.hidden = false; }
+      if (partner.gov) { peerGov.textContent = govLabel(partner.gov); peerGov.hidden = false; }
       const flag = flagEmoji(partner.country);
       if (flag) { peerFlag.textContent = flag; peerFlag.hidden = false; peerFlag.title = partner.country; }
       peerGender.textContent = genderLabel(partner.gender) + (partner.age ? ' · ' + t('yearsOld', { n: ar(partner.age) }) : '');
@@ -1138,6 +1279,8 @@
       peerAvatar.className = 'avatar avatar--' + (partner.gender === 'girl' ? 'girl' : 'boy');
       paintAvatar(peerAvatar, partner.avatar, (name.trim()[0] || '؟').toUpperCase());
       peerName.textContent = name;
+      if (partner.username) { peerUser.textContent = '@' + partner.username; peerUser.hidden = false; }
+      if (partner.gov) { peerGov.textContent = govLabel(partner.gov); peerGov.hidden = false; }
       const flag = flagEmoji(partner.country);
       if (flag) { peerFlag.textContent = flag; peerFlag.hidden = false; peerFlag.title = partner.country; }
       peerGender.textContent = genderLabel(partner.gender) + (partner.age ? ' · ' + t('yearsOld', { n: ar(partner.age) }) : '');
@@ -1921,7 +2064,7 @@
   }
 
   function friendStatusLine(f, g) {
-    const base = genderLabel(g);
+    const base = (f.username ? '@' + f.username + ' · ' : '') + genderLabel(g);
     const pr = f.peerId ? presence.get(f.peerId) : null;
     if (!pr) return base;
     if (pr.online) return base + ' · ' + t('statusOnline');
@@ -2050,6 +2193,7 @@
   }
   function openNotifications() {
     renderNotifications();
+    renderUnread();
     notifModal.hidden = false;
   }
   notifBtn.addEventListener('click', openNotifications);
@@ -2092,6 +2236,8 @@
     const fresh = {
       key: uid(),
       peerId,
+      username: partner.username || '',
+      gov: partner.gov || '',
       name: partner.name || t('stranger'),
       gender: partner.gender === 'girl' ? 'girl' : 'boy',
       country: partner.country || 'XX',
@@ -2147,6 +2293,7 @@
     const small = document.createElement('small');
     const bits = [timeAgo(h.at), genderLabel(h.gender)];
     if (h.age) bits.push(t('yearsOld', { n: ar(h.age) }));
+    if (h.gov) bits.push(govLabel(h.gov));
     small.textContent = bits.join(' · ');
     meta.appendChild(b);
     meta.appendChild(small);
@@ -2257,6 +2404,7 @@
 
   /* =============================== الحساب =============================== */
   let deleteArmed = false;
+  let logoutArmed = false;
 
   function formatRecoveryCode(id) {
     const clean = String(id || '').replace(/[^a-zA-Z0-9]/g, '');
@@ -2278,6 +2426,8 @@
     restoreError.textContent = '';
     deleteArmed = false;
     deleteAccountBtn.textContent = t('deleteAccount');
+    logoutArmed = false;
+    logoutBtn.textContent = t('logout');
     accountModal.hidden = false;
   }
   accountBtn.addEventListener('click', openAccount);
@@ -2294,8 +2444,123 @@
     if (!parsed) { restoreError.textContent = t('restoreInvalid'); return; }
     localStorage.setItem(DEVICE_KEY, parsed.id);
     localStorage.setItem(SECRET_KEY, parsed.secret);
+    localStorage.setItem('tayf:takeover', '1');
     toast(t('restoreDone'));
     if (typeof location !== 'undefined' && typeof location.reload === 'function') location.reload();
+  });
+  logoutBtn.addEventListener('click', () => {
+    if (!logoutArmed) {
+      logoutArmed = true;
+      logoutBtn.textContent = t('logoutConfirm');
+      return;
+    }
+    ['tayf:device', 'tayf:secret', 'tayf:profile', 'tayf:friends', 'tayf:history', 'tayf:age', 'tayf:unread', 'tayf:codeShown']
+      .forEach((k) => localStorage.removeItem(k));
+    try { if (ws) ws.close(); } catch { /* تجاهل */ }
+    accountModal.hidden = true;
+    if (typeof location !== 'undefined' && typeof location.reload === 'function') location.reload();
+  });
+
+  /* =============================== الرسائل غير المقروءة =============================== */
+  function getUnread() {
+    try {
+      const o = JSON.parse(localStorage.getItem(UNREAD_KEY) || '{}');
+      return o && typeof o === 'object' ? o : {};
+    } catch { return {}; }
+  }
+  function saveUnread(o) { localStorage.setItem(UNREAD_KEY, JSON.stringify(o)); }
+  function bumpUnread(friendId, name) {
+    if (!friendId) return;
+    const o = getUnread();
+    o[friendId] = { count: ((o[friendId] && o[friendId].count) || 0) + 1, name: name || '', at: Date.now() };
+    saveUnread(o);
+    renderUnread();
+  }
+  function clearUnread(friendId) {
+    const o = getUnread();
+    if (o[friendId]) { delete o[friendId]; saveUnread(o); }
+    renderUnread();
+  }
+  function renderUnread() {
+    const o = getUnread();
+    const entries = Object.entries(o);
+    const total = entries.reduce((n, [, e]) => n + ((e && e.count) || 1), 0);
+    if (dmBadge) { dmBadge.hidden = total === 0; dmBadge.textContent = ar(total); }
+    if (!dmList) return;
+    dmList.innerHTML = '';
+    if (!entries.length) {
+      const p = document.createElement('p');
+      p.className = 'friends-empty';
+      p.textContent = t('dmEmptyInbox');
+      dmList.appendChild(p);
+      return;
+    }
+    entries.forEach(([friendId, e]) => {
+      const row = document.createElement('button');
+      row.type = 'button';
+      row.className = 'friend-row';
+      const meta = document.createElement('div');
+      meta.className = 'friend-meta';
+      const b = document.createElement('b');
+      b.textContent = (e && e.name) || t('dmFriend');
+      const small = document.createElement('small');
+      small.textContent = t('newMessages', { n: ar((e && e.count) || 1) });
+      meta.appendChild(b);
+      meta.appendChild(small);
+      row.appendChild(meta);
+      row.addEventListener('click', () => {
+        notifModal.hidden = true;
+        const friend = getFriends().find((f) => f.friendId === friendId);
+        startJoin({ mode: 'friend', friendId, name: (friend && friend.name) || (e && e.name) || '' });
+      });
+      dmList.appendChild(row);
+    });
+  }
+
+  /* =============================== البحث عن مستخدم =============================== */
+  function renderUserResult(user) {
+    if (!user) return;
+    userResult.hidden = false;
+    userResult.innerHTML = '';
+    const row = document.createElement('div');
+    row.className = 'user-card';
+    const av = document.createElement('span');
+    av.className = 'avatar avatar--small avatar--' + (user.gender === 'girl' ? 'girl' : 'boy');
+    av.textContent = ((user.name || '؟').trim()[0] || '؟').toUpperCase();
+    row.appendChild(av);
+    const meta = document.createElement('div');
+    meta.className = 'friend-meta';
+    const b = document.createElement('b');
+    b.textContent = (user.name || t('stranger')) + (user.username ? ' · @' + user.username : '');
+    const small = document.createElement('small');
+    const bits = [genderLabel(user.gender)];
+    if (user.age) bits.push(t('yearsOld', { n: ar(user.age) }));
+    if (user.gov) bits.push(govLabel(user.gov));
+    if (user.online) bits.push(t('statusOnline'));
+    small.textContent = bits.filter(Boolean).join(' · ');
+    meta.appendChild(b);
+    meta.appendChild(small);
+    row.appendChild(meta);
+    if (user.deviceId) {
+      const add = document.createElement('button');
+      add.type = 'button';
+      add.className = 'btn btn-soft';
+      add.textContent = t('addFriend');
+      add.addEventListener('click', () => {
+        send({ type: 'friend_request', toDeviceId: user.deviceId });
+        add.disabled = true;
+        toast(t('friendRequestSent'));
+      });
+      row.appendChild(add);
+    }
+    userResult.appendChild(row);
+  }
+  userSearchBtn.addEventListener('click', () => {
+    const u = userSearchInput.value.trim().replace(/^@/, '');
+    if (!u) return;
+    userResult.hidden = false;
+    userResult.textContent = '…';
+    send({ type: 'search_user', username: u });
   });
   deleteAccountBtn.addEventListener('click', () => {
     if (!deleteArmed) {
@@ -2473,9 +2738,37 @@
             peerId: f.peerId || '',
             name: f.name || t('stranger'),
             gender: f.gender === 'girl' ? 'girl' : 'boy',
+            username: f.username || '',
+            gov: f.gov || '',
           });
         });
         renderFriends();
+        break;
+      case 'username_ok':
+        profileSave.disabled = false;
+        if (pendingProfile) { const data = pendingProfile; pendingProfile = null; finishProfileSave(data); }
+        break;
+      case 'username_taken':
+        profileSave.disabled = false;
+        pendingProfile = null;
+        profileError.textContent = t('usernameTaken');
+        usernameInput.focus();
+        break;
+      case 'user_found':
+        renderUserResult(msg.user);
+        break;
+      case 'user_not_found':
+        userResult.hidden = false;
+        userResult.textContent = t('userNotFound');
+        break;
+      case 'dm_new':
+        bumpUnread(msg.friendId, msg.from && msg.from.name);
+        toast(t('newDm', { name: (msg.from && msg.from.name) || t('dmFriend') }));
+        break;
+      case 'session_kicked':
+        toast(t('sessionKicked'));
+        goIdle();
+        closeChatScreen();
         break;
       case 'account_restored':
         localStorage.removeItem('tayf:deletedAt');
@@ -2497,6 +2790,7 @@
         dmLastSeen = Number(msg.lastSeen) || 0;
         dmAsked = false;
         state = 'dm';
+        clearUnread(dmFriendId);
         clearChat();
         const peer = msg.peer || {};
         const partner = {
@@ -2565,7 +2859,7 @@
       }
       case 'friend_added': {
         const f = msg.friend || {};
-        addFriendLocal({ friendId: msg.friendId, name: f.name || t('stranger'), gender: f.gender || 'boy', avatar: safeAvatar(f.avatar), peerId: f.deviceId || '' });
+        addFriendLocal({ friendId: msg.friendId, name: f.name || t('stranger'), gender: f.gender || 'boy', avatar: safeAvatar(f.avatar), peerId: f.deviceId || '', username: f.username || '', gov: f.gov || '' });
         if (f.deviceId) {
           notifications = notifications.filter((n) => !n.from || (n.from.deviceId || '') !== f.deviceId);
           renderNotifications();
@@ -2599,6 +2893,11 @@
           if (currentPartner) currentPartner.isFriend = true;
           updateFriendAction();
           toast(t('alreadyFriends'));
+        }
+        else if (msg.code === 'username_taken') {
+          toast(t('usernameTaken'));
+          goIdle();
+          showProfileGate();
         }
         break;
     }
@@ -2652,6 +2951,7 @@
   });
   applyLang();
   renderMyProfile();
+  renderUnread();
   pruneHistory();
   renderNotifications();
   setInterval(() => {

@@ -78,6 +78,9 @@
       </div>
       <label class="field-label" for="nameInput" data-i18n="nameLabel">الاسم</label>
       <input type="text" class="field-input" id="nameInput" maxlength="24" autocomplete="nickname" data-i18n-ph="namePlaceholder" placeholder="اكتب اسمك الصغير…" />
+      <label class="field-label" for="usernameInput" data-i18n="usernameLabel">اسم المستخدم</label>
+      <input type="text" class="field-input" id="usernameInput" maxlength="20" autocomplete="username" placeholder="username" dir="ltr" spellcheck="false" />
+      <p class="profile-lock-hint" data-i18n="usernameHint">حروف إنجليزية وأرقام و _ بس، وبيظهر للطرف الآخر وتقدر تبحث بيه.</p>
       <span class="field-label" data-i18n="genderLabel">أنا</span>
       <div class="gender-pick" role="radiogroup" aria-label="الجنس">
         <button type="button" class="gender-opt is-active" id="genderBoy" data-gender="boy" role="radio" aria-checked="true">
@@ -91,6 +94,8 @@
       <label class="field-label" for="birthInput" data-i18n="birthLabel">تاريخ الميلاد</label>
       <input type="date" class="field-input" id="birthInput" autocomplete="bday" />
       <p class="profile-lock-hint" id="birthLockHint" hidden data-i18n="birthLocked">تاريخ الميلاد ثابت بعد أول حفظ.</p>
+      <label class="field-label" for="govInput" data-i18n="govLabel">المحافظة (اختياري)</label>
+      <select class="field-input" id="govInput"></select>
       <p class="field-hint" id="profileError" role="status" aria-live="polite"></p>
       <div class="gate-actions">
         <button type="button" class="btn btn-primary btn-block" id="profileSave" data-i18n="letsGo">يلا، ابدأ</button>
@@ -307,12 +312,14 @@
             <div class="peer-info">
               <strong id="peerName">غريب</strong>
               <span class="peer-meta">
+                <span class="peer-user" id="peerUser" hidden></span>
                 <span class="net-ind" id="peerNet" hidden role="img" aria-label="جودة الاتصال">
                   <svg class="net-ico net-ico--wifi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M3.5 9.5a13 13 0 0 1 17 0M6.5 13a8.5 8.5 0 0 1 11 0M9.5 16.4a4 4 0 0 1 5 0"/><circle cx="12" cy="19.3" r="1" fill="currentColor" stroke="none"/></svg>
                   <svg class="net-ico net-ico--data" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M5 19.5v-3M10 19.5v-6M15 19.5v-9M20 19.5v-12"/></svg>
                   <span class="net-bars"><i></i><i></i><i></i></span>
                 </span>
                 <span class="flag" id="peerFlag" hidden></span>
+                <span class="peer-gov" id="peerGov" hidden></span>
                 <span class="gender-mark" id="peerGender" hidden></span>
                 <span class="peer-status" id="peerStatus"><span class="dot dot--idle"></span> <span data-i18n="offline">غير متصل</span></span>
               </span>
@@ -323,9 +330,10 @@
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5h16v11H9.5L5 20v-3.5H4v-11Z"/><path d="M8.5 10.5h.01M12 10.5h.01M15.5 10.5h.01"/></svg>
               <span class="btn-label" data-i18n="askChat">اطلب دردشة</span>
             </button>
-            <button type="button" class="btn btn-soft" id="friendsBtn" title="الأصدقاء" aria-label="الأصدقاء">
+            <button type="button" class="btn btn-soft friends-btn" id="friendsBtn" title="الأصدقاء" aria-label="الأصدقاء">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3"/><path d="M3.8 19c.4-2.9 2.5-4.4 5.2-4.4s4.8 1.5 5.2 4.4"/><path d="M16 5.5a3 3 0 0 1 0 5.6M17.5 14.8c1.7.5 2.8 1.9 3.1 4.2"/></svg>
               <span class="btn-label" data-i18n="friends">الأصدقاء</span>
+              <span class="notif-badge dm-badge" id="dmBadge" hidden>٠</span>
             </button>
             <button type="button" class="btn btn-soft" id="addFriendBtn" title="أضف صديق" aria-label="أضف صديق">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="8" r="3.2"/><path d="M4.2 19c.5-3 2.7-4.6 5.8-4.6 1.2 0 2.3.3 3.2.8"/><path d="M18 14v6M15 17h6"/></svg>
@@ -512,6 +520,11 @@
     <div class="modal-card">
       <h3 id="friendsTitle" data-i18n="friendsTitle">أصدقاؤك</h3>
       <p data-i18n="friendsDesc">اضغط على صديق عشان تبدأ معاه دردشة خاصة لما يكون متصل.</p>
+      <div class="user-search">
+        <input type="text" class="field-input" id="userSearchInput" maxlength="20" placeholder="@username" dir="ltr" autocomplete="off" spellcheck="false" />
+        <button type="button" class="btn btn-primary" id="userSearchBtn" data-i18n="search">بحث</button>
+      </div>
+      <div class="user-result" id="userResult" hidden></div>
       <div class="friends-list" id="friendsList"></div>
       <button type="button" class="btn btn-ghost btn-block" id="closeFriends" data-i18n="cancel">إغلاق</button>
     </div>
@@ -533,17 +546,19 @@
   <div class="modal" id="accountModal" hidden role="dialog" aria-modal="true" aria-labelledby="accountTitle">
     <div class="modal-card">
       <h3 id="accountTitle" data-i18n="accountTitle">الحساب</h3>
-      <p data-i18n="accountDesc">مفيش حسابات على طيف. احفظ كود الاسترجاع عشان بياناتك متضيعش لو غيّرت جهازك.</p>
+      <p data-i18n="accountDesc">مفيش حسابات على طيف. كود الحساب هو اللي بيفتح حسابك على أي جهاز تاني.</p>
+      <p class="account-warn" data-i18n="accountWarn">ده كود حسابك. احفظه في مكان آمن ومتشاركهوش مع حد. لو سجّلت خروج أو فقدت جهازك، الكود هو الطريقة الوحيدة لرجوع حسابك.</p>
       <label class="field-label" data-i18n="recoveryCode">كود الاسترجاع</label>
       <code class="friend-code" id="accountCode">—</code>
       <div class="modal-actions">
         <button type="button" class="btn btn-primary" id="copyAccountCode" data-i18n="copy">انسخ الكود</button>
         <button type="button" class="btn btn-ghost" id="closeAccount" data-i18n="done">تم</button>
       </div>
-      <label class="field-label" for="restoreInput" data-i18n="restoreLabel">عندك كود؟ استرجع حسابك</label>
-      <input type="text" class="field-input" id="restoreInput" placeholder="TAYF-…" autocomplete="off" spellcheck="false" />
+      <label class="field-label" for="restoreInput" data-i18n="loginLabel">تسجيل الدخول بكود الحساب</label>
+      <input type="text" class="field-input" id="restoreInput" placeholder="TAYF.…" autocomplete="off" spellcheck="false" />
       <p class="field-hint" id="restoreError" role="status" aria-live="polite"></p>
-      <button type="button" class="btn btn-ghost btn-block" id="restoreBtn" data-i18n="restore">استرجاع</button>
+      <button type="button" class="btn btn-ghost btn-block" id="restoreBtn" data-i18n="login">تسجيل الدخول</button>
+      <button type="button" class="btn btn-ghost btn-block" id="logoutBtn" data-i18n="logout">تسجيل الخروج</button>
       <div class="account-danger">
         <h4 data-i18n="deleteAccount">حذف الحساب</h4>
         <p data-i18n="deleteAccountDesc">بياناتك هتتحذف خلال ٣٠ يوم. لو رجعت قبلها بيتلغى الحذف، وبعدها بتتحذف نهائيًا.</p>
@@ -557,6 +572,8 @@
     <div class="modal-card">
       <h3 id="notifTitle" data-i18n="notifTitle">الإشعارات</h3>
       <div class="friends-list" id="notifList"></div>
+      <h4 class="notif-sub" data-i18n="dmInbox">الرسائل</h4>
+      <div class="friends-list" id="dmList"></div>
       <button type="button" class="btn btn-ghost btn-block" id="closeNotif" data-i18n="cancel">إغلاق</button>
     </div>
   </div>

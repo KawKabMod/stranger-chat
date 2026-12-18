@@ -284,6 +284,23 @@ const assertNone = async (c, type) => {
   const repMsg = await assertNext(V, 'message');
   assert.deepEqual(repMsg.replyTo, { id: 'm1', name: 'bف/b', text: 'اقتباس script' });
 
+  // 12ز) اسم المستخدم: تسجيل، تحقق من التكرار، والبحث
+  U.json({ type: 'profile_update', username: 'mariam_1', gov: 'cairo' });
+  const upd = await assertNext(V, 'peer_profile');
+  assert.equal(upd.profile.username, 'mariam_1');
+  assert.equal(upd.profile.gov, 'cairo');
+  V.json({ type: 'check_username', username: 'mariam_1', deviceId: 'dev-v' });
+  assert.equal((await assertNext(V, 'username_taken')).username, 'mariam_1');
+  V.json({ type: 'check_username', username: 'mariam_1', deviceId: 'dev-u' });
+  assert.equal((await assertNext(V, 'username_ok')).username, 'mariam_1');
+  V.json({ type: 'search_user', username: 'mariam_1' });
+  const found = await assertNext(V, 'user_found');
+  assert.equal(found.user.deviceId, 'dev-u');
+  assert.equal(found.user.gov, 'cairo');
+  assert.equal(found.user.username, 'mariam_1');
+  V.json({ type: 'search_user', username: 'nobody_zzz' });
+  assert.equal((await assertNext(V, 'user_not_found')).username, 'nobody_zzz');
+
   U.json({ type: 'delete_account', deviceId: 'dev-u', secret: 'sec-u' });
   const del = await assertNext(U, 'account_deleted');
   assert.ok(del.deleteAfter > Date.now());

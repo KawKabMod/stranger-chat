@@ -101,6 +101,7 @@ const initiallyHidden = new Set([
   'chatForm', 'chatBody', 'cancelSearchBtn', 'reportModal', 'rxPicker',
   'friendReqModal', 'friendCodeModal', 'friendsModal', 'toast', 'notifModal', 'historyModal', 'recUi',
   'blockModal', 'blockedBar', 'replyPreview', 'deletedGate', 'accountModal', 'profileAccountRow', 'endedBar', 'emojiPanel', 'avatarModal',
+  'peerUser', 'peerGov', 'dmBadge', 'userResult',
 ]);
 const els = {};
 for (const id of htmlIds) els[id] = new FakeEl(id, initiallyHidden.has(id));
@@ -237,11 +238,21 @@ const tick = () => new Promise((r) => setImmediate(r));
   assert.equal(els.profileGate.hidden, false, 'اسم غير مقبول لا يكمل');
   assert.match(els.profileError.textContent, /اسم/);
   els.nameInput.value = 'نور';
+  els.usernameInput.value = 'noor_1';
   els.profileSave.dispatch('click');
+  await tick();
+  assert.deepEqual(ws.last('check_username'), { type: 'check_username', username: 'noor_1', deviceId: store['tayf:device'] });
+  assert.equal(els.profileGate.hidden, false, 'بانتظار التحقق من اسم المستخدم');
+  ws.server({ type: 'username_ok', username: 'noor_1' });
   assert.equal(els.profileGate.hidden, true);
-  assert.deepEqual(JSON.parse(store['tayf:profile']), { name: 'نور', gender: 'girl', birth: '1990-05-05', avatar: '' });
+  assert.deepEqual(JSON.parse(store['tayf:profile']), { name: 'نور', username: 'noor_1', gender: 'girl', birth: '1990-05-05', avatar: '', gov: '' });
   assert.equal(els.myAvatar.textContent, 'ن');
   assert.equal(els.myName.textContent, 'نور');
+  // كود الحساب بيظهر أول مرة وبعدها يتقفل
+  assert.equal(els.accountModal.hidden, false);
+  assert.ok(els.accountCode.textContent.startsWith('TAYF.'));
+  els.closeAccount.dispatch('click');
+  assert.equal(els.accountModal.hidden, true);
 
   // 5) زر الثيم
   els.themeBtn.dispatch('click');
@@ -262,6 +273,7 @@ const tick = () => new Promise((r) => setImmediate(r));
   assert.equal(els.landing.hidden, true);
   const join = ws.last('join');
   assert.equal(join.name, 'نور');
+  assert.equal(join.username, 'noor_1');
   assert.equal(join.gender, 'girl');
   assert.equal(join.ageOk, true);
   assert.equal(join.birthOk, true);
@@ -269,13 +281,15 @@ const tick = () => new Promise((r) => setImmediate(r));
   assert.equal(els.chatForm.hidden, true);
 
   // 7) المطابقة: اسم + علم + جنس
-  ws.server({ type: 'matched', partner: { name: 'سامي', gender: 'boy', country: 'EG', deviceId: 'dev-s', age: 25 } });
+  ws.server({ type: 'matched', partner: { name: 'سامي', gender: 'boy', country: 'EG', deviceId: 'dev-s', age: 25, username: 'samy', gov: 'cairo' } });
   assert.equal(els.chatOverlay.hidden, true);
   assert.equal(els.chatForm.hidden, false);
   assert.equal(els.peerName.textContent, 'سامي');
   assert.equal(els.peerFlag.textContent, '🇪🇬');
   assert.equal(els.peerFlag.hidden, false);
   assert.equal(els.peerGender.textContent, 'ذكر · ٢٥ سنة');
+  assert.equal(els.peerUser.textContent, '@samy');
+  assert.equal(els.peerGov.textContent, 'القاهرة');
   assert.equal(els.chatBody.children.length, 1);
   assert.ok(els.chatBody.children[0].className.includes('msg-row--system'));
 
@@ -331,6 +345,7 @@ const tick = () => new Promise((r) => setImmediate(r));
   els.genderBoy.dispatch('click'); // لا يغيّر الجنس
   els.birthInput.value = '1980-01-01'; // قيمة مزروعة لا تغيّر التاريخ المحفوظ
   els.nameInput.value = 'نور الهدى';
+  els.govInput.value = 'giza';
   els.photoInput.files = [{ type: 'image/png', size: 2048 }];
   els.photoInput.dispatch('change');
   await tick();
@@ -342,9 +357,9 @@ const tick = () => new Promise((r) => setImmediate(r));
   els.profileSave.dispatch('click');
   assert.equal(els.profileGate.hidden, true);
   assert.deepEqual(JSON.parse(store['tayf:profile']), {
-    name: 'نور الهدى', gender: 'girl', birth: '1990-05-05', avatar: AVATAR_DATA,
+    name: 'نور الهدى', username: 'noor_1', gender: 'girl', birth: '1990-05-05', avatar: AVATAR_DATA, gov: 'giza',
   });
-  assert.deepEqual(ws.last('profile_update'), { type: 'profile_update', name: 'نور الهدى', avatar: AVATAR_DATA });
+  assert.deepEqual(ws.last('profile_update'), { type: 'profile_update', name: 'نور الهدى', avatar: AVATAR_DATA, username: 'noor_1', gov: 'giza' });
   assert.equal(els.myAvatar.classList.contains('avatar--photo'), true);
   assert.equal(els.myName.textContent, 'نور الهدى');
 

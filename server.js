@@ -130,6 +130,10 @@ const lastSeen = new Map();
 const pendingDeletes = new Map();
 /** deviceId -> السر المحلي (لمنع انتحال الجهاز بمعرّفه العلني) */
 const deviceSecrets = new Map();
+/** deviceId -> بيانات الحساب */
+const accounts = new Map();
+/** username (lowercase) -> deviceId */
+const usernames = new Map();
 
 function rememberSecret(deviceId, secret) {
   if (!deviceId || !secret) return false;
@@ -205,6 +209,8 @@ function cleanReply(raw) {
 function profileOf(state) {
   return {
     deviceId: state.deviceId || '',
+    username: state.username || '',
+    gov: state.gov || '',
     name: state.name || 'غريب',
     gender: state.gender === 'girl' ? 'girl' : 'boy',
     age: state.age || 0,
@@ -280,12 +286,39 @@ function leaveDm(ws) {
   if (peerWs) safeSend(peerWs, { type: 'friend_presence', online: deviceOnline(peerId), lastSeen: lastSeen.get(peerId) || 0 });
 }
 
-function findWsByDevice(deviceId) {
+function findWsByDevice(deviceId, exclude) {
   if (!deviceId) return null;
   for (const [candidate, st] of clients) {
-    if (st.deviceId === deviceId && candidate.readyState === 1) return candidate;
+    if (candidate !== exclude && st.deviceId === deviceId && candidate.readyState === 1) return candidate;
   }
   return null;
+}
+
+function cleanUsername(raw) {
+  if (typeof raw !== 'string') return '';
+  return raw.trim().replace(/^@/, '').replace(/[^a-zA-Z0-9_]/g, '').slice(0, 20);
+}
+
+function registerAccount(state) {
+  if (!state.deviceId || !state.username) return { ok: true };
+  const lower = state.username.toLowerCase();
+  const owner = usernames.get(lower);
+  if (owner && owner !== state.deviceId) return { ok: false };
+  const prev = accounts.get(state.deviceId);
+  if (prev && prev.username && prev.username.toLowerCase() !== lower) usernames.delete(prev.username.toLowerCase());
+  usernames.set(lower, state.deviceId);
+  accounts.set(state.deviceId, {
+    deviceId: state.deviceId,
+    username: state.username,
+    name: state.name || '',
+    gender: state.gender === 'girl' ? 'girl' : 'boy',
+    age: state.age || 0,
+    country: state.country || 'XX',
+    gov: state.gov || '',
+    createdAt: prev ? prev.createdAt : Date.now(),
+    updatedAt: Date.now(),
+  });
+  return { ok: true };
 }
 
 function isBlocked(a, b) {
@@ -490,6 +523,19 @@ function handleConnection(ws, req) {
         state.avatar = cleanAvatar(msg.avatar);
         state.birthOk = true;
         rememberSecret(state.deviceId, cleanId(msg.secret));
+        state.username = cleanUsername(msg.username);
+        state.gov = cleanName(msg.gov).slice(0, 24);
+        if (!registerAccount(state).ok) {
+          safeSend(ws, { type: 'error', code: 'username_taken' });
+          return;
+        }
+        if (msg.takeover === true) {
+          const prevWs = findWsByDevice(state.deviceId, ws);
+          if (prevWs) {
+            safeSend(prevWs, { type: 'session_kicked' });
+            try { prevWs.close(); } catch { /* تجاهل */ }
+          }
+        }
 
         // إعادة الاتصال بعد انقطاع النت: لمّ الشمل مع الطرف الذي كان ينتظر
         const waiting = state.deviceId ? pending.get(state.deviceId) : null;
@@ -595,6 +641,10 @@ function handleConnection(ws, req) {
           dmChats.set(state.dmFriendId, list);
           const peerWs = dmOpen.get(state.dmFriendId) && dmOpen.get(state.dmFriendId).get(state.dmPeerId);
           if (peerWs) safeSend(peerWs, payload);
+          else {
+            const peerAny = findWsByDevice(state.dmPeerId);
+            if (peerAny) safeSend(peerAny, { type: 'dm_new', friendId: state.dmFriendId, from: profileOf(state) });
+          }
           safeSend(ws, { type: 'ack', id, state: 'sent' });
           break;
         }
@@ -711,6 +761,32 @@ function handleConnection(ws, req) {
         break;
       }
 
+      case 'check_username': {
+        const uname = cleanUsername(msg.username);
+        const deviceId = cleanId(msg.deviceId);
+        if (!uname) { safeSend(ws, { type: 'username_taken', username: '' }); break; }
+        const owner = usernames.get(uname.toLowerCase());
+        if (owner && owner !== deviceId) safeSend(ws, { type: 'username_taken', username: uname });
+        else safeSend(ws, { type: 'username_ok', username: uname });
+        break;
+      }
+
+      case 'search_user': {
+        const uname = cleanUsername(msg.username);
+        const owner = uname && usernames.get(uname.toLowerCase());
+        const acc = owner && accounts.get(owner);
+        if (!acc) { safeSend(ws, { type: 'user_not_found', username: uname }); break; }
+        safeSend(ws, {
+          type: 'user_found',
+          user: {
+            deviceId: acc.deviceId, username: acc.username, name: acc.name,
+            gender: acc.gender, age: acc.age, country: acc.country, gov: acc.gov,
+            online: Boolean(findWsByDevice(acc.deviceId)),
+          },
+        });
+        break;
+      }
+
       case 'friend_sync': {
         const deviceId = cleanId(msg.deviceId);
         if (!rememberSecret(deviceId, cleanId(msg.secret))) { safeSend(ws, { type: 'error', code: 'bad_secret' }); break; }
@@ -761,6 +837,14 @@ function handleConnection(ws, req) {
         const name = safeDisplayName(msg.name);
         if (name) state.name = name;
         if (msg.avatar !== undefined) state.avatar = cleanAvatar(msg.avatar);
+        const prevUsername = state.username;
+        if (msg.username !== undefined) state.username = cleanUsername(msg.username);
+        if (msg.gov !== undefined) state.gov = cleanName(msg.gov).slice(0, 24);
+        if (!registerAccount(state).ok) {
+          state.username = prevUsername;
+          safeSend(ws, { type: 'error', code: 'username_taken' });
+          break;
+        }
         const profileTarget = state.partner || (state.dmFriendId && dmOpen.get(state.dmFriendId) && dmOpen.get(state.dmFriendId).get(state.dmPeerId));
         if (profileTarget) safeSend(profileTarget, { type: 'peer_profile', profile: profileOf(state) });
         break;
@@ -835,10 +919,14 @@ function handleConnection(ws, req) {
         if (msg.gender === 'girl' || msg.gender === 'boy') state.gender = msg.gender;
         state.age = cleanAge(msg.age);
         if (msg.avatar !== undefined) state.avatar = cleanAvatar(msg.avatar);
+        state.username = cleanUsername(msg.username) || state.username;
+        state.gov = cleanName(msg.gov).slice(0, 24) || state.gov;
+        registerAccount(state);
         dequeue(ws);
         if (state.partner) unpair(ws, 'skip');
         leaveDm(ws);
         const other = record.members.find((m) => m.deviceId !== deviceId) || record.members[0];
+        const otherAcc = accounts.get(other.deviceId);
         state.dmFriendId = friendId;
         state.dmPeerId = other.deviceId || '';
         const opens = dmOpenMap(friendId);
@@ -852,6 +940,8 @@ function handleConnection(ws, req) {
           lastSeen: lastSeen.get(other.deviceId) || 0,
           peer: {
             deviceId: other.deviceId || '',
+            username: (otherAcc && otherAcc.username) || other.username || '',
+            gov: (otherAcc && otherAcc.gov) || other.gov || '',
             name: other.name || '',
             gender: other.gender === 'girl' ? 'girl' : 'boy',
             country: other.country || 'XX',
