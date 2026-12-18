@@ -1,11 +1,12 @@
 'use strict';
 
 /**
- * غريبين — سيرفر الدردشة
+ * طيف — سيرفر الدردشة
  * - صفحات ثابتة من مجلد public
  * - WebSocket على المسار /ws لمطابقة زائرين عشوائيين (شخصين في كل غرفة)
  * - الرسائل تُمرَّر فقط بين الطرفين ولا تُخزَّن أو تُسجَّل في أي مكان
- * - البلاغات وبيانات المطابقة تعيش في الذاكرة فقط وتضيع عند إعادة تشغيل السيرفر
+ * - الاسم والجنس يُرسلان مع الطرف الآخر، والردود والأصدقاء مدعومون
+ * - كل البيانات (بما فيها الصداقات) تعيش في الذاكرة وتضيع عند إعادة التشغيل
  */
 
 const http = require('http');
@@ -19,6 +20,9 @@ const HOST = process.env.HOST || '0.0.0.0';
 const PUBLIC_DIR = path.join(__dirname, 'public');
 const MAX_MESSAGE_LENGTH = 1000;
 const MAX_REPORTS_KEPT = 50000;
+const MAX_NAME_LENGTH = 24;
+const MAX_ID_LENGTH = 64;
+const ALLOWED_REACTIONS = ['❤️', '😍', '😔', '😂', '🙂', '🫣', '🥲', '🙈', '🤍', '👍', '👌'];
 
 const MIME_TYPES = {
   '.html': 'text/html; charset=utf-8',
@@ -119,11 +123,33 @@ const queue = [];
 const reports = new Map();
 /** عدد الاتصالات النشطة/المتاحة للإحصاء */
 let onlineCount = 0;
+/** friendId -> { friendId, members, createdAt } — في الذاكرة فقط */
+const friends = new Map();
+/** friendId -> ws منتظر صديقه */
+const friendWait = new Map();
+/** deviceId -> { partnerWs, timer } — نافذة إعادة اتصال قصيرة عند انقطاع النت */
+const pending = new Map();
 
 function hashIp(req) {
   const forwarded = req.headers['x-forwarded-for'];
   const ip = (typeof forwarded === 'string' && forwarded.split(',')[0].trim()) || req.socket.remoteAddress || 'unknown';
-  return crypto.createHash('sha256').update(ip + '|stranger-chat').digest('hex').slice(0, 32);
+  return crypto.createHash('sha256').update(ip + '|tayf').digest('hex').slice(0, 32);
+}
+
+function cleanName(raw) {
+  if (typeof raw !== 'string') return '';
+  return raw.replace(/[\u0000-\u001f\u007f<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, MAX_NAME_LENGTH);
+}
+function cleanId(raw) {
+  if (typeof raw !== 'string') return '';
+  return raw.replace(/[^a-zA-Z0-9_-]/g, '').slice(0, MAX_ID_LENGTH);
+}
+function profileOf(state) {
+  return {
+    name: state.name || 'غريب',
+    gender: state.gender === 'girl' ? 'girl' : 'boy',
+    country: state.country || 'XX',
+  };
 }
 
 function isBlocked(a, b) {
@@ -171,6 +197,20 @@ function dequeue(ws) {
   if (idx !== -1) queue.splice(idx, 1);
 }
 
+/** إلغاء أي طلبات صداقة معلّقة للطرف */
+function clearFriendRequests(state) {
+  if (state.friendRequestTo) {
+    const other = clients.get(state.friendRequestTo);
+    if (other) other.friendRequestFrom = null;
+    state.friendRequestTo = null;
+  }
+  if (state.friendRequestFrom) {
+    const other = clients.get(state.friendRequestFrom);
+    if (other) other.friendRequestTo = null;
+    state.friendRequestFrom = null;
+  }
+}
+
 /** فك ارتباط الطرفين وإرجاعهما لحالة الخمول */
 function unpair(ws, notifyReason) {
   const state = clients.get(ws);
@@ -178,7 +218,13 @@ function unpair(ws, notifyReason) {
   const partner = state.partner;
   const partnerState = clients.get(partner);
   state.partner = null;
-  if (partnerState) partnerState.partner = null;
+  state.privateFriend = null;
+  clearFriendRequests(state);
+  if (partnerState) {
+    partnerState.partner = null;
+    partnerState.privateFriend = null;
+    clearFriendRequests(partnerState);
+  }
   if (notifyReason) {
     safeSend(partner, { type: 'partner_left', reason: notifyReason });
   }
@@ -193,8 +239,10 @@ function pair(a, b) {
   dequeue(b);
   sa.partner = b;
   sb.partner = a;
-  safeSend(a, { type: 'matched' });
-  safeSend(b, { type: 'matched' });
+  sa.privateFriend = null;
+  sb.privateFriend = null;
+  safeSend(a, { type: 'matched', partner: profileOf(sb) });
+  safeSend(b, { type: 'matched', partner: profileOf(sa) });
 }
 
 function tryMatch() {
@@ -227,6 +275,7 @@ function addToQueue(ws) {
   if (!state) return;
   dequeue(ws);
   if (state.partner) unpair(ws, 'skip');
+  state.privateFriend = null;
   state.queued = true;
   queue.push(ws);
   safeSend(ws, { type: 'waiting' });
@@ -251,11 +300,20 @@ function addReport(reporterHash, reportedHash) {
 function handleConnection(ws, req) {
   const state = {
     ipHash: hashIp(req),
+    country: String(req.headers['x-country'] || 'XX'),
+    name: '',
+    gender: 'boy',
+    deviceId: '',
     partner: null,
     queued: false,
     msgTimes: [],
     warned: false,
     ageOk: false,
+    friendRequestTo: null,
+    friendRequestFrom: null,
+    friendWaitId: null,
+    privateFriend: null,
+    parkedFor: null,
   };
   clients.set(ws, state);
   onlineCount = clients.size;
@@ -277,7 +335,34 @@ function handleConnection(ws, req) {
           safeSend(ws, { type: 'error', code: 'age_required' });
           return;
         }
+        if (msg.birthOk !== true) {
+          safeSend(ws, { type: 'error', code: 'birth_required' });
+          return;
+        }
         state.ageOk = true;
+        state.name = cleanName(msg.name);
+        state.gender = msg.gender === 'girl' ? 'girl' : 'boy';
+        state.deviceId = cleanId(msg.deviceId);
+        state.birthOk = true;
+
+        // إعادة الاتصال بعد انقطاع النت: لمّ الشمل مع الطرف الذي كان ينتظر
+        const waiting = state.deviceId ? pending.get(state.deviceId) : null;
+        if (waiting) {
+          clearTimeout(waiting.timer);
+          pending.delete(state.deviceId);
+          const partnerWs = waiting.partnerWs;
+          const partnerState = clients.get(partnerWs);
+          if (partnerState && partnerState.parkedFor === state.deviceId && partnerWs.readyState === partnerWs.OPEN) {
+            partnerState.parkedFor = null;
+            partnerState.partner = ws;
+            state.partner = partnerWs;
+            state.privateFriend = partnerState.privateFriend || null;
+            safeSend(ws, { type: 'matched', partner: profileOf(partnerState), resumed: true });
+            safeSend(partnerWs, { type: 'matched', partner: profileOf(state), resumed: true });
+            safeSend(partnerWs, { type: 'peer_net', status: 'ok' });
+            break;
+          }
+        }
         addToQueue(ws);
         break;
       }
@@ -290,6 +375,11 @@ function handleConnection(ws, req) {
       }
 
       case 'skip': {
+        if (state.privateFriend) {
+          unpair(ws, 'skip');
+          safeSend(ws, { type: 'idle' });
+          return;
+        }
         if (!state.partner && !state.queued) {
           safeSend(ws, { type: 'idle' });
           return;
@@ -300,6 +390,10 @@ function handleConnection(ws, req) {
 
       case 'leave': {
         dequeue(ws);
+        if (state.friendWaitId) {
+          if (friendWait.get(state.friendWaitId) === ws) friendWait.delete(state.friendWaitId);
+          state.friendWaitId = null;
+        }
         unpair(ws, 'skip');
         safeSend(ws, { type: 'idle' });
         break;
@@ -328,7 +422,17 @@ function handleConnection(ws, req) {
         }
         state.msgTimes.push(now);
         // الرسالة تُمرَّر فقط ولا تُخزَّن
-        safeSend(state.partner, { type: 'message', text });
+        const id = cleanId(msg.id) || crypto.randomUUID();
+        safeSend(state.partner, { type: 'message', id, text });
+        break;
+      }
+
+      case 'reaction': {
+        if (!state.partner) return;
+        const emoji = typeof msg.emoji === 'string' ? msg.emoji : '';
+        const msgId = cleanId(msg.msgId);
+        if (!ALLOWED_REACTIONS.includes(emoji) || !msgId) return;
+        safeSend(state.partner, { type: 'reaction', msgId, emoji });
         break;
       }
 
@@ -342,9 +446,7 @@ function handleConnection(ws, req) {
         if (!partner) return;
         const partnerState = clients.get(partner);
         addReport(state.ipHash, partnerState && partnerState.ipHash);
-        state.partner = null;
-        if (partnerState) partnerState.partner = null;
-        safeSend(partner, { type: 'partner_left', reason: 'ended' });
+        unpair(ws, 'ended');
         safeSend(ws, { type: 'reported' });
         // بعد الإبلاغ نبحث للمُبلِّغ عن شخص جديد مباشرة (بدون إعادة مطابقة المُبلَّغ عنه)
         dequeue(ws);
@@ -355,14 +457,120 @@ function handleConnection(ws, req) {
         break;
       }
 
+      /* الأصدقاء */
+      case 'friend_request': {
+        if (!state.partner) return;
+        const partner = state.partner;
+        const partnerState = clients.get(partner);
+        if (!partnerState || partnerState.friendRequestFrom) return;
+        state.friendRequestTo = partner;
+        partnerState.friendRequestFrom = ws;
+        safeSend(partner, { type: 'friend_request', from: profileOf(state) });
+        break;
+      }
+
+      case 'friend_response': {
+        const requester = state.friendRequestFrom;
+        const requesterState = requester && clients.get(requester);
+        if (!requesterState) {
+          state.friendRequestFrom = null;
+          return;
+        }
+        if (msg.accept === true) {
+          const friendId = crypto.randomUUID();
+          const members = [
+            { deviceId: requesterState.deviceId, ...profileOf(requesterState) },
+            { deviceId: state.deviceId, ...profileOf(state) },
+          ];
+          friends.set(friendId, { friendId, members, createdAt: Date.now() });
+          safeSend(requester, { type: 'friend_added', friendId, friend: profileOf(state) });
+          safeSend(ws, { type: 'friend_added', friendId, friend: profileOf(requesterState) });
+        } else {
+          safeSend(requester, { type: 'friend_declined' });
+        }
+        requesterState.friendRequestTo = null;
+        state.friendRequestFrom = null;
+        break;
+      }
+
+      case 'friend_join': {
+        const friendId = cleanId(msg.friendId);
+        const deviceId = cleanId(msg.deviceId);
+        const record = friendId ? friends.get(friendId) : null;
+        if (!record || !record.members.some((m) => m.deviceId === deviceId)) {
+          safeSend(ws, { type: 'error', code: 'friend_not_found' });
+          return;
+        }
+        dequeue(ws);
+        if (state.partner) unpair(ws, 'skip');
+        const waiting = friendWait.get(friendId);
+        if (waiting && waiting !== ws) {
+          const waitingState = clients.get(waiting);
+          if (waitingState && waitingState.friendWaitId === friendId) {
+            friendWait.delete(friendId);
+            waitingState.friendWaitId = null;
+            state.friendWaitId = null;
+            state.privateFriend = friendId;
+            waitingState.privateFriend = friendId;
+            state.partner = waiting;
+            waitingState.partner = ws;
+            safeSend(waiting, { type: 'matched', partner: profileOf(state) });
+            safeSend(ws, { type: 'matched', partner: profileOf(waitingState) });
+            return;
+          }
+        }
+        state.friendWaitId = friendId;
+        friendWait.set(friendId, ws);
+        safeSend(ws, { type: 'friend_waiting', friendId });
+        break;
+      }
+
+      case 'friend_cancel': {
+        if (state.friendWaitId) {
+          if (friendWait.get(state.friendWaitId) === ws) friendWait.delete(state.friendWaitId);
+          state.friendWaitId = null;
+        }
+        safeSend(ws, { type: 'idle' });
+        break;
+      }
+
       default:
         break;
     }
   });
 
   ws.on('close', () => {
+    const state = clients.get(ws);
     dequeue(ws);
-    unpair(ws, 'disconnect');
+    if (state && state.partner && state.deviceId) {
+      const partnerWs = state.partner;
+      const partnerState = clients.get(partnerWs);
+      state.partner = null;
+      clearFriendRequests(state);
+      if (partnerState) {
+        partnerState.partner = null;
+        partnerState.privateFriend = null;
+        clearFriendRequests(partnerState);
+        safeSend(partnerWs, { type: 'peer_net', status: 'bad' });
+        partnerState.parkedFor = state.deviceId;
+        const timer = setTimeout(() => {
+          const entry = pending.get(state.deviceId);
+          if (!entry) return;
+          pending.delete(state.deviceId);
+          const ps = clients.get(entry.partnerWs);
+          if (ps && ps.parkedFor === state.deviceId) {
+            ps.parkedFor = null;
+            safeSend(entry.partnerWs, { type: 'partner_left', reason: 'disconnect' });
+          }
+        }, 15000);
+        pending.set(state.deviceId, { partnerWs, timer });
+      }
+    } else {
+      unpair(ws, 'disconnect');
+    }
+    if (state && state.friendWaitId && friendWait.get(state.friendWaitId) === ws) {
+      friendWait.delete(state.friendWaitId);
+    }
     clients.delete(ws);
     onlineCount = clients.size;
     tryMatch();
@@ -406,7 +614,7 @@ heartbeat.unref();
 
 if (require.main === module) {
   server.listen(PORT, HOST, () => {
-    console.log(`غريبين شغال على ${HOST}:${PORT}`);
+    console.log(`طيف شغال على ${HOST}:${PORT}`);
   });
 }
 

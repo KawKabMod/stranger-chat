@@ -1,29 +1,351 @@
 'use strict';
 
 (function () {
-  /* ------------------------------ عناصر الصفحة ------------------------------ */
   const $ = (id) => document.getElementById(id);
 
+  /* =============================== i18n =============================== */
+  const STRINGS = {
+    ar: {
+      brand: 'طيف',
+      title: 'طيف — كلمة من غريب، والباقي عليك',
+      ageTitle: 'هل عمرك ١٨ سنة أو أكثر؟',
+      ageDesc: 'طيف مخصص للبالغين فقط. أكّد عمرك عشان تدخل.',
+      ageYes: 'نعم، عمري ١٨ أو أكثر',
+      ageNo: 'لا، لست بالغًا',
+      deniedTitle: 'نأسف، طيف للبالغين فقط',
+      deniedDesc: 'ما تقدر تستخدم طيف لو عمرك أقل من ١٨ سنة. شكرًا لتفهمك.',
+      back: 'رجوع',
+      profileTitle: 'عرّفنا عليك',
+      profileDesc: 'اسمك وجنسك وتاريخ ميلادك — علشان نتأكد إنك ١٨+ ونخلي التعارف ألطف.',
+      nameLabel: 'الاسم',
+      namePlaceholder: 'اكتب اسمك الصغير…',
+      genderLabel: 'أنا',
+      boy: 'ذكر',
+      girl: 'أنثى',
+      birthLabel: 'تاريخ الميلاد',
+      letsGo: 'يلا، ابدأ',
+      navFaq: 'الأسئلة الشائعة',
+      navTerms: 'الشروط',
+      navPrivacy: 'الخصوصية',
+      navSupport: 'الدعم',
+      pill1: 'بدون تسجيل',
+      pill2: 'اسمك بس',
+      pill3: 'رسائلك لا تُحفظ',
+      heroLine1: 'غريب؟',
+      heroLine2: 'همس… وخلاص.',
+      heroSub: 'اسمك وجنسك بس، والباقي بينك وبين اللي قدامك. ابدأ وهنطابقك فورًا مع شخص متصل دلوقتي.',
+      start: 'ابدأ الدردشة',
+      onlineNow: 'متصل الآن',
+      finePrint: 'للبالغين فقط (+١٨). بالبدء أنت توافق على',
+      and: 'و',
+      featuresTitle: 'خفيفة، سريعة، ومجهولة',
+      featuresSub: 'كل اللي محتاجه إنك تكون لطيف… والباقي علينا.',
+      f1Title: 'بوجه صغير، بدون حساب',
+      f1Desc: 'اسم وجنس بس. مفيش تسجيل ولا ملف شخصي، ورسائلك بتتمّر ولا بتتخزن.',
+      f2Title: 'ردود بلا كلام',
+      f2Desc: 'إحدى عشر إحساس جاهزين، لكل واحد شكله الخاص على طيف. تقدر ترد بلمسة بدل ما تكتب.',
+      f3Title: 'تخطَّ أو أضف صديق',
+      f3Desc: 'مش عاجبك؟ تخطَّ. عاجبك؟ اضغط أضف صديق وقابلاه تاني في أي وقت.',
+      faqTitle: 'الأسئلة الشائعة',
+      q1: 'إيه هو طيف؟',
+      a1: 'موقع بتتكلم فيه مع غريب واحد بس. اضغط ابدأ وهتتطابق عشوائيًا مع شخص متصل دلوقتي من أي مكان.',
+      q2: 'محتاج حساب؟',
+      a2: 'لأ. هتكتب اسمك وتختار جنسك بس، ومفيش تسجيل ولا كلمة سر.',
+      q3: 'محادثاتي بتتسجل؟',
+      a3: 'لأ. الرسائل بتتبعت مباشرة ومش بتتخزن على السيرفر. أول ما المحادثة تخلص، بتضيع.',
+      q4: 'عجبتني المحادثة، أقدر أرجع لها؟',
+      a4: 'أيوه. اضغط «أضف صديق» ولما يوافق، هتلاقيه في قائمة الأصدقاء وتقدر تبدأ معاه دردشة خاصة في أي وقت.',
+      q5: 'مين يقدر يستخدم الموقع؟',
+      a5: 'البالغون فقط: لازم يكون عمرك ١٨ سنة أو أكثر.',
+      footerTag: 'همسة بين غرباء. ورسائلك ما بتتخزنش.',
+      footerCopy: 'للبالغين فقط (+١٨).',
+      offline: 'غير متصل',
+      friends: 'الأصدقاء',
+      addFriend: 'أضف صديق',
+      skip: 'تخطَّ',
+      report: 'إبلاغ',
+      typing: 'يكتب الآن…',
+      readyTitle: 'جاهز للدردشة؟',
+      readyText: 'اضغط الزر وهنطابقك مع شخص جديد خلال ثوانٍ.',
+      cancelSearch: 'إلغاء البحث',
+      msgPlaceholder: 'اكتب رسالتك هنا…',
+      send: 'إرسال',
+      rxTitle: 'ردّ بلمسة',
+      rxDesc: 'اختر إحساسك… على طيف كل إحساس له شكله.',
+      cancel: 'إغلاق',
+      reportTitle: 'الإبلاغ عن هذا الشخص',
+      reportDesc: 'البلاغ هيقفل المحادثة ومش هتطابقك معاه تاني.',
+      reason1: 'رسائل مسيئة أو سب',
+      reason2: 'محتوى جنسي',
+      reason3: 'تهديد أو انتحال',
+      reason4: 'إزعاج أو سبام',
+      reason5: 'سبب آخر',
+      sendReport: 'إرسال البلاغ',
+      friendReqTitle: 'طلب صداقة',
+      friendReqDesc: 'الشخص اللي بتكلمه عايز يضيفك كصديق.',
+      friendReqFrom: '«{name}» عايز يضيفك كصديق. توافق؟',
+      accept: 'وافق',
+      decline: 'لا',
+      friendCodeTitle: 'اتضافت صديق!',
+      friendCodeDesc: 'كود الصداقة ده متاح للطرفين. احفظه عشان ترجعوا لبعض في أي وقت.',
+      copy: 'انسخ الكود',
+      copied: 'تم النسخ ✓',
+      done: 'تم',
+      friendsTitle: 'أصدقاؤك',
+      friendsDesc: 'اضغط على صديق عشان تبدأ معاه دردشة خاصة لما يكون متصل.',
+      friendsEmpty: 'لسه مفيش أصدقاء. ضيف حد وقت الدردشة بالضغط على «أضف صديق».',
+      searching: 'جاري البحث عن شخص جديد…',
+      searchingDesc: 'استنى لحظة… هنوصلك بأول شخص متاح.',
+      connectError: 'تعذّر الاتصال بالسيرفر',
+      connectErrorDesc: 'اتأكد من اتصالك بالإنترنت وجرّب تاني.',
+      retry: 'إعادة المحاولة',
+      serverLost: 'انقطع الاتصال بالسيرفر',
+      serverLostDesc: 'اضغط لإعادة المحاولة والبحث عن شخص جديد.',
+      partnerSkip: 'الطرف الآخر انتقل لمحادثة أخرى',
+      partnerSkipDesc: 'اضغط للبحث عن شخص جديد.',
+      partnerDisconnect: 'الطرف الآخر غادر المحادثة',
+      partnerDisconnectDesc: 'اضغط للبحث عن شخص جديد.',
+      ended: 'انتهت المحادثة',
+      endedDesc: 'اضغط لبدء محادثة جديدة مع شخص آخر.',
+      matched: 'اتطابقت مع {name}. ابدأ الكلام بأهلًا 👋',
+      searchCancelled: 'تم إلغاء البحث',
+      searchCancelledDesc: 'اضغط الزر لما تحب تبدأ من جديد.',
+      ageRequired: 'لازم تأكد إن عمرك ١٨ أو أكثر.',
+      slowDown: 'على مهلك! استنى لحظة بين الرسائل.',
+      tooLong: 'الرسالة طويلة جدًا.',
+      reportedToast: 'تم إرسال البلاغ، مش هتتطابق مع الشخص ده تاني.',
+      friendRequestSent: 'بعتنا طلب الصداقة…',
+      friendRequestDeclined: 'الطرف الآخر رفض طلب الصداقة.',
+      friendAdded: 'اتضافت صديق: {name}',
+      friendWaiting: 'جاري انتظار {name} يقبل الدعوة…',
+      friendWaitingDesc: 'خلي الصفحة مفتوحة. أول ما صديقك يدخل هيبدأ الاتصال.',
+      friendNotFound: 'الصديق ده مش موجود أو الكود غلط.',
+      genderBoy: 'ذكر',
+      genderGirl: 'أنثى',
+      statusOnline: 'متصل الآن',
+      statusIdle: 'غير متصل',
+      statusWaiting: 'نبحث لك عن شخص',
+      nameRequired: 'اكتب اسمك الأول.',
+      birthRequired: 'اختار تاريخ ميلادك.',
+      ageTooYoung: 'طيف للبالغين فقط (+١٨).',
+      birthInvalid: 'تاريخ الميلاد مش صحيح.',
+      react: 'رد',
+      reactHint: 'اضغط على رسالة عشان ترد عليها بإحساس.',
+      stranger: 'غريب',
+      searchingShort: 'جاري البحث',
+      friendWaitTitle: 'في انتظار صديقك',
+      friendWaitStatus: 'في انتظار الاتصال',
+      friend: 'صديق',
+      netBad: 'النت مش حلو عند الطرف الاخر برجاء الانتظار ...',
+      netYou: 'الاتصال عندك ضعيف… بنحاول نرجّع الدردشة.',
+      reconnected: 'رجعنا للمحادثة تاني ✅',
+      friendMatched: 'اتطابقت مع صديقك. قول أهلًا 🤝',
+    },
+    en: {
+      brand: 'Tayf',
+      title: 'Tayf — a whisper between strangers',
+      ageTitle: 'Are you 18 or older?',
+      ageDesc: 'Tayf is for adults only. Please confirm your age to continue.',
+      ageYes: 'Yes, I am 18 or older',
+      ageNo: 'No, I am not an adult',
+      deniedTitle: 'Sorry, Tayf is for adults only',
+      deniedDesc: "You can't use Tayf if you are under 18. Thanks for understanding.",
+      back: 'Back',
+      profileTitle: 'Get to know you',
+      profileDesc: 'Your name, gender and birth date — just to confirm you are 18+ and keep things friendly.',
+      nameLabel: 'Name',
+      namePlaceholder: 'Pick a short name…',
+      genderLabel: 'I am',
+      boy: 'Male',
+      girl: 'Female',
+      birthLabel: 'Birth date',
+      letsGo: "Let's go",
+      navFaq: 'FAQ',
+      navTerms: 'Terms',
+      navPrivacy: 'Privacy',
+      navSupport: 'Support',
+      pill1: 'No sign-up',
+      pill2: 'Just a name',
+      pill3: 'Messages not saved',
+      heroLine1: 'A stranger?',
+      heroLine2: 'A whisper… and that’s it.',
+      heroSub: 'Just your name and gender — the rest stays between you two. Start and we’ll match you instantly with someone online now.',
+      start: 'Start chatting',
+      onlineNow: 'Online now',
+      finePrint: 'Adults only (18+). By starting you agree to the',
+      and: 'and',
+      featuresTitle: 'Light, fast, anonymous',
+      featuresSub: 'Be kind. We’ll handle the rest.',
+      f1Title: 'A face, no account',
+      f1Desc: 'Just a name and gender. No sign-up, no profile — your messages pass through, never stored.',
+      f2Title: 'Replies without words',
+      f2Desc: 'Eleven ready feelings, each with its own look on Tayf. React with a tap instead of typing.',
+      f3Title: 'Skip or add a friend',
+      f3Desc: "Not a vibe? Skip. Good talk? Add friend and chat again anytime.",
+      faqTitle: 'FAQ',
+      q1: 'What is Tayf?',
+      a1: 'A place to chat with one stranger at a time. Press start and you’re matched at random with someone online now.',
+      q2: 'Do I need an account?',
+      a2: 'No. Just a name and your gender. No sign-up, no password.',
+      q3: 'Are my chats saved?',
+      a3: 'No. Messages go straight between you two and are never stored on the server. When the chat ends, they’re gone.',
+      q4: 'Liked the chat — can I come back?',
+      a4: 'Yes. Tap “Add friend” and once they accept, they’ll be in your friends list so you can start a private chat anytime.',
+      q5: 'Who can use it?',
+      a5: 'Adults only: you must be 18 or older.',
+      footerTag: 'A whisper between strangers. Your messages are never stored.',
+      footerCopy: 'Adults only (18+).',
+      offline: 'Offline',
+      friends: 'Friends',
+      addFriend: 'Add friend',
+      skip: 'Skip',
+      report: 'Report',
+      typing: 'typing…',
+      readyTitle: 'Ready to chat?',
+      readyText: 'Press the button and we’ll match you with someone new in seconds.',
+      cancelSearch: 'Cancel search',
+      msgPlaceholder: 'Type your message…',
+      send: 'Send',
+      rxTitle: 'React with a tap',
+      rxDesc: 'Pick a feeling — on Tayf, every feeling has its own look.',
+      cancel: 'Close',
+      reportTitle: 'Report this person',
+      reportDesc: 'Reporting ends this chat and you won’t be matched with them again.',
+      reason1: 'Abusive or hateful messages',
+      reason2: 'Sexual content',
+      reason3: 'Threats or impersonation',
+      reason4: 'Spam or annoyance',
+      reason5: 'Something else',
+      sendReport: 'Send report',
+      friendReqTitle: 'Friend request',
+      friendReqDesc: 'The person you’re chatting with wants to add you as a friend.',
+      friendReqFrom: '“{name}” wants to add you as a friend. Accept?',
+      accept: 'Accept',
+      decline: 'No',
+      friendCodeTitle: 'Friend added!',
+      friendCodeDesc: 'This friend code is saved on both sides. Keep it to find each other again.',
+      copy: 'Copy code',
+      copied: 'Copied ✓',
+      done: 'Done',
+      friendsTitle: 'Your friends',
+      friendsDesc: 'Tap a friend to start a private chat when they’re online.',
+      friendsEmpty: 'No friends yet. Add someone during a chat with “Add friend”.',
+      searching: 'Looking for someone new…',
+      searchingDesc: 'Hang tight… we’ll connect you with the next available person.',
+      connectError: "Couldn't connect",
+      connectErrorDesc: 'Check your internet connection and try again.',
+      retry: 'Try again',
+      serverLost: 'Connection lost',
+      serverLostDesc: 'Press to try again and find someone new.',
+      partnerSkip: 'The other person moved on',
+      partnerSkipDesc: 'Press to find someone new.',
+      partnerDisconnect: 'The other person left',
+      partnerDisconnectDesc: 'Press to find someone new.',
+      ended: 'Chat ended',
+      endedDesc: 'Press to start a new chat.',
+      matched: "You're matched with {name}. Say hi 👋",
+      searchCancelled: 'Search cancelled',
+      searchCancelledDesc: 'Press the button whenever you’re ready.',
+      ageRequired: 'You must confirm you are 18 or older.',
+      slowDown: 'Easy there! Give it a moment between messages.',
+      tooLong: 'That message is too long.',
+      reportedToast: "Report sent. You won't be matched with them again.",
+      friendRequestSent: 'Friend request sent…',
+      friendRequestDeclined: 'The other person declined the friend request.',
+      friendAdded: 'Friend added: {name}',
+      friendWaiting: 'Waiting for {name} to join…',
+      friendWaitingDesc: 'Keep this page open. The chat will start when your friend joins.',
+      friendNotFound: 'Friend not found or code is invalid.',
+      genderBoy: 'Male',
+      genderGirl: 'Female',
+      statusOnline: 'Online now',
+      statusIdle: 'Offline',
+      statusWaiting: 'Looking for someone',
+      nameRequired: 'Please enter your name.',
+      birthRequired: 'Please pick your birth date.',
+      ageTooYoung: 'Tayf is for adults only (18+).',
+      birthInvalid: 'That birth date looks invalid.',
+      react: 'React',
+      reactHint: 'Tap a message to react to it.',
+      stranger: 'Stranger',
+      searchingShort: 'Searching',
+      friendWaitTitle: 'Waiting for your friend',
+      friendWaitStatus: 'Waiting for connection',
+      friend: 'Friend',
+      netBad: "The other person's internet isn't great right now. Please wait ...",
+      netYou: 'Your connection is weak… trying to reconnect.',
+      reconnected: 'Back in the chat ✅',
+      friendMatched: "You're matched with your friend. Say hi 🤝",
+    },
+  };
+
+  let lang = localStorage.getItem('tayf:lang') || 'ar';
+  function t(key, vars) {
+    let s = (STRINGS[lang] && STRINGS[lang][key]) || STRINGS.ar[key] || key;
+    if (vars) for (const [k, v] of Object.entries(vars)) s = s.replace('{' + k + '}', v);
+    return s;
+  }
+
+  function applyLang() {
+    const ar = lang === 'ar';
+    document.documentElement.lang = ar ? 'ar' : 'en';
+    document.documentElement.dir = ar ? 'rtl' : 'ltr';
+    document.querySelectorAll('[data-i18n]').forEach((el) => {
+      const k = el.getAttribute('data-i18n');
+      if (STRINGS[lang][k]) el.textContent = STRINGS[lang][k];
+    });
+    document.querySelectorAll('[data-i18n-ph]').forEach((el) => {
+      const k = el.getAttribute('data-i18n-ph');
+      if (STRINGS[lang][k]) el.placeholder = STRINGS[lang][k];
+    });
+    const label = ar ? 'EN' : 'AR';
+    const langBtn = $('langBtn');
+    const chatLangBtn = $('chatLangBtn');
+    if (langBtn) langBtn.textContent = label;
+    if (chatLangBtn) chatLangBtn.textContent = label;
+    const ageGate = $('ageGate');
+    if (ageGate) ageGate.setAttribute('aria-label', t('ageTitle'));
+    document.title = t('title');
+  }
+
+  function toggleLang() {
+    lang = lang === 'ar' ? 'en' : 'ar';
+    localStorage.setItem('tayf:lang', lang);
+    applyLang();
+    renderFriends(); // refresh labels
+  }
+
+  /* =============================== عناصر =============================== */
   const ageGate = $('ageGate');
   const ageDenied = $('ageDenied');
   const ageYes = $('ageYes');
   const ageNo = $('ageNo');
   const ageBack = $('ageBack');
+  const profileGate = $('profileGate');
+  const nameInput = $('nameInput');
+  const birthInput = $('birthInput');
+  const profileSave = $('profileSave');
+  const profileError = $('profileError');
+  const genderBoy = $('genderBoy');
+  const genderGirl = $('genderGirl');
 
-  const hero = $('hero');
+  const siteHeader = $('siteHeader');
+  const landing = $('landing');
   const startBtn = $('startBtn');
   const onlineCount = $('onlineCount');
+  const chatOnlineCount = $('chatOnlineCount');
   const yearEl = $('year');
 
-  const chatSection = $('chatSection');
+  const chatScreen = $('chatScreen');
   const chatBody = $('chatBody');
   const chatForm = $('chatForm');
   const msgInput = $('msgInput');
-  const sendBtn = $('sendBtn');
   const skipBtn = $('skipBtn');
   const reportBtn = $('reportBtn');
-  const headActions = reportBtn.parentElement;
+  const addFriendBtn = $('addFriendBtn');
+  const friendsBtn = $('friendsBtn');
   const typingRow = $('typingRow');
+  const exitChatBtn = $('exitChatBtn');
 
   const chatOverlay = $('chatOverlay');
   const searchRing = $('searchRing');
@@ -35,184 +357,340 @@
   const peerAvatar = $('peerAvatar');
   const peerName = $('peerName');
   const peerStatus = $('peerStatus');
+  const peerFlag = $('peerFlag');
+  const peerGender = $('peerGender');
 
   const reportModal = $('reportModal');
   const confirmReport = $('confirmReport');
   const cancelReport = $('cancelReport');
 
+  const rxPicker = $('rxPicker');
+  const rxGrid = $('rxGrid');
+  const rxClose = $('rxClose');
+  const emojiBtn = $('emojiBtn');
+
+  const friendReqModal = $('friendReqModal');
+  const friendReqText = $('friendReqText');
+  const acceptFriend = $('acceptFriend');
+  const declineFriend = $('declineFriend');
+  const friendCodeModal = $('friendCodeModal');
+  const friendCodeValue = $('friendCodeValue');
+  const copyFriendCode = $('copyFriendCode');
+  const closeFriendCode = $('closeFriendCode');
+  const friendsModal = $('friendsModal');
+  const friendsList = $('friendsList');
+  const closeFriends = $('closeFriends');
+
+  const netBanner = $('netBanner');
+  const netBannerText = $('netBannerText');
   const toastEl = $('toast');
 
-  /* ------------------------------ أدوات مساعدة ------------------------------ */
-  const AR_DIGITS = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'];
-  function ar(n) {
-    return String(n).replace(/\d/g, (d) => AR_DIGITS[Number(d)]);
+  /* =============================== حالة =============================== */
+  const PROFILE_KEY = 'tayf:profile';
+  const DEVICE_KEY = 'tayf:device';
+  const FRIENDS_KEY = 'tayf:friends';
+  const THEME_KEY = 'tayf:theme';
+
+  let ws = null;
+  let state = 'idle'; // idle | waiting | chatting | friend_wait
+  let typingTimer = null;
+  let lastTypingSent = 0;
+  let reconnectTimer = null;
+  let manualClose = false;
+  let pendingJoin = null; // {mode:'random'} or {mode:'friend', friendId}
+  let currentPartner = null; // {name,gender,country}
+  let rxTargetMsgId = null;
+  let myGender = 'boy';
+
+  function uid() {
+    return 't' + Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-6);
   }
+  function getDeviceId() {
+    let id = localStorage.getItem(DEVICE_KEY);
+    if (!id) { id = uid() + uid(); localStorage.setItem(DEVICE_KEY, id); }
+    return id;
+  }
+  function getProfile() {
+    try { return JSON.parse(localStorage.getItem(PROFILE_KEY) || 'null'); } catch { return null; }
+  }
+  function saveProfile(p) { localStorage.setItem(PROFILE_KEY, JSON.stringify(p)); }
+  function getFriends() {
+    try { return JSON.parse(localStorage.getItem(FRIENDS_KEY) || '[]'); } catch { return []; }
+  }
+  function saveFriends(list) { localStorage.setItem(FRIENDS_KEY, JSON.stringify(list.slice(0, 100))); }
+
+  /* =============================== أدوات =============================== */
+  const AR_DIGITS = ['٠','١','٢','٣','٤','٥','٦','٧','٨','٩'];
+  function ar(n) { return lang === 'ar' ? String(n).replace(/\d/g, d => AR_DIGITS[Number(d)]) : String(n); }
 
   let toastTimer = null;
   function toast(message) {
     toastEl.textContent = message;
     toastEl.hidden = false;
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => {
-      toastEl.hidden = true;
-    }, 3200);
+    toastTimer = setTimeout(() => { toastEl.hidden = true; }, 3200);
   }
 
-  const AGE_KEY = 'strangerchat:age';
-
-  /* ------------------------------ حالة التطبيق ------------------------------ */
-  let ws = null;
-  let state = 'idle'; // idle | waiting | chatting
-  let typingTimer = null;
-  let lastTypingSent = 0;
-
-  /* ------------------------------ بوابة السن ------------------------------ */
-  function ageConfirmed() {
-    try {
-      return localStorage.getItem(AGE_KEY) === 'yes';
-    } catch {
-      return false;
-    }
+  function escapeText(s) { return String(s); }
+  function escapeHtml(s) {
+    return String(s).replace(/[&<>"']/g, (c) => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
+    }[c]));
+  }
+  function findMsgRow(msgId) {
+    return [...chatBody.children].find((el) => el.dataset && el.dataset.msgId === msgId) || null;
   }
 
-  function checkAge() {
-    if (ageConfirmed()) return true;
-    ageGate.hidden = false;
-    return false;
+  function flagEmoji(code) {
+    if (!code || code === 'XX' || code.length !== 2) return '';
+    const up = code.toUpperCase();
+    // special cases: not a country
+    const A = 0x1F1E6;
+    return String.fromCodePoint(A + (up.charCodeAt(0) - 65), A + (up.charCodeAt(1) - 65));
   }
 
+  function genderLabel(g) { return g === 'girl' ? t('genderGirl') : t('genderBoy'); }
+  function genderMark(g) { return g === 'girl' ? '♀' : '♂'; }
+
+  function calcAge(dateStr) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) return -1;
+    const d = new Date(dateStr + 'T00:00:00');
+    if (Number.isNaN(d.getTime())) return -1;
+    const now = new Date();
+    if (d > now) return -1;
+    let age = now.getFullYear() - d.getFullYear();
+    const m = now.getMonth() - d.getMonth();
+    if (m < 0 || (m === 0 && now.getDate() < d.getDate())) age--;
+    return age;
+  }
+
+  /* =============================== الثيم =============================== */
+  function applyTheme(theme) {
+    const dark = theme !== 'light';
+    document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
+    const icon = dark ? '☀️' : '🌙';
+    if ($('themeBtn')) $('themeBtn').textContent = icon;
+    if ($('themeBtnChat')) $('themeBtnChat').textContent = icon;
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute('content', dark ? '#0D1A19' : '#F7F4EC');
+  }
+  function toggleTheme() {
+    const cur = document.documentElement.getAttribute('data-theme') || 'dark';
+    const next = cur === 'dark' ? 'light' : 'dark';
+    localStorage.setItem(THEME_KEY, next);
+    applyTheme(next);
+  }
+  applyTheme(localStorage.getItem(THEME_KEY) || 'dark');
+
+  /* =============================== البروفايل =============================== */
+  function showProfileGate() {
+    const p = getProfile() || {};
+    nameInput.value = p.name || '';
+    birthInput.value = p.birth || '';
+    setGender(p.gender || 'boy');
+    profileError.textContent = '';
+    profileGate.hidden = false;
+  }
+  function hideProfileGate() { profileGate.hidden = true; }
+
+  function setGender(g) {
+    myGender = g === 'girl' ? 'girl' : 'boy';
+    genderBoy.classList.toggle('is-active', myGender === 'boy');
+    genderGirl.classList.toggle('is-active', myGender === 'girl');
+    genderBoy.setAttribute('aria-checked', String(myGender === 'boy'));
+    genderGirl.setAttribute('aria-checked', String(myGender === 'girl'));
+  }
+
+  genderBoy.addEventListener('click', () => setGender('boy'));
+  genderGirl.addEventListener('click', () => setGender('girl'));
+
+  profileSave.addEventListener('click', () => {
+    const name = nameInput.value.trim().slice(0, 24);
+    const birth = birthInput.value;
+    if (!name) { profileError.textContent = t('nameRequired'); nameInput.focus(); return; }
+    if (!birth) { profileError.textContent = t('birthRequired'); birthInput.focus(); return; }
+    const age = calcAge(birth);
+    if (age < 0) { profileError.textContent = t('birthInvalid'); birthInput.focus(); return; }
+    if (age < 18) { profileError.textContent = t('ageTooYoung'); return; }
+    if (age > 120) { profileError.textContent = t('birthInvalid'); return; }
+    saveProfile({ name, gender: myGender, birth });
+    profileError.textContent = '';
+    hideProfileGate();
+    if (pendingJoin) { const j = pendingJoin; pendingJoin = null; startJoin(j); }
+  });
+
+  /* =============================== بوابة السن =============================== */
   ageYes.addEventListener('click', () => {
-    try {
-      localStorage.setItem(AGE_KEY, 'yes');
-    } catch {
-      /* التخزين غير متاح */
-    }
+    localStorage.setItem('tayf:age', 'yes');
     ageGate.hidden = true;
     ageDenied.hidden = true;
+    showProfileGate();
   });
+  ageNo.addEventListener('click', () => { ageGate.hidden = true; ageDenied.hidden = false; });
+  ageBack.addEventListener('click', () => { ageDenied.hidden = true; ageGate.hidden = false; });
 
-  ageNo.addEventListener('click', () => {
-    ageGate.hidden = true;
-    ageDenied.hidden = false;
-  });
+  function ensureReady() {
+    if (localStorage.getItem('tayf:age') !== 'yes') { ageGate.hidden = false; return false; }
+    const p = getProfile();
+    if (!p || !p.name || !p.birth) { showProfileGate(); return false; }
+    const age = calcAge(p.birth);
+    if (age < 18 || age > 120) { showProfileGate(); return false; }
+    return true;
+  }
 
-  ageBack.addEventListener('click', () => {
-    ageDenied.hidden = true;
-    ageGate.hidden = false;
-  });
-
-  /* ------------------------------ WebSocket ------------------------------ */
+  /* =============================== WebSocket =============================== */
   function wsUrl() {
     const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
     return proto + '//' + location.host + '/ws';
   }
 
-  function ensureSocket() {
+  function connectSocket() {
     return new Promise((resolve, reject) => {
-      if (ws && ws.readyState === WebSocket.OPEN) {
-        resolve(ws);
-        return;
-      }
-      if (ws && ws.readyState === WebSocket.CONNECTING) {
-        ws.addEventListener('open', () => resolve(ws), { once: true });
-        ws.addEventListener('error', () => reject(new Error('connect')), { once: true });
-        return;
-      }
+      if (ws && ws.readyState === WebSocket.OPEN) return resolve(ws);
       try {
         const socket = new WebSocket(wsUrl());
         ws = socket;
-        socket.addEventListener('open', () => resolve(socket), { once: true });
-        socket.addEventListener('error', () => reject(new Error('connect')), { once: true });
-        socket.addEventListener('message', (event) => handleServerMessage(event.data));
+        socket.addEventListener('open', () => {
+          hideNetBanner();
+          if (pendingJoin && (state === 'waiting' || state === 'friend_wait' || (state === 'chatting'))) {
+            // resend join after reconnect (also used for resume)
+            sendJoin(pendingJoin);
+          }
+          resolve(socket);
+        });
+        socket.addEventListener('error', () => reject(new Error('connect')));
+        socket.addEventListener('message', (e) => handleServerMessage(e.data));
         socket.addEventListener('close', () => {
           if (ws === socket) ws = null;
-          if (state !== 'idle') {
-            setOverlayState('idle', {
-              title: 'انقطع الاتصال بالسيرفر',
-              text: 'اضغط لإعادة المحاولة والبحث عن شخص جديد.',
-              action: 'إعادة المحاولة',
-            });
-            clearChat();
-            state = 'idle';
-            setPeer('idle');
-            updateHeadForState();
+          if (manualClose) { manualClose = false; return; }
+          if (state === 'chatting' || state === 'waiting' || state === 'friend_wait') {
+            showNetBanner(t('netBad'));
+            scheduleReconnect();
           }
-          // إعادة الاتصال بصمت لتحديث عدّاد المتصلين
-          setTimeout(() => {
-            if (!ws) ensureSocket().catch(() => {});
-          }, 5000);
         });
-      } catch {
-        reject(new Error('connect'));
-      }
+      } catch (err) { reject(err); }
     });
   }
 
+  function ensureSocket() { return connectSocket(); }
+
+  function scheduleReconnect() {
+    clearTimeout(reconnectTimer);
+    reconnectTimer = setTimeout(async () => {
+      if (ws && ws.readyState === WebSocket.OPEN) return;
+      if (state === 'idle') return;
+      try {
+        await connectSocket();
+      } catch {
+        showNetBanner(t('netBad'));
+        scheduleReconnect();
+      }
+    }, 2000);
+  }
+
   function send(payload) {
-    if (ws && ws.readyState === WebSocket.OPEN) {
-      ws.send(JSON.stringify(payload));
+    if (ws && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify(payload));
+  }
+
+  function sendJoin(join) {
+    const p = getProfile() || {};
+    if (join.mode === 'friend') {
+      send({ type: 'friend_join', friendId: join.friendId, deviceId: getDeviceId(), name: p.name || '', gender: p.gender || 'boy' });
+    } else {
+      send({ type: 'join', ageOk: true, birthOk: true, name: p.name || '', gender: p.gender || 'boy', deviceId: getDeviceId() });
     }
   }
 
-  /* ------------------------------ واجهة الدردشة ------------------------------ */
+  /* =============================== شاشة الدردشة =============================== */
+  function openChatScreen() {
+    chatScreen.hidden = false;
+    landing.hidden = true;
+    siteHeader.style.display = 'none';
+    document.body.classList.add('chat-open');
+    window.scrollTo(0, 0);
+  }
+  function closeChatScreen() {
+    chatScreen.hidden = true;
+    landing.hidden = false;
+    siteHeader.style.display = '';
+    document.body.classList.remove('chat-open');
+    hideNetBanner();
+  }
+
   function clearChat() {
     chatBody.innerHTML = '';
     typingRow.hidden = true;
     clearTimeout(typingTimer);
   }
 
-  function addBubble(kind, text) {
-    const el = document.createElement('div');
-    el.className = 'msg msg--' + kind;
-    el.textContent = text; // textContent يمنع أي HTML/سكربت من الطرف الآخر
-    chatBody.appendChild(el);
-    chatBody.scrollTop = chatBody.scrollHeight;
+  function showNetBanner(msg) {
+    netBannerText.textContent = msg || t('netBad');
+    netBanner.hidden = false;
   }
+  function hideNetBanner() { netBanner.hidden = true; }
 
-  function setPeer(kind) {
-    // kind: idle | waiting | chatting
-    peerAvatar.className = 'avatar' + (kind === 'waiting' ? ' avatar--waiting' : kind === 'chatting' ? ' avatar--chatting' : '');
-    if (kind === 'chatting') {
-      peerAvatar.textContent = '؟';
-      peerName.textContent = 'غريب';
-      peerStatus.innerHTML = '<span class="dot"></span> متصل الآن';
+  function setPeer(kind, partner) {
+    peerFlag.hidden = true;
+    peerFlag.textContent = '';
+    peerGender.hidden = true;
+    peerGender.textContent = '';
+    if (kind === 'chatting' && partner) {
+      currentPartner = partner;
+      const name = partner.name || t('stranger');
+      peerAvatar.textContent = (name.trim()[0] || '؟').toUpperCase();
+      peerAvatar.className = 'avatar avatar--chatting avatar--' + (partner.gender === 'girl' ? 'girl' : 'boy');
+      peerName.textContent = name;
+      const flag = flagEmoji(partner.country);
+      if (flag) { peerFlag.textContent = flag; peerFlag.hidden = false; peerFlag.title = partner.country; }
+      peerGender.textContent = (partner.gender === 'girl' ? '♀ ' : '♂ ') + genderLabel(partner.gender);
+      peerGender.hidden = false;
+      peerStatus.innerHTML = '<span class="dot"></span> ' + escapeHtml(t('statusOnline'));
     } else if (kind === 'waiting') {
+      currentPartner = null;
       peerAvatar.textContent = '…';
-      peerName.textContent = 'جاري البحث';
-      peerStatus.innerHTML = '<span class="dot dot--waiting"></span> نبحث لك عن شخص';
+      peerAvatar.className = 'avatar avatar--waiting';
+      peerName.textContent = t('searchingShort');
+      peerStatus.innerHTML = '<span class="dot dot--waiting"></span> ' + escapeHtml(t('statusWaiting'));
+    } else if (kind === 'friend_wait') {
+      currentPartner = null;
+      peerAvatar.textContent = '🤝';
+      peerAvatar.className = 'avatar avatar--waiting';
+      peerName.textContent = t('friendWaitTitle');
+      peerStatus.innerHTML = '<span class="dot dot--waiting"></span> ' + escapeHtml(t('friendWaitStatus'));
     } else {
+      currentPartner = null;
       peerAvatar.textContent = '؟';
-      peerName.textContent = 'غريب';
-      peerStatus.innerHTML = '<span class="dot dot--idle"></span> غير متصل';
+      peerAvatar.className = 'avatar';
+      peerName.textContent = t('stranger');
+      peerStatus.innerHTML = '<span class="dot dot--idle"></span> ' + escapeHtml(t('statusIdle'));
     }
   }
 
   function updateHeadForState() {
     const chatting = state === 'chatting';
-    headActions.hidden = !chatting;
+    const waiting = state === 'waiting' || state === 'friend_wait';
     chatForm.hidden = !chatting;
     chatBody.hidden = !chatting;
-    typingRow.hidden = !chatting || typingRow.hidden;
+    skipBtn.hidden = state === 'friend_wait';
+    reportBtn.hidden = !chatting;
+    addFriendBtn.hidden = !chatting;
+    friendsBtn.hidden = chatting;
   }
 
-  function setOverlayState(mode, opts) {
-    // mode: idle | waiting | chatting
-    if (mode === 'chatting') {
-      chatOverlay.hidden = true;
-      return;
-    }
+  function setOverlay(mode, opts) {
+    if (mode === 'chatting') { chatOverlay.hidden = true; return; }
     chatOverlay.hidden = false;
     if (mode === 'waiting') {
       searchRing.hidden = false;
-      overlayTitle.textContent = (opts && opts.title) || 'جاري البحث عن شخص جديد…';
-      overlayText.textContent = (opts && opts.text) || 'استنى لحظة… هنوصلك بأول شخص متاح.';
+      overlayTitle.textContent = (opts && opts.title) || t('searching');
+      overlayText.textContent = (opts && opts.text) || t('searchingDesc');
       overlayAction.hidden = true;
       cancelSearchBtn.hidden = false;
     } else {
       searchRing.hidden = true;
-      overlayTitle.textContent = (opts && opts.title) || 'جاهز للدردشة؟';
-      overlayText.textContent = (opts && opts.text) || 'اضغط الزر وهنطابقك مع شخص جديد خلال ثوانٍ.';
-      overlayAction.textContent = (opts && opts.action) || 'ابدأ الدردشة';
+      overlayTitle.textContent = (opts && opts.title) || t('readyTitle');
+      overlayText.textContent = (opts && opts.text) || t('readyText');
+      overlayAction.textContent = (opts && opts.action) || t('start');
       overlayAction.hidden = false;
       cancelSearchBtn.hidden = true;
     }
@@ -220,69 +698,147 @@
 
   function goIdle(opts) {
     state = 'idle';
+    pendingJoin = null;
     clearChat();
-    setOverlayState('idle', opts);
+    setOverlay('idle', opts);
     setPeer('idle');
     updateHeadForState();
   }
-
   function goWaiting() {
     state = 'waiting';
     clearChat();
-    setOverlayState('waiting');
+    setOverlay('waiting');
     setPeer('waiting');
     updateHeadForState();
   }
-
-  function goChatting() {
-    state = 'chatting';
+  function goFriendWait(friendName) {
+    state = 'friend_wait';
     clearChat();
-    setOverlayState('chatting');
-    setPeer('chatting');
+    setOverlay('waiting', { title: t('friendWaiting', { name: friendName || t('friend') }), text: t('friendWaitingDesc') });
+    setPeer('friend_wait');
     updateHeadForState();
-    typingRow.hidden = true;
-    addBubble('system', 'اتطابقت مع غريب جديد. ابدأ الكلام بأهلًا 👋');
-    setTimeout(() => {
-      if (state === 'chatting') msgInput.focus();
-    }, 60);
+  }
+  function goChatting(partner, resumed) {
+    state = 'chatting';
+    if (!resumed) clearChat();
+    setOverlay('chatting');
+    setPeer('chatting', partner || { name: t('stranger'), gender: 'boy', country: 'XX' });
+    updateHeadForState();
+    hideNetBanner();
+    if (!resumed) {
+      const isFriend = pendingJoin && pendingJoin.mode === 'friend';
+      addBubble('system', isFriend ? t('friendMatched') : t('matched', { name: (partner && partner.name) || t('stranger') }));
+    } else addBubble('system', t('reconnected'));
+    setTimeout(() => { if (state === 'chatting') msgInput.focus(); }, 80);
   }
 
-  /* ------------------------------ بدء الدردشة ------------------------------ */
-  async function openChatAndJoin() {
-    if (!checkAge()) return;
-    chatSection.hidden = false;
-    chatSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    try {
-      await ensureSocket();
-      goWaiting();
-      send({ type: 'join', ageOk: true });
-    } catch {
-      goIdle({
-        title: 'تعذّر الاتصال بالسيرفر',
-        text: 'اتأكد من اتصالك بالإنترنت وجرّب تاني.',
-        action: 'إعادة المحاولة',
+  /* =============================== الرسائل والريأكت =============================== */
+  const STICKER_MAP = {
+    '❤️': 'sticker--heart',
+    '😍': 'sticker--love',
+    '😔': 'sticker--sad',
+    '😂': 'sticker--laugh',
+    '🙂': 'sticker--boy',
+    '🫣': 'sticker--shy',
+    '🥲': 'sticker--tear',
+    '🙈': 'sticker--monkey',
+    '🤍': 'sticker--white',
+    '👍': 'sticker--ok',
+    '👌': 'sticker--cool',
+  };
+
+  function stickerHtml(emoji, extraClass) {
+    const cls = STICKER_MAP[emoji] || 'sticker--spark';
+    return '<span class="sticker ' + cls + (extraClass ? ' ' + extraClass : '') + '" aria-label="' + emoji + '">' + emoji + '</span>';
+  }
+
+  function addBubble(kind, text, msgId) {
+    const wrap = document.createElement('div');
+    wrap.className = 'msg-row msg-row--' + kind;
+    if (msgId) wrap.dataset.msgId = msgId;
+
+    const el = document.createElement('div');
+    el.className = 'msg msg--' + kind;
+    el.textContent = text;
+    wrap.appendChild(el);
+
+    if (kind === 'mine' || kind === 'theirs') {
+      const actions = document.createElement('div');
+      actions.className = 'msg-actions';
+      const rxBtn = document.createElement('button');
+      rxBtn.type = 'button';
+      rxBtn.className = 'rx-trigger';
+      rxBtn.title = t('react');
+      rxBtn.textContent = '☺';
+      rxBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        openReactionPicker(msgId, wrap);
       });
+      actions.appendChild(rxBtn);
+      wrap.appendChild(actions);
+
+      const rxBar = document.createElement('div');
+      rxBar.className = 'rx-bar';
+      rxBar.hidden = true;
+      wrap.appendChild(rxBar);
     }
+
+    chatBody.appendChild(wrap);
+    chatBody.scrollTop = chatBody.scrollHeight;
+    return wrap;
   }
 
-  startBtn.addEventListener('click', openChatAndJoin);
+  function addReactionToMessage(msgId, emoji, mine) {
+    if (!msgId || !STICKER_MAP[emoji]) return;
+    const row = findMsgRow(msgId);
+    if (!row) return;
+    const bar = row.querySelector('.rx-bar');
+    if (!bar) return;
+    // one reaction per side; replace if exists
+    const sideClass = mine ? 'rx-mine' : 'rx-theirs';
+    const existing = bar.querySelector('.' + sideClass);
+    if (existing) existing.remove();
+    const chip = document.createElement('span');
+    chip.className = 'rx-chip ' + sideClass;
+    chip.innerHTML = stickerHtml(emoji, 'sticker--tiny');
+    bar.appendChild(chip);
+    bar.hidden = bar.children.length === 0;
+  }
 
-  overlayAction.addEventListener('click', () => {
-    if (state === 'idle') openChatAndJoin();
+  function openReactionPicker(msgId, rowEl) {
+    if (!msgId) return;
+    rxTargetMsgId = msgId;
+    rxPicker.hidden = false;
+  }
+  function closeReactionPicker() { rxTargetMsgId = null; rxPicker.hidden = true; }
+
+  document.querySelectorAll('.rx-opt').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      if (!rxTargetMsgId) return;
+      const emoji = btn.getAttribute('data-emoji');
+      send({ type: 'reaction', msgId: rxTargetMsgId, emoji });
+      addReactionToMessage(rxTargetMsgId, emoji, true);
+      closeReactionPicker();
+    });
+  });
+  rxClose.addEventListener('click', closeReactionPicker);
+  rxPicker.addEventListener('click', (e) => { if (e.target === rxPicker) closeReactionPicker(); });
+
+  emojiBtn.addEventListener('click', () => {
+    // quick insert panel for own message? we use picker as reaction-only; open small helper
+    // simple: focus input and show toast hint
+    msgInput.focus();
+    toast(t('reactHint'));
   });
 
-  cancelSearchBtn.addEventListener('click', () => {
-    send({ type: 'cancel' });
-    goIdle({ title: 'تم إلغاء البحث', text: 'اضغط الزر لما تحب تبدأ من جديد.' });
-  });
-
-  /* ------------------------------ الرسائل ------------------------------ */
-  chatForm.addEventListener('submit', (event) => {
-    event.preventDefault();
+  /* =============================== إرسال =============================== */
+  chatForm.addEventListener('submit', (e) => {
+    e.preventDefault();
     const text = msgInput.value.trim();
     if (!text || state !== 'chatting') return;
-    send({ type: 'message', text });
-    addBubble('mine', text);
+    const id = uid();
+    send({ type: 'message', text, id });
+    addBubble('mine', text, id);
     msgInput.value = '';
     msgInput.focus();
   });
@@ -290,131 +846,235 @@
   msgInput.addEventListener('input', () => {
     if (state !== 'chatting' || !msgInput.value.trim()) return;
     const now = Date.now();
-    if (now - lastTypingSent > 1500) {
-      lastTypingSent = now;
-      send({ type: 'typing' });
-    }
+    if (now - lastTypingSent > 1500) { lastTypingSent = now; send({ type: 'typing' }); }
   });
 
-  /* ------------------------------ تخطي ------------------------------ */
+  /* =============================== بدء / خروج =============================== */
+  async function startJoin(join) {
+    if (!ensureReady()) { pendingJoin = join; return; }
+    openChatScreen();
+    pendingJoin = join;
+    try {
+      await ensureSocket();
+      if (join.mode === 'friend') goFriendWait(join.name);
+      else goWaiting();
+      sendJoin(join);
+    } catch {
+      goIdle({ title: t('connectError'), text: t('connectErrorDesc'), action: t('retry') });
+    }
+  }
+
+  startBtn.addEventListener('click', () => startJoin({ mode: 'random' }));
+  overlayAction.addEventListener('click', () => { if (state === 'idle') startJoin({ mode: 'random' }); });
+  cancelSearchBtn.addEventListener('click', () => {
+    if (state === 'friend_wait') {
+      send({ type: 'friend_cancel' });
+    } else {
+      send({ type: 'cancel' });
+    }
+    goIdle({ title: t('searchCancelled'), text: t('searchCancelledDesc') });
+  });
+
+  exitChatBtn.addEventListener('click', () => {
+    if (state === 'chatting' || state === 'waiting' || state === 'friend_wait') {
+      send({ type: 'leave' });
+    }
+    goIdle();
+    closeChatScreen();
+  });
+
   skipBtn.addEventListener('click', () => {
     if (state !== 'chatting') return;
     send({ type: 'skip' });
     goWaiting();
   });
 
-  /* ------------------------------ إبلاغ ------------------------------ */
-  reportBtn.addEventListener('click', () => {
-    if (state !== 'chatting') return;
-    reportModal.hidden = false;
-  });
-
-  cancelReport.addEventListener('click', () => {
-    reportModal.hidden = true;
-  });
-
-  reportModal.addEventListener('click', (event) => {
-    if (event.target === reportModal) reportModal.hidden = true;
-  });
-
+  /* =============================== الإبلاغ =============================== */
+  reportBtn.addEventListener('click', () => { if (state === 'chatting') reportModal.hidden = false; });
+  cancelReport.addEventListener('click', () => { reportModal.hidden = true; });
+  reportModal.addEventListener('click', (e) => { if (e.target === reportModal) reportModal.hidden = true; });
   confirmReport.addEventListener('click', () => {
     const selected = reportModal.querySelector('input[name="reason"]:checked');
-    const reason = selected ? selected.value : 'سبب آخر';
     reportModal.hidden = true;
-    if (state === 'chatting') send({ type: 'report', reason });
+    if (state === 'chatting') send({ type: 'report', reason: selected ? selected.value : '' });
   });
 
-  document.addEventListener('keydown', (event) => {
-    if (event.key === 'Escape' && !reportModal.hidden) reportModal.hidden = true;
-  });
+  /* =============================== الأصدقاء =============================== */
+  function addFriendLocal(entry) {
+    if (!entry || !entry.friendId) return;
+    const list = getFriends();
+    const idx = list.findIndex((f) => f.friendId === entry.friendId);
+    if (idx !== -1) list[idx] = { ...list[idx], ...entry };
+    else list.unshift(entry);
+    saveFriends(list);
+  }
 
-  /* ------------------------------ رسائل السيرفر ------------------------------ */
-  function handleServerMessage(raw) {
-    let msg;
-    try {
-      msg = JSON.parse(raw);
-    } catch {
+  function renderFriends() {
+    const list = getFriends();
+    friendsList.innerHTML = '';
+    if (!list.length) {
+      const p = document.createElement('p');
+      p.className = 'friends-empty';
+      p.textContent = t('friendsEmpty');
+      friendsList.appendChild(p);
       return;
     }
+    list.forEach((f) => {
+      const row = document.createElement('button');
+      row.type = 'button';
+      row.className = 'friend-row';
+      const name = f.name || t('stranger');
+      const g = f.gender === 'girl' ? 'girl' : 'boy';
+      row.innerHTML =
+        '<span class="avatar avatar--small avatar--' + g + '">' + escapeHtml((name.trim()[0] || '؟').toUpperCase()) + '</span>' +
+        '<span class="friend-meta"><b>' + escapeHtml(name) + '</b><small>' + escapeHtml(genderLabel(g)) + '</small></span>' +
+        '<span class="friend-go">→</span>';
+      row.addEventListener('click', () => {
+        friendsModal.hidden = true;
+        startJoin({ mode: 'friend', friendId: f.friendId, name });
+      });
+      friendsList.appendChild(row);
+    });
+  }
+
+  addFriendBtn.addEventListener('click', () => {
+    if (state !== 'chatting') return;
+    send({ type: 'friend_request' });
+    toast(t('friendRequestSent'));
+    addFriendBtn.disabled = true;
+    setTimeout(() => { addFriendBtn.disabled = false; }, 4000);
+  });
+
+  friendsBtn.addEventListener('click', () => { renderFriends(); friendsModal.hidden = false; });
+  closeFriends.addEventListener('click', () => { friendsModal.hidden = true; });
+  friendsModal.addEventListener('click', (e) => { if (e.target === friendsModal) friendsModal.hidden = true; });
+
+  acceptFriend.addEventListener('click', () => { send({ type: 'friend_response', accept: true }); friendReqModal.hidden = true; });
+  declineFriend.addEventListener('click', () => { send({ type: 'friend_response', accept: false }); friendReqModal.hidden = true; });
+  friendReqModal.addEventListener('click', (e) => { if (e.target === friendReqModal) { friendReqModal.hidden = true; send({ type: 'friend_response', accept: false }); } });
+
+  copyFriendCode.addEventListener('click', async () => {
+    const code = friendCodeValue.textContent || '';
+    try { await navigator.clipboard.writeText(code); toast(t('copied')); }
+    catch { toast(code); }
+  });
+  closeFriendCode.addEventListener('click', () => { friendCodeModal.hidden = true; });
+  friendCodeModal.addEventListener('click', (e) => { if (e.target === friendCodeModal) friendCodeModal.hidden = true; });
+
+  /* =============================== رسائل السيرفر =============================== */
+  function handleServerMessage(raw) {
+    let msg;
+    try { msg = JSON.parse(raw); } catch { return; }
     if (!msg || typeof msg.type !== 'string') return;
 
     switch (msg.type) {
       case 'online':
-        if (typeof msg.count === 'number') onlineCount.textContent = ar(Math.max(0, msg.count));
+        if (typeof msg.count === 'number') {
+          const n = Math.max(0, msg.count);
+          onlineCount.textContent = ar(n);
+          chatOnlineCount.textContent = ar(n);
+        }
         break;
-
       case 'waiting':
         goWaiting();
         break;
-
-      case 'matched':
-        goChatting();
+      case 'friend_waiting':
+        goFriendWait((pendingJoin && pendingJoin.name) || t('friend'));
         break;
-
+      case 'matched':
+        goChatting(msg.partner || { name: t('stranger'), gender: 'boy', country: 'XX' }, !!msg.resumed);
+        break;
       case 'message':
         if (state === 'chatting' && typeof msg.text === 'string') {
-          addBubble('theirs', msg.text);
+          addBubble('theirs', msg.text, msg.id || uid());
           typingRow.hidden = true;
           clearTimeout(typingTimer);
+          hideNetBanner();
         }
         break;
-
+      case 'reaction':
+        if (state === 'chatting' && msg.msgId && msg.emoji) {
+          addReactionToMessage(msg.msgId, msg.emoji, false);
+        }
+        break;
       case 'typing':
         if (state === 'chatting') {
           typingRow.hidden = false;
           clearTimeout(typingTimer);
-          typingTimer = setTimeout(() => {
-            typingRow.hidden = true;
-          }, 2600);
+          typingTimer = setTimeout(() => { typingRow.hidden = true; }, 2600);
         }
         break;
-
       case 'partner_left': {
         const reason = msg.reason;
-        if (reason === 'skip') {
-          goIdle({ title: 'الطرف الآخر انتقل لمحادثة أخرى', text: 'اضغط للبحث عن شخص جديد.' });
-        } else if (reason === 'disconnect') {
-          goIdle({ title: 'الطرف الآخر غادر المحادثة', text: 'اضغط للبحث عن شخص جديد.' });
-        } else {
-          goIdle({ title: 'انتهت المحادثة', text: 'اضغط لبدء محادثة جديدة مع شخص آخر.' });
-        }
+        hideNetBanner();
+        if (reason === 'skip') goIdle({ title: t('partnerSkip'), text: t('partnerSkipDesc') });
+        else if (reason === 'disconnect') goIdle({ title: t('partnerDisconnect'), text: t('partnerDisconnectDesc') });
+        else goIdle({ title: t('ended'), text: t('endedDesc') });
         break;
       }
-
-      case 'reported':
-        toast('تم إرسال البلاغ، مش هتتطابق مع الشخص ده تاني.');
+      case 'peer_net':
+        if (msg.status === 'bad') showNetBanner(t('netBad'));
+        else hideNetBanner();
         break;
-
+      case 'reported':
+        toast(t('reportedToast'));
+        break;
+      case 'friend_request': {
+        const from = msg.from || {};
+        friendReqText.textContent = t('friendReqFrom', { name: from.name || t('stranger') });
+        friendReqModal.hidden = false;
+        break;
+      }
+      case 'friend_added': {
+        const f = msg.friend || {};
+        addFriendLocal({ friendId: msg.friendId, name: f.name || t('stranger'), gender: f.gender || 'boy' });
+        friendCodeValue.textContent = msg.friendId || '—';
+        friendCodeModal.hidden = false;
+        toast(t('friendAdded', { name: f.name || t('stranger') }));
+        break;
+      }
+      case 'friend_declined':
+        toast(t('friendRequestDeclined'));
+        break;
       case 'idle':
         goIdle();
         break;
-
       case 'error':
-        if (msg.code === 'age_required') {
-          try {
-            localStorage.removeItem(AGE_KEY);
-          } catch {
-            /* تجاهل */
-          }
-          ageGate.hidden = false;
-        } else if (msg.code === 'slow_down') {
-          toast('على مهلك! استنى لحظة بين الرسائل.');
-        } else if (msg.code === 'too_long') {
-          toast('الرسالة طويلة جدًا.');
-        }
-        break;
-
-      default:
+        if (msg.code === 'age_required') { localStorage.removeItem('tayf:age'); ageGate.hidden = false; }
+        else if (msg.code === 'slow_down') toast(t('slowDown'));
+        else if (msg.code === 'too_long') toast(t('tooLong'));
+        else if (msg.code === 'friend_not_found') toast(t('friendNotFound'));
         break;
     }
   }
 
-  /* ------------------------------ التهيئة ------------------------------ */
-  yearEl.textContent = ar(new Date().getFullYear());
-  ageGate.hidden = ageConfirmed();
+  /* =============================== اللغة والثيم =============================== */
+  $('langBtn').addEventListener('click', toggleLang);
+  $('chatLangBtn').addEventListener('click', toggleLang);
+  $('themeBtn').addEventListener('click', toggleTheme);
+  $('themeBtnChat').addEventListener('click', toggleTheme);
 
-  // اتصال خفيف في الخلفية فقط لتحديث عدّاد «متصل الآن» في الصفحة الرئيسية
-  ensureSocket().catch(() => {
-    /* لو فشل، هنعيد المحاولة عند الضغط على «ابدأ الدردشة» */
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      if (!rxPicker.hidden) closeReactionPicker();
+      else if (!reportModal.hidden) reportModal.hidden = true;
+      else if (!friendsModal.hidden) friendsModal.hidden = true;
+      else if (!friendCodeModal.hidden) friendCodeModal.hidden = true;
+      else if (!friendReqModal.hidden) { friendReqModal.hidden = true; send({ type:'friend_response', accept:false }); }
+    }
   });
+
+  /* =============================== بدء التشغيل =============================== */
+  applyLang();
+  yearEl.textContent = ar(new Date().getFullYear());
+
+  if (localStorage.getItem('tayf:age') !== 'yes') {
+    ageGate.hidden = false;
+  } else if (!getProfile() || !getProfile().birth) {
+    showProfileGate();
+  }
+
+  // عدّاد المتصلين بدون دخول للدردشة
+  ensureSocket().catch(() => {});
+
 })();

@@ -3,34 +3,34 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>الدعم والمساعدة | غريبين</title>
-  <meta name="description" content="الدعم والمساعدة في موقع غريبين: حلول سريعة للمشاكل الشائعة وطريقة التواصل معنا." />
-  <meta name="theme-color" content="#FBF5EB" />
+  <title>الدعم والمساعدة | طيف</title>
+  <meta name="description" content="الدعم والمساعدة في طيف: حلول سريعة للمشاكل الشائعة وطريقة التواصل معنا." />
+  <meta name="theme-color" content="#0D1A19" />
   <link rel="icon" type="image/svg+xml" href="icon.svg" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800;900&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800;900&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="css/style.css" />
 </head>
-<body>
+<body data-title-ar="الدعم والمساعدة | طيف" data-title-en="Support | Tayf">
   <header class="site-header">
     <div class="container header-inner">
-      <a class="brand" href="/" aria-label="غريبين — الصفحة الرئيسية">
+      <a class="brand" href="/" aria-label="طيف — الصفحة الرئيسية">
         <svg class="brand-logo" viewBox="0 0 48 48" aria-hidden="true">
-          <rect x="3" y="6" width="28" height="21" rx="9" fill="#0E5C4A"/>
-          <path d="M10 27 L9 34 L17 28 Z" fill="#0E5C4A"/>
-          <rect x="19" y="19" width="26" height="19" rx="8" fill="#F0684A"/>
-          <path d="M37 38 L39 44 L31 38 Z" fill="#F0684A"/>
-          <circle cx="26" cy="28.5" r="1.8" fill="#FFFDF8"/>
-          <circle cx="32" cy="28.5" r="1.8" fill="#FFFDF8"/>
-          <circle cx="38" cy="28.5" r="1.8" fill="#FFFDF8"/>
+          <defs><linearGradient id="logoG" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#7BE0C0"/><stop offset="100%" stop-color="#5BC4FF"/></linearGradient></defs>
+          <path d="M24 5c-9.4 0-17 7.4-17 16.6 0 6.3 3.5 11.8 8.7 14.6L13 43l7.1-3.6c1.2.3 2.5.4 3.9.4 9.4 0 17-7.4 17-16.6C41 12.4 33.4 5 24 5Z" fill="url(#logoG)"/>
+          <circle cx="18.5" cy="21.5" r="2.6" fill="#0D1A19"/>
+          <circle cx="29.5" cy="21.5" r="2.6" fill="#0D1A19"/>
+          <path d="M20 29c2.4 2 5.6 2 8 0" fill="none" stroke="#0D1A19" stroke-width="2" stroke-linecap="round"/>
         </svg>
-        <span>غريبين</span>
+        <span data-i18n="brand">طيف</span>
       </a>
       <nav class="site-nav" aria-label="التنقل الرئيسي">
-        <a href="/#faq">الأسئلة الشائعة</a>
-        <a href="/terms">الشروط</a>
-        <a href="/privacy">الخصوصية</a>
+        <a href="/#faq" data-i18n="navFaq">الأسئلة الشائعة</a>
+        <a href="/terms" data-i18n="navTerms">الشروط</a>
+        <a href="/privacy" data-i18n="navPrivacy">الخصوصية</a>
+        <button type="button" class="icon-btn theme-btn" id="legalTheme" aria-label="تبديل المظهر" title="تبديل المظهر">☀️</button>
+        <button type="button" class="lang-btn" id="legalLang" aria-label="Change language">EN</button>
       </nav>
     </div>
   </header>
@@ -38,34 +38,80 @@
   <main class="legal">
     <div class="container narrow">
       <article class="legal-card">
-        <h1>الدعم والمساعدة</h1>
-        <p class="updated">إحنا هنا عشان نساعدك.</p>
+        <div class="ar-only">
+          <h1>الدعم والمساعدة</h1>
+          <p class="updated">إحنا هنا عشان نساعدك.</p>
 
-        <h2>البحث عن شخص بياخد وقت؟</h2>
-        <p>لما يكون في عدد قليل من الزوار المتصلين، ممكن تستنى شوية لحد ما يظهر شخص تاني. سيب الصفحة مفتوحة وهتتطابق أول ما حد يدخل. متفتحش أكتر من نافذة في نفس الوقت عشان ماتشتتش المطابقة.</p>
+          <h2>البحث عن شخص بياخد وقت؟</h2>
+          <p>لو عدد الزوار المتصلين قليل، استنى شوية وهتتطابق أول ما حد يدخل. سيب الصفحة مفتوحة، ومتفتحش أكتر من نافذة في نفس الوقت عشان المطابقة ماتتشتتش.</p>
 
-        <h2>المحادثة اتقطعت فجأة</h2>
-        <p>لو الطرف الآخر قفل الصفحة أو النت عنده فصل، هتظهر لك رسالة إن المحادثة انتهت. اضغط «ابدأ الدردشة» وهنوصلك بشخص جديد على طول.</p>
+          <h2>النت مش حلو عند الطرف الاخر؟</h2>
+          <p>هتظهر رسالة: «النت مش حلو عند الطرف الاخر برجاء الانتظار ...». المحادثة مش هتقلب ولا هتتغير — استنى شوية. لو النت رجع، هترجع للمحادثة نفسها تاني. ولو الطرف الآخر غادر فعلًا، هتقدر تبدأ محادثة جديدة بضغطة واحدة.</p>
 
-        <h2>مش قادر أبدأ الدردشة</h2>
-        <ul>
-          <li>اتأكد إنك أكدت إن عمرك ١٨ سنة أو أكثر.</li>
-          <li>اتأكد إن اتصالك بالإنترنت شغال، وجرّب تحدّث الصفحة.</li>
-          <li>لو بتستخدم شبكة عمل أو فلتر إنترنت، ممكن يكون الويب سوكِت محجوب.</li>
-        </ul>
+          <h2>المحادثة اتقطعت فجأة</h2>
+          <p>طيف بيحاول يعيد وصلك تاني تلقائيًا خلال ثوانٍ. من غير ما تعمل حاجة، هتلاقي نفس المحادثة رجعت. لو ما رجعتش، اضغط «ابدأ الدردشة» وهنوصلك بشخص جديد.</p>
 
-        <h2>الإبلاغ عن شخص</h2>
-        <p>أثناء المحادثة اضغط زر «إبلاغ» واختار السبب. البلاغ بيقفل المحادثة فورًا ومش هتتطابق مع الشخص ده تاني. لو شخص بيضايقك، استخدم «تخطَّ» فورًا ومتشاركش معاه أي بيانات شخصية.</p>
+          <h2>مش قادر أبدأ الدردشة</h2>
+          <ul>
+            <li>اتأكد إنك كتبت اسمك واخترت جنسك وحددت تاريخ ميلادك (١٨ سنة أو أكثر).</li>
+            <li>اتأكد إن اتصالك بالإنترنت شغال، وجرّب تحدّث الصفحة.</li>
+            <li>لو بتستخدم شبكة عمل أو فلتر إنترنت، ممكن يكون الويب سوكِت محجوب.</li>
+          </ul>
 
-        <h2>الخصوصية</h2>
-        <p>فكرّك: إحنا مش بنحفظ رسائلك ومفيش تسجيل ولا حساب. تفاصيل أكتر في <a href="/privacy">سياسة الخصوصية</a>.</p>
+          <h2>الأصدقاء</h2>
+          <p>اضغط «أضف صديق» أثناء المحادثة ولما الطرف الآخر يوافق، هتلاقي كود الصداقة محفوظ عندكم الاتنين. افتح «الأصدقاء» واختار صديق عشان تبدأ معاه دردشة لما يكون متصل.</p>
 
-        <h2>لسه محتاج مساعدة؟</h2>
-        <p>ابعت لنا على البريد الإلكتروني: <a href="mailto:support@example.com">support@example.com</a> (بدّل العنوان ببريدك الحقيقي قبل نشر الموقع).</p>
+          <h2>الإبلاغ عن شخص</h2>
+          <p>أثناء المحادثة اضغط زر «إبلاغ» واختار السبب. البلاغ بيقفل المحادثة فورًا ومش هتتطابق مع الشخص ده تاني. لو شخص بيضايقك، استخدم «تخطَّ» فورًا ومتشاركش معاه أي بيانات شخصية.</p>
 
-        <div class="legal-cta">
-          <a class="btn btn-primary" href="/">العودة للرئيسية</a>
-          <a class="btn btn-ghost" href="/terms">الشروط والأحكام</a>
+          <h2>الخصوصية</h2>
+          <p>فكرّك: إحنا مش بنحفظ رسائلك ومفيش تسجيل ولا حساب. تفاصيل أكتر في <a href="/privacy">سياسة الخصوصية</a>.</p>
+
+          <h2>لسه محتاج مساعدة؟</h2>
+          <p>ابعت لنا على البريد الإلكتروني: <a href="mailto:support@example.com">support@example.com</a> (بدّل العنوان ببريدك الحقيقي قبل النشر الرسمي).</p>
+
+          <div class="legal-cta">
+            <a class="btn btn-primary" href="/" data-i18n="home">العودة للرئيسية</a>
+            <a class="btn btn-ghost" href="/terms">الشروط والأحكام</a>
+          </div>
+        </div>
+
+        <div class="en-only" hidden>
+          <h1>Support</h1>
+          <p class="updated">We're here to help.</p>
+
+          <h2>Is finding someone taking a while?</h2>
+          <p>When few people are online, just wait a moment and you'll be matched as soon as someone joins. Keep the page open, and avoid opening more than one window so matching doesn't get confused.</p>
+
+          <h2>The other person's internet isn't great</h2>
+          <p>You'll see: “The other person's internet isn't great right now. Please wait ...”. The chat won't flip or change — just wait a moment. If their connection comes back, you'll return to the same chat. If they really left, you can start a new chat with one tap.</p>
+
+          <h2>The chat dropped suddenly</h2>
+          <p>Tayf tries to reconnect you automatically within seconds. You'll find the same chat restored without doing anything. If it doesn't come back, press “Start chatting” and we'll match you with someone new.</p>
+
+          <h2>I can't start chatting</h2>
+          <ul>
+            <li>Make sure you entered your name, picked your gender and set your birth date (18 or older).</li>
+            <li>Check your internet connection and try refreshing the page.</li>
+            <li>On a work network or filtered connection, WebSockets may be blocked.</li>
+          </ul>
+
+          <h2>Friends</h2>
+          <p>Press “Add friend” during a chat. Once the other person accepts, a friend code is saved on both devices. Open “Friends” and pick someone to start a private chat whenever they're online.</p>
+
+          <h2>Reporting someone</h2>
+          <p>During a chat, press “Report” and choose a reason. Reporting ends the chat right away and you won't be matched with that person again. If someone bothers you, use “Skip” immediately and never share personal details.</p>
+
+          <h2>Privacy</h2>
+          <p>Remember: messages are never stored and there's no sign-up or account. See the <a href="/privacy">privacy policy</a> for details.</p>
+
+          <h2>Still need help?</h2>
+          <p>Email us at <a href="mailto:support@example.com">support@example.com</a> (replace with your real address before the official launch).</p>
+
+          <div class="legal-cta">
+            <a class="btn btn-primary" href="/" data-i18n="home">Back home</a>
+            <a class="btn btn-ghost" href="/terms">Terms and conditions</a>
+          </div>
         </div>
       </article>
     </div>
@@ -74,19 +120,20 @@
   <footer class="site-footer">
     <div class="container footer-inner">
       <div>
-        <a class="brand brand--footer" href="/"><span>غريبين</span></a>
-        <p class="footer-tag">رسائلك تُنقل بينك وبين الطرف الآخر ولا تُحفظ.</p>
+        <a class="brand brand--footer" href="/"><span data-i18n="brand">طيف</span></a>
+        <p class="footer-tag" data-i18n="footerTag">همسة بين غرباء. ورسائلك ما بتتخزنش.</p>
       </div>
       <nav class="footer-nav" aria-label="روابط التذييل">
-        <a href="/terms">الشروط</a>
-        <a href="/privacy">الخصوصية</a>
-        <a href="/support">الدعم</a>
-        <a href="/#faq">الأسئلة الشائعة</a>
+        <a href="/terms" data-i18n="navTerms">الشروط</a>
+        <a href="/privacy" data-i18n="navPrivacy">الخصوصية</a>
+        <a href="/support" data-i18n="navSupport">الدعم</a>
+        <a href="/#faq" data-i18n="navFaq">الأسئلة الشائعة</a>
       </nav>
     </div>
     <div class="container footer-bottom">
-      <span>© ٢٠٢٦ غريبين. للبالغين فقط (+١٨).</span>
+      <span>© ٢٠٢٦ <span data-i18n="brand">طيف</span>. <span data-i18n="footerCopy">للبالغين فقط (+١٨).</span></span>
     </div>
   </footer>
+  <script src="js/legal.js"></script>
 </body>
 </html>

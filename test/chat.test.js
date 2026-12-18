@@ -73,12 +73,14 @@ const assertNone = async (c, type) => {
   // 1) لا يمكن الدخول بدون تأكيد السن
   A.json({ type: 'join' });
   assert.equal((await assertNext(A, 'error')).code, 'age_required');
+  A.json({ type: 'join', ageOk: true });
+  assert.equal((await assertNext(A, 'error')).code, 'birth_required');
   await assertNone(A, 'waiting');
 
   // 2) مطابقة A مع B
-  A.json({ type: 'join', ageOk: true });
+  A.json({ type: 'join', ageOk: true, birthOk: true });
   await assertNext(A, 'waiting');
-  B.json({ type: 'join', ageOk: true });
+  B.json({ type: 'join', ageOk: true, birthOk: true });
   await assertNext(A, 'matched');
   await assertNext(B, 'matched');
   A.clear();
@@ -109,7 +111,7 @@ const assertNone = async (c, type) => {
   B.json({ type: 'skip' });
   assert.equal((await assertNext(A, 'partner_left')).reason, 'skip');
   await assertNext(B, 'waiting');
-  C.json({ type: 'join', ageOk: true });
+  C.json({ type: 'join', ageOk: true, birthOk: true });
   await assertNext(B, 'matched');
   await assertNext(C, 'matched');
   [A, B, C].forEach((c) => c.clear());
@@ -121,7 +123,7 @@ const assertNone = async (c, type) => {
   await assertNext(B, 'waiting');
 
   // 8) A ينضم: يتطابق مع B، وC لا يتطابق مع B مرة أخرى
-  A.json({ type: 'join', ageOk: true });
+  A.json({ type: 'join', ageOk: true, birthOk: true });
   await assertNext(A, 'matched');
   await assertNext(B, 'matched');
   await assertNone(C, 'matched');
@@ -134,9 +136,9 @@ const assertNone = async (c, type) => {
   // 10) A وC يبدآن بحثًا جديدًا فيتطابقان (لا بلاغ بينهما)
   A.clear();
   C.clear();
-  A.json({ type: 'join', ageOk: true });
+  A.json({ type: 'join', ageOk: true, birthOk: true });
   await assertNext(A, 'waiting');
-  C.json({ type: 'join', ageOk: true });
+  C.json({ type: 'join', ageOk: true, birthOk: true });
   await assertNext(A, 'matched');
   await assertNext(C, 'matched');
 
@@ -145,9 +147,35 @@ const assertNone = async (c, type) => {
   await assertNext(A, 'idle');
   assert.equal((await assertNext(C, 'partner_left')).reason, 'skip');
 
-  // 12) إغلاق كل الاتصالات
+  // 12) انقطاع النت ثم رجوع لنفس المحادثة بنفس معرّف الجهاز
+  const M = new FakeSocket('M', '10.0.0.7');
+  const N = new FakeSocket('N', '10.0.0.8');
+  await tick();
+  M.clear(); N.clear();
+  M.json({ type: 'join', ageOk: true, birthOk: true, name: 'مريم', gender: 'girl', deviceId: 'dev-m' });
+  N.json({ type: 'join', ageOk: true, birthOk: true, name: 'زيد', gender: 'boy', deviceId: 'dev-n' });
+  await assertNext(M, 'matched');
+  await assertNext(N, 'matched');
+  M.clear(); N.clear();
+  N.close();
+  assert.equal((await assertNext(M, 'peer_net')).status, 'bad');
+  await assertNone(M, 'partner_left');
+
+  const N2 = new FakeSocket('N2', '10.0.0.8');
+  await tick();
+  N2.clear();
+  N2.json({ type: 'join', ageOk: true, birthOk: true, name: 'زيد', gender: 'boy', deviceId: 'dev-n' });
+  const m2 = await assertNext(M, 'matched');
+  const n2 = await assertNext(N2, 'matched');
+  assert.equal(m2.resumed, true);
+  assert.equal(n2.resumed, true);
+  assert.equal((await assertNext(M, 'peer_net')).status, 'ok');
+
+  // 13) إغلاق كل الاتصالات
   A.close();
   C.close();
+  M.close();
+  N2.close();
   await tick();
 
   console.log('✓ كل الاختبارات نجحت');

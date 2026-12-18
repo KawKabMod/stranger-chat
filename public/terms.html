@@ -3,34 +3,32 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>الشروط والأحكام | غريبين</title>
-  <meta name="description" content="شروط وأحكام استخدام موقع غريبين للدردشة العشوائية المجهولة." />
-  <meta name="theme-color" content="#FBF5EB" />
+  <title>الشروط والأحكام | طيف</title>
+  <meta name="description" content="شروط وأحكام استخدام موقع طيف للدردشة العشوائية المجهولة." />
+  <meta name="theme-color" content="#F7F4EC" />
   <link rel="icon" type="image/svg+xml" href="icon.svg" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800;900&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800;900&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="css/style.css" />
 </head>
-<body>
+<body data-title-ar="الشروط والأحكام | طيف" data-title-en="Terms | Tayf">
   <header class="site-header">
     <div class="container header-inner">
-      <a class="brand" href="/" aria-label="غريبين — الصفحة الرئيسية">
+      <a class="brand" href="/" aria-label="طيف — الصفحة الرئيسية">
         <svg class="brand-logo" viewBox="0 0 48 48" aria-hidden="true">
-          <rect x="3" y="6" width="28" height="21" rx="9" fill="#0E5C4A"/>
-          <path d="M10 27 L9 34 L17 28 Z" fill="#0E5C4A"/>
-          <rect x="19" y="19" width="26" height="19" rx="8" fill="#F0684A"/>
-          <path d="M37 38 L39 44 L31 38 Z" fill="#F0684A"/>
-          <circle cx="26" cy="28.5" r="1.8" fill="#FFFDF8"/>
-          <circle cx="32" cy="28.5" r="1.8" fill="#FFFDF8"/>
-          <circle cx="38" cy="28.5" r="1.8" fill="#FFFDF8"/>
+          <path d="M24 5c-9.4 0-17 7.4-17 16.6 0 6.3 3.5 11.8 8.7 14.6L13 43l7.1-3.6c1.2.3 2.5.4 3.9.4 9.4 0 17-7.4 17-16.6C41 12.4 33.4 5 24 5Z" fill="#7BE0C0"/>
+          <circle cx="18.5" cy="21.5" r="2.6" fill="#12211E"/><circle cx="29.5" cy="21.5" r="2.6" fill="#12211E"/>
+          <path d="M20 29c2.4 2 5.6 2 8 0" fill="none" stroke="#12211E" stroke-width="2" stroke-linecap="round"/>
         </svg>
-        <span>غريبين</span>
+        <span data-i18n="brand">طيف</span>
       </a>
       <nav class="site-nav" aria-label="التنقل الرئيسي">
-        <a href="/#faq">الأسئلة الشائعة</a>
-        <a href="/terms">الشروط</a>
-        <a href="/privacy">الخصوصية</a>
+        <a href="/#faq" data-i18n="navFaq">الأسئلة الشائعة</a>
+        <a href="/terms" data-i18n="navTerms">الشروط</a>
+        <a href="/privacy" data-i18n="navPrivacy">الخصوصية</a>
+        <button type="button" class="icon-btn theme-btn" id="legalTheme" aria-label="تبديل المظهر" title="تبديل المظهر">☀️</button>
+        <button type="button" class="lang-btn" id="legalLang" aria-label="Change language">EN</button>
       </nav>
     </div>
   </header>
@@ -38,42 +36,70 @@
   <main class="legal">
     <div class="container narrow">
       <article class="legal-card">
-        <h1>الشروط والأحكام</h1>
-        <p class="updated">آخر تحديث: ديسمبر ٢٠٢٦</p>
+        <div class="ar-only">
+          <h1>الشروط والأحكام</h1>
+          <p class="updated">آخر تحديث: ديسمبر ٢٠٢٦</p>
+          <p>أهلًا بك في «طيف». باستخدامك الموقع أو الضغط على «ابدأ الدردشة» أنت توافق على هذه الشروط. لو مش موافق عليها، من فضلك متستخدمش الموقع.</p>
+          <h2>١. السن القانوني</h2>
+          <p>الموقع مخصص للبالغين فقط: لازم يكون عمرك ١٨ سنة أو أكثر. باستخدامك الموقع أنت بتأكد إن عمرك ١٨ سنة أو أكبر.</p>
+          <h2>٢. طبيعة الخدمة</h2>
+          <p>«طيف» خدمة دردشة نصية عشوائية مجهولة تربطك بشخص واحد فقط في كل محادثة. تقدر تكتب اسمك وتختار جنسك، وتقدر تضيف شخص عجبه كصديق عشان تقابله تاني. الخدمة مجانية، ومفيش تسجيل أو حساب، ومفيش صور أو ملفات أو مكالمات.</p>
+          <h2>٣. سلوك المستخدم</h2>
+          <p>أنت مسؤول بالكامل عن الرسائل والردود التي ترسلها. يُمنع:</p>
+          <ul>
+            <li>السب والإهانة والتنمر والتحرش أو أي محتوى جنسي صريح.</li>
+            <li>التهديد بالعنف أو إيذاء النفس أو التحريض عليه.</li>
+            <li>انتحال شخصية الآخرين أو نشر بيانات شخصية عن أي شخص دون موافقته.</li>
+            <li>الترويج للاحتيال أو الرسائل المزعجة أو الروابط الضارة أو أي نشاط غير قانوني.</li>
+            <li>محاولة إيذاء الخدمة أو تعطيلها أو استخدامها بطرق آلية مفرطة.</li>
+          </ul>
+          <h2>٤. التخطي والإبلاغ</h2>
+          <p>تقدر تخطّي أي محادثة في أي وقت، وتقدر تبلّغ عن أي شخص أساء لك. البلاغ بيقفل المحادثة فورًا ويمنع إعادة مطابقتك مع الشخص المُبلَّغ عنه. البلاغات الكيدية أو المتكررة بدون سبب قد تؤدي لمنعك من استخدام الخدمة.</p>
+          <h2>٥. الأصدقاء</h2>
+          <p>إضافة صديق بتتم بموافقة الطرفين. كود الصداقة بيُحفظ على جهازك عشان ترجعوا لبعض، والدردشة الخاصة زيها زي الدردشة العشوائية: الرسائل لا تُحفظ. تقدر توقف محادثة الصديق في أي وقت بزر تخطَّ.</p>
+          <h2>٦. المحتوى والمسؤولية</h2>
+          <p>المحادثات تجري مباشرة بين المستخدمين، وإدارة الموقع لا تراجع الرسائل قبل إرسالها ولا تخزنها. لذلك لا نضمن سلوك المستخدمين الآخرين، واستخدامك للخدمة على مسؤوليتك الشخصية. ننصح دائمًا بعدم مشاركة معلومات شخصية أو حسابات أو بيانات دفع مع أي شخص.</p>
+          <h2>٧. تعديل الخدمة أو إيقافها</h2>
+          <p>من حقنا تعديل الخدمة أو إيقافها مؤقتًا أو نهائيًا أو تعديل هذه الشروط في أي وقت، وسننشر أي تعديلات على هذه الصفحة.</p>
+          <h2>٨. التواصل</h2>
+          <p>لأي استفسار بخصوص الشروط تقدر تتواصل معنا من خلال <a href="/support">صفحة الدعم</a>.</p>
+          <div class="legal-cta">
+            <a class="btn btn-primary" href="/" data-i18n="home">العودة للرئيسية</a>
+            <a class="btn btn-ghost" href="/privacy">سياسة الخصوصية</a>
+          </div>
+        </div>
 
-        <p>أهلًا بك في «غريبين». باستخدامك الموقع أو الضغط على «ابدأ الدردشة» أنت توافق على هذه الشروط. لو مش موافق عليها، من فضلك متستخدمش الموقع.</p>
-
-        <h2>١. السن القانوني</h2>
-        <p>الموقع مخصص للبالغين فقط: لازم يكون عمرك ١٨ سنة أو أكثر. باستخدامك الموقع أنت بتأكد إن عمرك ١٨ سنة أو أكبر. لو اكتشفنا إن حسابًا أو استخدامًا مخالف لذلك، من حقنا نمنع الوصول فورًا.</p>
-
-        <h2>٢. طبيعة الخدمة</h2>
-        <p>«غريبين» خدمة دردشة نصية عشوائية مجهولة تربطك بشخص واحد فقط في كل محادثة. الخدمة مجانية، ولا تتطلب تسجيلًا أو حسابًا، ولا تتيح مشاركة الصور أو الملفات أو المكالمات.</p>
-
-        <h2>٣. سلوك المستخدم</h2>
-        <p>أنت مسؤول بالكامل عن الرسائل التي ترسلها. يُمنع منعًا باتًا:</p>
-        <ul>
-          <li>السب والإهانة والتنمر والتحرش أو أي محتوى جنسي صريح.</li>
-          <li>التهديد بالعنف أو إيذاء النفس أو التحريض عليه.</li>
-          <li>انتحال شخصية الآخرين أو نشر بيانات شخصية عن أي شخص دون موافقته.</li>
-          <li>الترويج للاحتيال أو الرسائل المزعجة أو الروابط الضارة أو أي نشاط غير قانوني.</li>
-          <li>محاولة إيذاء الخدمة أو تعطيلها أو استخدامها بطرق آلية مفرطة.</li>
-        </ul>
-
-        <h2>٤. التخطي والإبلاغ</h2>
-        <p>تقدر تخطّي أي محادثة في أي وقت، وتقدر تبلّغ عن أي شخص أساء لك. البلاغ بيقفل المحادثة فورًا ولمنع إعادة مطابقتك مع الشخص المُبلَّغ عنه. البلاغات الكيدية أو المتكررة بدون سبب قد تؤدي لمنعك من استخدام الخدمة.</p>
-
-        <h2>٥. المحتوى والمسؤولية</h2>
-        <p>المحادثات تجري مباشرة بين المستخدمين، وإدارة الموقع لا تراجع الرسائل قبل إرسالها ولا تخزنها. لذلك لا نضمن سلوك المستخدمين الآخرين، واستخدامك للخدمة يكون على مسؤوليتك الشخصية. ننصح دائمًا بعدم مشاركة معلومات شخصية أو حسابات أو بيانات دفع مع أي شخص.</p>
-
-        <h2>٦. تعديل الخدمة أو إيقافها</h2>
-        <p>من حقنا تعديل الخدمة أو إيقافها مؤقتًا أو نهائيًا أو تعديل هذه الشروط في أي وقت، وسننشر أي تعديلات على هذه الصفحة.</p>
-
-        <h2>٧. التواصل</h2>
-        <p>لأي استفسار بخصوص الشروط تقدر تتواصل معنا من خلال <a href="/support">صفحة الدعم</a>.</p>
-
-        <div class="legal-cta">
-          <a class="btn btn-primary" href="/">العودة للرئيسية</a>
-          <a class="btn btn-ghost" href="/privacy">سياسة الخصوصية</a>
+        <div class="en-only" hidden>
+          <h1>Terms and Conditions</h1>
+          <p class="updated">Last updated: December 2026</p>
+          <p>Welcome to Tayf. By using the site or pressing “Start chatting” you agree to these terms. If you don’t agree, please don’t use the site.</p>
+          <h2>1. Age</h2>
+          <p>This site is for adults only: you must be 18 or older. By using it you confirm that you are 18 or over.</p>
+          <h2>2. The service</h2>
+          <p>Tayf is an anonymous random text chat that connects you with one person at a time. You can write a name and pick a gender, and you can add someone you liked as a friend to find them again. It’s free, with no account, and no photos, files, or calls.</p>
+          <h2>3. User conduct</h2>
+          <p>You are fully responsible for the messages and reactions you send. The following are forbidden:</p>
+          <ul>
+            <li>Insults, bullying, harassment, or explicit sexual content.</li>
+            <li>Threats of violence, self-harm, or incitement.</li>
+            <li>Impersonating others or sharing personal data without consent.</li>
+            <li>Fraud, spam, harmful links, or any illegal activity.</li>
+            <li>Attempting to break, disable, or abuse the service with automation.</li>
+          </ul>
+          <h2>4. Skip and report</h2>
+          <p>You can skip any chat at any time and report anyone who mistreats you. A report ends the chat immediately and prevents you from being matched with that person again. Repeated or false reports may get you banned.</p>
+          <h2>5. Friends</h2>
+          <p>Adding a friend requires both sides to agree. The friend code is kept on your device so you can find each other again. Friend chats are like random chats: messages are not stored. You can end a friend chat any time with Skip.</p>
+          <h2>6. Content and responsibility</h2>
+          <p>Chats happen directly between users. We don’t review messages before they’re sent and we don’t store them. We can’t guarantee other users’ behaviour, so use the service at your own risk. Never share personal info, accounts, or payment details.</p>
+          <h2>7. Changes</h2>
+          <p>We may modify or suspend the service, or update these terms, at any time. Updates will be posted here.</p>
+          <h2>8. Contact</h2>
+          <p>For questions about the terms, use our <a href="/support">support page</a>.</p>
+          <div class="legal-cta">
+            <a class="btn btn-primary" href="/" data-i18n="home">Back home</a>
+            <a class="btn btn-ghost" href="/privacy">Privacy policy</a>
+          </div>
         </div>
       </article>
     </div>
@@ -82,19 +108,20 @@
   <footer class="site-footer">
     <div class="container footer-inner">
       <div>
-        <a class="brand brand--footer" href="/"><span>غريبين</span></a>
-        <p class="footer-tag">رسائلك تُنقل بينك وبين الطرف الآخر ولا تُحفظ.</p>
+        <a class="brand brand--footer" href="/"><span data-i18n="brand">طيف</span></a>
+        <p class="footer-tag" data-i18n="footerTag">همسة بين غرباء. ورسائلك ما بتتخزنش.</p>
       </div>
       <nav class="footer-nav" aria-label="روابط التذييل">
-        <a href="/terms">الشروط</a>
-        <a href="/privacy">الخصوصية</a>
-        <a href="/support">الدعم</a>
-        <a href="/#faq">الأسئلة الشائعة</a>
+        <a href="/terms" data-i18n="navTerms">الشروط</a>
+        <a href="/privacy" data-i18n="navPrivacy">الخصوصية</a>
+        <a href="/support" data-i18n="navSupport">الدعم</a>
+        <a href="/#faq" data-i18n="navFaq">الأسئلة الشائعة</a>
       </nav>
     </div>
     <div class="container footer-bottom">
-      <span>© ٢٠٢٦ غريبين. للبالغين فقط (+١٨).</span>
+      <span>© ٢٠٢٦ <span data-i18n="brand">طيف</span>. <span data-i18n="footerCopy">للبالغين فقط (+١٨).</span></span>
     </div>
   </footer>
+  <script src="js/legal.js"></script>
 </body>
 </html>

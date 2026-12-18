@@ -1,8 +1,8 @@
 'use strict';
 
 /**
- * اختبار واجهة الصفحة الرئيسية بدون متصفح:
- * نشغّل public/js/app.js داخل DOM وWebSocket وهميين ونتأكد من انتقالات الحالة.
+ * اختبار واجهة طيف بدون متصفح:
+ * DOM وWebSocket وهميان، ونتأكد من اللغتين والثيم والملف والردود والأصدقاء ورسالة النت.
  */
 
 const assert = require('assert');
@@ -13,7 +13,13 @@ const vm = require('vm');
 const html = fs.readFileSync(path.join(__dirname, '..', 'public', 'index.html'), 'utf8');
 const appJs = fs.readFileSync(path.join(__dirname, '..', 'public', 'js', 'app.js'), 'utf8');
 const htmlIds = new Set([...html.matchAll(/id="([^"]+)"/g)].map((m) => m[1]));
+const rxEmojis = [...html.matchAll(/class="rx-opt" data-emoji="([^"]+)"/g)].map((m) => m[1]);
 
+const EXPECTED_REACTIONS = ['❤️', '😍', '😔', '😂', '🙂', '🫣', '🥲', '🙈', '🤍', '👍', '👌'];
+const NET_BAD_AR = 'النت مش حلو عند الطرف الاخر برجاء الانتظار ...';
+const NET_BAD_EN = "The other person's internet isn't great right now. Please wait ...";
+
+const allEls = [];
 class FakeEl {
   constructor(id, hidden = false) {
     this.id = id;
@@ -22,49 +28,92 @@ class FakeEl {
     this._innerHTML = '';
     this.className = '';
     this.value = '';
+    this.placeholder = '';
+    this.attributes = {};
+    this.dataset = {};
     this.children = [];
     this.listeners = {};
     this.parentElement = null;
+    this.style = {};
     this.scrollTop = 0;
     this.scrollHeight = 0;
     this.focused = false;
+    const classes = new Set();
+    this.classList = {
+      add: (c) => classes.add(c),
+      remove: (c) => classes.delete(c),
+      toggle: (c, force) => {
+        const on = force === undefined ? !classes.has(c) : Boolean(force);
+        if (on) classes.add(c); else classes.delete(c);
+        return on;
+      },
+      contains: (c) => classes.has(c),
+    };
+    allEls.push(this);
   }
-  get innerHTML() {
-    return this._innerHTML;
-  }
+  get innerHTML() { return this._innerHTML; }
   set innerHTML(value) {
     this._innerHTML = value;
     if (value === '') this.children = [];
   }
-  addEventListener(type, fn) {
-    (this.listeners[type] ||= []).push(fn);
+  getAttribute(k) { return this.attributes[k] !== undefined ? this.attributes[k] : null; }
+  setAttribute(k, v) {
+    this.attributes[k] = String(v);
+    if (k === 'data-i18n') this.datasetI18n = String(v);
   }
+  addEventListener(type, fn) { (this.listeners[type] ||= []).push(fn); }
   dispatch(type, event = {}) {
     event.preventDefault ||= () => {};
+    event.stopPropagation ||= () => {};
     event.target ||= this;
     for (const fn of this.listeners[type] || []) fn(event);
   }
-  appendChild(child) {
-    this.children.push(child);
-    return child;
-  }
-  focus() {
-    this.focused = true;
-  }
+  appendChild(child) { this.children.push(child); child.parentElement = this; return child; }
+  focus() { this.focused = true; }
   scrollIntoView() {}
-  querySelector() {
-    return { value: 'إزعاج' };
+  querySelector(selector) {
+    if (selector.includes('reason')) return { value: 'إزعاج' };
+    if (selector === '.rx-bar') return this.children.find((c) => c.className === 'rx-bar') || null;
+    if (selector.startsWith('.rx-')) {
+      const cls = selector.slice(1);
+      return this.children.find((c) => c.className.split(' ').includes(cls)) || null;
+    }
+    return null;
+  }
+  remove() {
+    if (!this.parentElement) return;
+    const i = this.parentElement.children.indexOf(this);
+    if (i !== -1) this.parentElement.children.splice(i, 1);
+    this.parentElement = null;
   }
 }
 
-const initiallyHidden = new Set(['ageGate', 'ageDenied', 'chatSection', 'searchRing', 'typingRow', 'chatForm', 'cancelSearchBtn', 'reportModal', 'toast']);
+const initiallyHidden = new Set([
+  'ageGate', 'ageDenied', 'profileGate', 'chatScreen', 'searchRing', 'typingRow',
+  'chatForm', 'chatBody', 'cancelSearchBtn', 'reportModal', 'rxPicker',
+  'friendReqModal', 'friendCodeModal', 'friendsModal', 'toast',
+]);
 const els = {};
 for (const id of htmlIds) els[id] = new FakeEl(id, initiallyHidden.has(id));
-els.reportBtn.parentElement = els.skipBtn.parentElement = els.headActions = new FakeEl('headActions');
+
+// انسخ وسم data-i18n / data-i18n-ph من HTML للعناصر الوهمية
+for (const m of html.matchAll(/data-i18n="([^"]+)"/g)) {
+  // نربطها بأول عنصر له id داخل نفس الوسم تقريبًا: يكفي لاختبار الترجمة العامة
+}
+for (const [id, el] of Object.entries(els)) {
+  if (id === 'netBannerText') el.setAttribute('data-i18n', 'netBad');
+  if (id === 'msgInput') el.setAttribute('data-i18n-ph', 'msgPlaceholder');
+}
+
+// أزرار الردود من ملف HTML
+for (const emoji of rxEmojis) {
+  const el = new FakeEl('rx-opt');
+  el.className = 'rx-opt';
+  el.setAttribute('data-emoji', emoji);
+}
 
 const created = [];
 const store = {};
-
 class FakeWebSocket {
   static OPEN = 1;
   static CONNECTING = 0;
@@ -75,49 +124,48 @@ class FakeWebSocket {
     this.listeners = {};
     created.push(this);
   }
-  addEventListener(type, fn) {
-    (this.listeners[type] ||= []).push(fn);
-  }
-  emit(type, event = {}) {
-    for (const fn of this.listeners[type] || []) fn(event);
-  }
-  open() {
-    this.readyState = 1;
-    this.emit('open');
-  }
-  send(data) {
-    this.sent.push(JSON.parse(data));
-  }
-  server(obj) {
-    this.emit('message', { data: JSON.stringify(obj) });
-  }
-  last(type) {
-    return [...this.sent].reverse().find((m) => m.type === type);
-  }
+  addEventListener(type, fn) { (this.listeners[type] ||= []).push(fn); }
+  emit(type, event = {}) { for (const fn of this.listeners[type] || []) fn(event); }
+  open() { this.readyState = 1; this.emit('open'); }
+  send(data) { this.sent.push(JSON.parse(data)); }
+  server(obj) { this.emit('message', { data: JSON.stringify(obj) }); }
+  last(type) { return [...this.sent].reverse().find((m) => m.type === type); }
 }
 
+const metaEl = { attrs: {}, setAttribute(k, v) { this.attrs[k] = v; }, getAttribute(k) { return this.attrs[k]; } };
 const document = {
+  title: '',
+  body: new FakeEl('body'),
+  documentElement: { lang: 'ar', dir: 'rtl', attrs: {}, setAttribute(k, v) { this.attrs[k] = v; }, getAttribute(k) { return this.attrs[k]; } },
   getElementById(id) {
     if (!els[id]) throw new Error('missing element id: ' + id);
     return els[id];
   },
-  createElement() {
-    return new FakeEl('created');
+  createElement() { return new FakeEl('created'); },
+  querySelector(selector) {
+    if (selector === 'meta[name="theme-color"]') return metaEl;
+    return null;
+  },
+  querySelectorAll(selector) {
+    if (selector === '.rx-opt') return allEls.filter((el) => el.className === 'rx-opt');
+    if (selector === '[data-i18n]') return allEls.filter((el) => el.getAttribute('data-i18n'));
+    if (selector === '[data-i18n-ph]') return allEls.filter((el) => el.getAttribute('data-i18n-ph'));
+    return [];
   },
   addEventListener() {},
 };
 
 const sandbox = {
   document,
-  window: {},
+  window: { scrollTo() {} },
   location: { protocol: 'http:', host: 'example.test' },
   localStorage: {
     getItem: (k) => (k in store ? store[k] : null),
-    setItem: (k, v) => (store[k] = String(v)),
-    removeItem: (k) => delete store[k],
+    setItem: (k, v) => { store[k] = String(v); },
+    removeItem: (k) => { delete store[k]; },
   },
   WebSocket: FakeWebSocket,
-  setTimeout: (fn) => 1,
+  setTimeout: () => 1,
   clearTimeout: () => {},
   console,
 };
@@ -125,101 +173,184 @@ const sandbox = {
 const tick = () => new Promise((r) => setImmediate(r));
 
 (async () => {
+  // 0)reaction set كما هو مطلوب بالترتيب
+  assert.deepEqual(rxEmojis, EXPECTED_REACTIONS);
+
   vm.runInNewContext(appJs, sandbox, { filename: 'app.js' });
   await tick();
 
-  // 1) بوابة السن ظاهرة لأول زيارة
+  // 1) بوابة السن والاتصال الخفيف عدّاد فقط
   assert.equal(els.ageGate.hidden, false);
-  assert.equal(created.length, 1, 'يفتح اتصالًا خفيفًا لعدّاد المتصلين');
+  assert.equal(created.length, 1);
   const ws = created[0];
   assert.equal(ws.url, 'ws://example.test/ws');
   ws.open();
-  assert.equal(ws.last('join'), undefined, 'لا ينضم تلقائيًا قبل الضغط');
+  assert.equal(ws.last('join'), undefined);
+  assert.equal(document.documentElement.getAttribute('data-theme'), 'dark');
 
   // 2) عدّاد المتصلين
   ws.server({ type: 'online', count: 12 });
   assert.equal(els.onlineCount.textContent, '١٢');
+  assert.equal(els.chatOnlineCount.textContent, '١٢');
 
-  // 3) رفض السن
+  // 3) رفض السن ثم تأكيده
   els.ageNo.dispatch('click');
   assert.equal(els.ageDenied.hidden, false);
   els.ageBack.dispatch('click');
   assert.equal(els.ageGate.hidden, false);
   els.ageYes.dispatch('click');
-  assert.equal(els.ageGate.hidden, true);
-  assert.equal(store['strangerchat:age'], 'yes');
+  assert.equal(store['tayf:age'], 'yes');
+  assert.equal(els.profileGate.hidden, false);
 
-  // 4) بدء الدردشة
+  // 4) الملف: اسم + جنس + تاريخ ميلاد (ورفض القاصر)
+  els.nameInput.value = 'نور';
+  els.genderGirl.dispatch('click');
+  els.birthInput.value = '2015-01-01';
+  els.profileSave.dispatch('click');
+  assert.equal(els.profileGate.hidden, false, 'قاصر لا يكمل');
+  assert.match(els.profileError.textContent, /١٨/);
+  els.birthInput.value = '1990-05-05';
+  els.profileSave.dispatch('click');
+  assert.equal(els.profileGate.hidden, true);
+  assert.deepEqual(JSON.parse(store['tayf:profile']), { name: 'نور', gender: 'girl', birth: '1990-05-05' });
+
+  // 5) زر الثيم
+  els.themeBtn.dispatch('click');
+  assert.equal(document.documentElement.getAttribute('data-theme'), 'light');
+  assert.equal(store['tayf:theme'], 'light');
+  assert.equal(els.themeBtn.textContent, '🌙');
+  els.themeBtn.dispatch('click');
+  assert.equal(document.documentElement.getAttribute('data-theme'), 'dark');
+
+  // 6) بدء الدردشة يملأ الشاشة ويرسل الملف + تأكيد الميلاد
   els.startBtn.dispatch('click');
   await tick();
-  assert.equal(els.chatSection.hidden, false);
-  assert.deepEqual(ws.last('join'), { type: 'join', ageOk: true });
-  assert.equal(els.overlayTitle.textContent, 'جاري البحث عن شخص جديد…');
+  assert.equal(els.chatScreen.hidden, false);
+  assert.equal(els.landing.hidden, true);
+  const join = ws.last('join');
+  assert.equal(join.name, 'نور');
+  assert.equal(join.gender, 'girl');
+  assert.equal(join.ageOk, true);
+  assert.equal(join.birthOk, true);
+  assert.ok(join.deviceId);
   assert.equal(els.chatForm.hidden, true);
-  assert.equal(els.headActions.hidden, true);
 
-  // 5) المطابقة
-  ws.server({ type: 'matched' });
+  // 7) المطابقة: اسم + علم + جنس
+  ws.server({ type: 'matched', partner: { name: 'سامي', gender: 'boy', country: 'EG' } });
   assert.equal(els.chatOverlay.hidden, true);
   assert.equal(els.chatForm.hidden, false);
-  assert.equal(els.chatBody.hidden, false);
-  assert.equal(els.headActions.hidden, false);
-  assert.equal(els.peerName.textContent, 'غريب');
+  assert.equal(els.peerName.textContent, 'سامي');
+  assert.equal(els.peerFlag.textContent, '🇪🇬');
+  assert.equal(els.peerFlag.hidden, false);
+  assert.match(els.peerGender.textContent, /♂/);
   assert.equal(els.chatBody.children.length, 1);
-  assert.equal(els.chatBody.children[0].className, 'msg msg--system');
+  assert.ok(els.chatBody.children[0].className.includes('msg-row--system'));
 
-  // 6) إرسال رسالة
+  // 8) إرسال رسالة بمعرّف
   els.msgInput.value = 'مرحبًا';
   els.chatForm.dispatch('submit');
-  assert.deepEqual(ws.last('message'), { type: 'message', text: 'مرحبًا' });
-  assert.equal(els.chatBody.children[1].textContent, 'مرحبًا');
-  assert.equal(els.chatBody.children[1].className, 'msg msg--mine');
-  assert.equal(els.msgInput.value, '');
+  const sentMsg = ws.last('message');
+  assert.equal(sentMsg.text, 'مرحبًا');
+  assert.ok(sentMsg.id);
+  const mine = els.chatBody.children[els.chatBody.children.length - 1];
+  assert.ok(mine.className.includes('msg-row--mine'));
+  assert.equal(mine.children[0].textContent, 'مرحبًا');
 
-  // 7) استقبال رسالة + مؤشر كتابة
+  // 9) رسالة الطرف الآخر + ردود
   ws.server({ type: 'typing' });
   assert.equal(els.typingRow.hidden, false);
-  ws.server({ type: 'message', text: '<script>alert(1)</script>' });
-  const lastBubble = els.chatBody.children[els.chatBody.children.length - 1];
-  assert.equal(lastBubble.textContent, '<script>alert(1)</script>');
-  assert.equal(lastBubble.innerHTML, '', 'الرسالة تُعرض كنص فقط');
-  assert.equal(lastBubble.className, 'msg msg--theirs');
-  assert.equal(els.typingRow.hidden, true);
+  ws.server({ type: 'message', id: 'm1', text: '<script>alert(1)</script>' });
+  const theirs = els.chatBody.children[els.chatBody.children.length - 1];
+  assert.equal(theirs.children[0].textContent, '<script>alert(1)</script>', 'النص يُعرض كنص لا كـ HTML');
+  assert.ok(theirs.className.includes('msg-row--theirs'));
 
-  // 8) التخطي
-  els.skipBtn.dispatch('click');
-  assert.deepEqual(ws.last('skip'), { type: 'skip' });
-  assert.equal(els.chatForm.hidden, true);
-  assert.equal(els.chatOverlay.hidden, false);
-  ws.server({ type: 'matched' });
-  ws.server({ type: 'partner_left', reason: 'skip' });
-  assert.equal(els.overlayTitle.textContent, 'الطرف الآخر انتقل لمحادثة أخرى');
-  assert.equal(els.chatBody.children.length, 0);
+  const heart = allEls.find((el) => el.className === 'rx-opt' && el.getAttribute('data-emoji') === '😂');
+  heart.dispatch('click'); // بدون اختيار رسالة لا يرسل شيء
+  assert.equal(ws.last('reaction'), undefined);
+  theirs.children[1].children[0].dispatch('click'); // زر الرد داخل الرسالة
+  assert.equal(els.rxPicker.hidden, false);
+  heart.dispatch('click');
+  assert.deepEqual(ws.last('reaction'), { type: 'reaction', msgId: 'm1', emoji: '😂' });
+  assert.equal(els.rxPicker.hidden, true);
+  assert.ok(theirs.children[2].children[0].innerHTML.includes('😂'), 'الرد يظهر كستيكر على الرسالة');
 
-  // 9) الإبلاغ
-  ws.server({ type: 'matched' });
+  // 10) رسالة النت بالحرف (لا انقلاب للشاشة)
+  ws.server({ type: 'peer_net', status: 'bad' });
+  assert.equal(els.netBanner.hidden, false);
+  assert.equal(els.netBannerText.textContent, NET_BAD_AR);
+  assert.equal(els.chatScreen.hidden, false);
+  assert.equal(els.chatForm.hidden, false);
+  ws.server({ type: 'peer_net', status: 'ok' });
+  assert.equal(els.netBanner.hidden, true);
+
+  // 11) الإبلاغ
   els.reportBtn.dispatch('click');
   assert.equal(els.reportModal.hidden, false);
   els.confirmReport.dispatch('click');
   assert.deepEqual(ws.last('report'), { type: 'report', reason: 'إزعاج' });
-  assert.equal(els.reportModal.hidden, true);
-  ws.server({ type: 'reported' });
-  assert.equal(els.toast.hidden, false);
-  ws.server({ type: 'waiting' });
-  assert.equal(els.overlayTitle.textContent, 'جاري البحث عن شخص جديد…');
 
-  // 10) إلغاء البحث
-  els.cancelSearchBtn.dispatch('click');
-  assert.deepEqual(ws.last('cancel'), { type: 'cancel' });
-  ws.server({ type: 'idle' });
-  assert.equal(els.overlayTitle.textContent, 'جاهز للدردشة؟');
+  // 12) طلب صداقة -> قبول -> كود
+  ws.server({ type: 'matched', partner: { name: 'ليلى', gender: 'girl', country: 'MA' } });
+  els.addFriendBtn.dispatch('click');
+  assert.deepEqual(ws.last('friend_request'), { type: 'friend_request' });
+  ws.server({ type: 'friend_request', from: { name: 'ليلى', gender: 'girl', country: 'MA' } });
+  assert.equal(els.friendReqModal.hidden, false);
+  els.acceptFriend.dispatch('click');
+  assert.deepEqual(ws.last('friend_response'), { type: 'friend_response', accept: true });
+  ws.server({ type: 'friend_added', friendId: 'friend-1', friend: { name: 'ليلى', gender: 'girl', country: 'MA' } });
+  assert.equal(els.friendCodeModal.hidden, false);
+  assert.equal(els.friendCodeValue.textContent, 'friend-1');
+  assert.ok(JSON.parse(store['tayf:friends']).some((f) => f.friendId === 'friend-1'));
+  els.closeFriendCode.dispatch('click');
 
-  // 11) انقطاع الاتصال أثناء الدردشة
-  ws.server({ type: 'matched' });
-  ws.readyState = 3;
-  ws.emit('close');
-  assert.equal(els.overlayTitle.textContent, 'انقطع الاتصال بالسيرفر');
-  assert.equal(els.chatForm.hidden, true);
+  // 13) قائمة الأصدقاء والدردشة الخاصة
+  els.friendsBtn.dispatch('click');
+  assert.equal(els.friendsModal.hidden, false);
+  assert.equal(els.friendsList.children.length, 1);
+  els.friendsList.children[0].dispatch('click');
+  await tick();
+  const friendJoin = ws.last('friend_join');
+  assert.equal(friendJoin.type, 'friend_join');
+  assert.equal(friendJoin.friendId, 'friend-1');
+  assert.equal(friendJoin.deviceId, store['tayf:device']);
+  ws.server({ type: 'friend_waiting', friendId: 'friend-1' });
+  assert.match(els.overlayTitle.textContent, /انتظار/);
+  ws.server({ type: 'matched', partner: { name: 'ليلى', gender: 'girl', country: 'MA' } });
+  assert.match(els.chatBody.children[0].children[0].textContent, /صديقك/);
+
+  // 14) تبديل اللغة + رسالة النت الإنجليزية
+  els.langBtn.dispatch('click');
+  assert.equal(document.documentElement.dir, 'ltr');
+  assert.equal(document.documentElement.lang, 'en');
+  assert.equal(store['tayf:lang'], 'en');
+  assert.equal(document.title, 'Tayf — a whisper between strangers');
+  assert.equal(els.peerName.textContent, 'ليلى');
+  ws.server({ type: 'peer_net', status: 'bad' });
+  assert.equal(els.netBannerText.textContent, NET_BAD_EN);
+  ws.server({ type: 'peer_net', status: 'ok' });
+  els.chatLangBtn.dispatch('click');
+  assert.equal(document.documentElement.dir, 'rtl');
+  assert.equal(store['tayf:lang'], 'ar');
+  assert.ok(document.title.startsWith('طيف'));
+
+  // 15) إعادة الاتصال بنفس المحادثة لا يمسح الرسائل
+  const before = els.chatBody.children.length;
+  ws.server({ type: 'matched', partner: { name: 'ليلى', gender: 'girl', country: 'MA' }, resumed: true });
+  assert.equal(els.chatBody.children.length, before + 1, 'يُضاف تنبيه الرجوع فقط');
+  assert.match(els.chatBody.children[els.chatBody.children.length - 1].children[0].textContent, /رجعنا/);
+
+  // 16) تخطي وخروج
+  els.skipBtn.dispatch('click');
+  assert.deepEqual(ws.last('skip'), { type: 'skip' });
+  ws.server({ type: 'partner_left', reason: 'skip' });
+  assert.match(els.overlayTitle.textContent, /الطرف الآخر/);
+  // خروج من حالة البحث الجديدة
+  els.overlayAction.dispatch('click');
+  await tick();
+  els.exitChatBtn.dispatch('click');
+  assert.deepEqual(ws.last('leave'), { type: 'leave' });
+  assert.equal(els.chatScreen.hidden, true);
+  assert.equal(els.landing.hidden, false);
 
   console.log('✓ اختبار الواجهة نجح');
   process.exit(0);

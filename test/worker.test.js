@@ -65,13 +65,19 @@ const assertNone = async (c, type) => {
 
 (async () => {
   const { Lobby } = await import('../worker/chat-worker.js');
-  const lobby = new Lobby({}, {});
-  const connect = async (ip) => {
+  const storageData = new Map();
+  const storage = {
+    get: async (k) => storageData.get(k),
+    put: async (k, v) => { storageData.set(k, v); },
+  };
+  const lobby = new Lobby({ storage }, {});
+  const connectTo = async (target, ip) => {
     const pair = new WebSocketPair();
-    await lobby.acceptSocket(pair[1], new Request('http://x/ws', { headers: { 'cf-connecting-ip': ip } }));
+    await target.acceptSocket(pair[1], new Request('http://x/ws', { headers: { 'cf-connecting-ip': ip } }));
     pair[1].clear();
     return pair[1];
   };
+  const connect = (ip) => connectTo(lobby, ip);
 
   const A = await connect('10.0.0.1');
   const B = await connect('10.0.0.2');
@@ -81,11 +87,13 @@ const assertNone = async (c, type) => {
   // 1) تأكيد السن إجباري
   A.json({ type: 'join' });
   assert.equal((await assertNext(A, 'error')).code, 'age_required');
+  A.json({ type: 'join', ageOk: true });
+  assert.equal((await assertNext(A, 'error')).code, 'birth_required');
 
   // 2) مطابقة A + B
-  A.json({ type: 'join', ageOk: true });
+  A.json({ type: 'join', ageOk: true, birthOk: true });
   await assertNext(A, 'waiting');
-  B.json({ type: 'join', ageOk: true });
+  B.json({ type: 'join', ageOk: true, birthOk: true });
   await assertNext(A, 'matched');
   await assertNext(B, 'matched');
   A.clear();
@@ -111,7 +119,7 @@ const assertNone = async (c, type) => {
   B.json({ type: 'skip' });
   assert.equal((await assertNext(A, 'partner_left')).reason, 'skip');
   await assertNext(B, 'waiting');
-  C.json({ type: 'join', ageOk: true });
+  C.json({ type: 'join', ageOk: true, birthOk: true });
   await assertNext(B, 'matched');
   await assertNext(C, 'matched');
   [A, B, C].forEach((c) => c.clear());
@@ -121,7 +129,7 @@ const assertNone = async (c, type) => {
   assert.equal((await assertNext(C, 'partner_left')).reason, 'ended');
   await assertNext(B, 'reported');
   await assertNext(B, 'waiting');
-  A.json({ type: 'join', ageOk: true });
+  A.json({ type: 'join', ageOk: true, birthOk: true });
   await assertNext(A, 'matched');
   await assertNext(B, 'matched');
   await assertNone(C, 'matched');
@@ -133,9 +141,9 @@ const assertNone = async (c, type) => {
   // 8) A وC يتطابقان بعد البحث
   A.clear();
   C.clear();
-  A.json({ type: 'join', ageOk: true });
+  A.json({ type: 'join', ageOk: true, birthOk: true });
   await assertNext(A, 'waiting');
-  C.json({ type: 'join', ageOk: true });
+  C.json({ type: 'join', ageOk: true, birthOk: true });
   await assertNext(A, 'matched');
   await assertNext(C, 'matched');
 
@@ -143,6 +151,73 @@ const assertNone = async (c, type) => {
   A.json({ type: 'cancel' });
   await assertNext(A, 'idle');
   assert.equal((await assertNext(C, 'partner_left')).reason, 'skip');
+
+  // 10) اسم وجنس وعلم، ردود، وأصدقاء في Durable Object
+  const X = await connect('10.0.1.1');
+  const Y = await connect('10.0.1.2');
+  [X, Y].forEach((c) => c.clear());
+  X.json({ type: 'join', ageOk: true, birthOk: true, name: 'سارة', gender: 'girl', deviceId: 'dev-x', country: 'EG' });
+  Y.json({ type: 'join', ageOk: true, birthOk: true, name: 'عمر', gender: 'boy', deviceId: 'dev-y' });
+  const mX = await assertNext(X, 'matched');
+  const mY = await assertNext(Y, 'matched');
+  assert.equal(mX.partner.name, 'عمر');
+  assert.equal(mX.partner.gender, 'boy');
+  assert.equal(mY.partner.name, 'سارة');
+  assert.equal(mY.partner.gender, 'girl');
+  [X, Y].forEach((c) => c.clear());
+
+  // رد مسموح ورد غير مسموح
+  X.json({ type: 'message', id: 'z1', text: 'أهلًا' });
+  assert.equal((await assertNext(Y, 'message')).id, 'z1');
+  Y.json({ type: 'reaction', msgId: 'z1', emoji: '🔥' });
+  await assertNone(X, 'reaction');
+  Y.json({ type: 'reaction', msgId: 'z1', emoji: '❤️' });
+  assert.equal((await assertNext(X, 'reaction')).emoji, '❤️');
+  [X, Y].forEach((c) => c.clear());
+
+  // طلب صداقة -> قبول -> حفظ في storage
+  X.json({ type: 'friend_request' });
+  assert.equal((await assertNext(Y, 'friend_request')).from.name, 'سارة');
+  Y.json({ type: 'friend_response', accept: true });
+  const aX = await assertNext(X, 'friend_added');
+  const aY = await assertNext(Y, 'friend_added');
+  assert.equal(aX.friendId, aY.friendId);
+  const record = storageData.get('friend:' + aX.friendId);
+  assert.deepEqual(record.members.map((m) => m.deviceId).sort(), ['dev-x', 'dev-y']);
+  [X, Y].forEach((c) => c.clear());
+
+  // الدردشة مع صديق: معرّف جهاز خاطئ مرفوض، ثم تطابق خاص
+  Y.json({ type: 'friend_join', friendId: aY.friendId, deviceId: 'wrong' });
+  assert.equal((await assertNext(Y, 'error')).code, 'friend_not_found');
+  Y.json({ type: 'friend_join', friendId: aY.friendId, deviceId: 'dev-y' });
+  assert.equal((await assertNext(Y, 'friend_waiting')).friendId, aY.friendId);
+  X.json({ type: 'friend_join', friendId: aX.friendId, deviceId: 'dev-x' });
+  assert.equal((await assertNext(X, 'matched')).partner.name, 'عمر');
+  assert.equal((await assertNext(Y, 'matched')).partner.name, 'سارة');
+
+  // 11) انقطاع النت: رسالة انتظار ثم رجوع لنفس المحادثة
+  const M = await connect('10.0.2.1');
+  const N = await connect('10.0.2.2');
+  [M, N].forEach((c) => c.clear());
+  M.json({ type: 'join', ageOk: true, birthOk: true, name: 'مريم', gender: 'girl', deviceId: 'dev-m', country: 'EG' });
+  N.json({ type: 'join', ageOk: true, birthOk: true, name: 'زيد', gender: 'boy', deviceId: 'dev-n', country: 'MA' });
+  await assertNext(M, 'matched');
+  await assertNext(N, 'matched');
+  [M, N].forEach((c) => c.clear());
+  N.close();
+  assert.equal((await assertNext(M, 'peer_net')).status, 'bad');
+  await assertNone(M, 'partner_left', 'لازم ينتظر قبل إغلاق المحادثة');
+
+  const N2 = await connect('10.0.2.2');
+  N2.clear();
+  N2.json({ type: 'join', ageOk: true, birthOk: true, name: 'زيد', gender: 'boy', deviceId: 'dev-n', country: 'MA' });
+  const m2 = await assertNext(M, 'matched');
+  const n2 = await assertNext(N2, 'matched');
+  assert.equal(m2.resumed, true);
+  assert.equal(n2.resumed, true);
+  assert.equal((await assertNext(M, 'peer_net')).status, 'ok');
+  assert.equal(m2.partner.name, 'زيد');
+  assert.equal(n2.partner.name, 'مريم');
 
   console.log('✓ اختبار منطق Cloudflare Workers نجح');
   process.exit(0);

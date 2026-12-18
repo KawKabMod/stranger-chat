@@ -3,34 +3,32 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>سياسة الخصوصية | غريبين</title>
-  <meta name="description" content="سياسة الخصوصية في موقع غريبين: رسائلك لا تُحفظ، وما البيانات المحدودة التي نستخدمها لتشغيل الخدمة." />
-  <meta name="theme-color" content="#FBF5EB" />
+  <title>سياسة الخصوصية | طيف</title>
+  <meta name="description" content="سياسة خصوصية موقع طيف: دردشة عشوائية مجهولة بدون حفظ للرسائل." />
+  <meta name="theme-color" content="#F7F4EC" />
   <link rel="icon" type="image/svg+xml" href="icon.svg" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800;900&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800;900&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="css/style.css" />
 </head>
-<body>
+<body data-title-ar="سياسة الخصوصية | طيف" data-title-en="Privacy | Tayf">
   <header class="site-header">
     <div class="container header-inner">
-      <a class="brand" href="/" aria-label="غريبين — الصفحة الرئيسية">
+      <a class="brand" href="/" aria-label="طيف — الصفحة الرئيسية">
         <svg class="brand-logo" viewBox="0 0 48 48" aria-hidden="true">
-          <rect x="3" y="6" width="28" height="21" rx="9" fill="#0E5C4A"/>
-          <path d="M10 27 L9 34 L17 28 Z" fill="#0E5C4A"/>
-          <rect x="19" y="19" width="26" height="19" rx="8" fill="#F0684A"/>
-          <path d="M37 38 L39 44 L31 38 Z" fill="#F0684A"/>
-          <circle cx="26" cy="28.5" r="1.8" fill="#FFFDF8"/>
-          <circle cx="32" cy="28.5" r="1.8" fill="#FFFDF8"/>
-          <circle cx="38" cy="28.5" r="1.8" fill="#FFFDF8"/>
+          <path d="M24 5c-9.4 0-17 7.4-17 16.6 0 6.3 3.5 11.8 8.7 14.6L13 43l7.1-3.6c1.2.3 2.5.4 3.9.4 9.4 0 17-7.4 17-16.6C41 12.4 33.4 5 24 5Z" fill="#7BE0C0"/>
+          <circle cx="18.5" cy="21.5" r="2.6" fill="#12211E"/><circle cx="29.5" cy="21.5" r="2.6" fill="#12211E"/>
+          <path d="M20 29c2.4 2 5.6 2 8 0" fill="none" stroke="#12211E" stroke-width="2" stroke-linecap="round"/>
         </svg>
-        <span>غريبين</span>
+        <span data-i18n="brand">طيف</span>
       </a>
       <nav class="site-nav" aria-label="التنقل الرئيسي">
-        <a href="/#faq">الأسئلة الشائعة</a>
-        <a href="/terms">الشروط</a>
-        <a href="/privacy">الخصوصية</a>
+        <a href="/#faq" data-i18n="navFaq">الأسئلة الشائعة</a>
+        <a href="/terms" data-i18n="navTerms">الشروط</a>
+        <a href="/privacy" data-i18n="navPrivacy">الخصوصية</a>
+        <button type="button" class="icon-btn theme-btn" id="legalTheme" aria-label="تبديل المظهر" title="تبديل المظهر">☀️</button>
+        <button type="button" class="lang-btn" id="legalLang" aria-label="Change language">EN</button>
       </nav>
     </div>
   </header>
@@ -38,42 +36,66 @@
   <main class="legal">
     <div class="container narrow">
       <article class="legal-card">
-        <h1>سياسة الخصوصية</h1>
-        <p class="updated">آخر تحديث: ديسمبر ٢٠٢٦</p>
+        <div class="ar-only">
+          <h1>سياسة الخصوصية</h1>
+          <p class="updated">آخر تحديث: ديسمبر ٢٠٢٦</p>
+          <p>احترام خصوصيتك هو أساس «طيف». الفكرة كلها إنك تتكلم مع شخص جديد من غير ما تسيب أثر. الصفحة دي بتوضح إيه البيانات القليلة اللي بنستخدمها وإزاي.</p>
+          <h2>١. رسائلك لا تُحفظ</h2>
+          <p>الرسائل اللي بتبعتها بتوصل مباشرة للطرف الآخر في المحادثة فقط، ومش بتتخزن على السيرفر ولا في أي قاعدة بيانات ولا بنسجلها في ملفات. أول ما المحادثة تنتهي، الرسائل بتختفي نهائيًا. إحنا كذلك مش بنستخدم أي أدوات تحليلات أو إعلانات ولا ملفات تعريف ارتباط (Cookies) للتتبع.</p>
+          <h2>٢. بدون حساب أو بيانات شخصية</h2>
+          <p>مفيش تسجيل ومفيش بريد إلكتروني. اللي بتكتبه هو اسمك اللي بيظهر للطرف التاني وجنسك. مش بنطلب منك أي بيانات شخصية عشان تستخدم الدردشة.</p>
+          <h2>٣. بيانات تقنية محدودة</h2>
+          <ul>
+            <li><b>عنوان IP:</b> بيستخدم مؤقتًا في ذاكرة السيرفر بصيغة مُشفّرة (Hash) لغرض واحد: منع إعادة مطابقتك مع الشخص اللي أبلغت عنه، وحماية الخدمة من الإساءة. لا يُخزَّن عنوان IP نفسه ولا يُربط بأي محادثة.</li>
+            <li><b>سجل الخادم المؤقت:</b> قد يحتفظ مزود الاستضافة بسجلات تقنية أساسية (مثل وقت الاتصال) لأغراض التشغيل والأمان فقط.</li>
+            <li><b>تخزين محلي على جهازك:</b> بنحفظ في متصفحك فقط تأكيدك إن عمرك ١٨ سنة أو أكثر، واسمك وجنسك، ومعرّف جهاز عشان الأصدقاء، ولغة الموقع.</li>
+            <li><b>الأصدقاء:</b> على Cloudflare Workers بيُحفظ كود الصداقة وأسماء الأصدقاء في تخزين الـ Durable Object عشان ترجعوا لبعض. مفيش أي نص رسائل محفوظ.</li>
+          </ul>
+          <h2>٤. البلاغات</h2>
+          <p>عند الإبلاغ عن شخص، السيرفر يسجل في الذاكرة فقط علاقة «مُبلِّغ ← مُبلَّغ عنه» (بصيغة IP مُشفّرة) عشان ما يتمش مطابقتكما مرة تانية. هذه البيانات مؤقتة في الذاكرة وتضيع عند إعادة تشغيل السيرفر، ولا تحتوي على نص الرسائل.</p>
+          <h2>٥. الأطفال</h2>
+          <p>الخدمة مخصصة للبالغين (١٨ سنة أو أكثر) فقط، ولا نجمع عن قصد أي بيانات من الأطفال.</p>
+          <h2>٦. أمان المعلومات</h2>
+          <p>مع إننا بنقلل البيانات لأقصى حد، لازم تعرف إن أي معلومة تكتبها للطرف الآخر هتكون متاحة له. متشاركش بياناتك الشخصية أو حساباتك أو صورك أو معلومات الدفع مع أي شخص.</p>
+          <h2>٧. تغييرات السياسة</h2>
+          <p>أي تحديث لهذه السياسة هيتنشر على الصفحة دي مع تاريخ التحديث.</p>
+          <h2>٨. التواصل</h2>
+          <p>لأي سؤال عن الخصوصية، راسلنا من خلال <a href="/support">صفحة الدعم</a>.</p>
+          <div class="legal-cta">
+            <a class="btn btn-primary" href="/" data-i18n="home">العودة للرئيسية</a>
+            <a class="btn btn-ghost" href="/terms">الشروط والأحكام</a>
+          </div>
+        </div>
 
-        <p>احترام خصوصيتك هو أساس «غريبين». الفكرة كلها إنك تتكلم مع شخص جديد من غير ما تسيب أثر. الصفحة دي بتوضح إيه البيانات القليلة اللي بنستخدمها وإزاي.</p>
-
-        <h2>١. رسائلك لا تُحفظ</h2>
-        <p>الرسائل اللي بتبعتها بتوصل مباشرة للطرف الآخر في المحادثة فقط، ومش بتتخزن على السيرفر ولا في أي قاعدة بيانات ولا بنسجلها في ملفات. أول ما المحادثة تنتهي، الرسائل بتختفي نهائيًا. إحنا كذلك مش بنستخدم أي أدوات تحليلات أو إعلانات ولا ملفات تعريف ارتباط (Cookies) للتتبع.</p>
-
-        <h2>٢. بدون حساب أو بيانات شخصية</h2>
-        <p>مفيش تسجيل ومفيش بريد إلكتروني ومفيش اسم أو صورة. مش بنطلب منك أي بيانات شخصية عشان تستخدم الدردشة.</p>
-
-        <h2>٣. بيانات تقنية محدودة</h2>
-        <ul>
-          <li><b>عنوان IP:</b> بيستخدم مؤقتًا في ذاكرة السيرفر بصيغة مُشفّرة (Hash) لغرض واحد: منع إعادة مطابقتك مع الشخص اللي أبلغت عنه، وحماية الخدمة من الإساءة. لا يُخزَّن عنوان IP نفسه ولا يُربط بأي محادثة.</li>
-          <li><b>سجل الخادم المؤقت:</b> قد يحتفظ مزود الاستضافة بسجلات تقنية أساسية (مثل وقت الاتصال) لأغراض التشغيل والأمان فقط.</li>
-          <li><b>تخزين محلي على جهازك:</b> بنحفظ في متصفحك فقط تأكيدك إن عمرك ١٨ سنة أو أكثر، عشان مانسألكش كل مرة.</li>
-        </ul>
-
-        <h2>٤. البلاغات</h2>
-        <p>عند الإبلاغ عن شخص، السيرفر يسجل في الذاكرة فقط علاقة «مُبلِّغ ← مُبلَّغ عنه» (بصيغة IP مُشفّرة) عشان ما يتمش مطابقتكما مرة تانية. هذه البيانات مؤقتة في الذاكرة وتضيع عند إعادة تشغيل السيرفر، ولا تحتوي على نص الرسائل.</p>
-
-        <h2>٥. الأطفال</h2>
-        <p>الخدمة مخصصة للبالغين (١٨ سنة أو أكثر) فقط، ولا نجمع عن قصد أي بيانات من الأطفال.</p>
-
-        <h2>٦. أمان المعلومات</h2>
-        <p>مع إننا بنقلل البيانات لأقصى حد، لازم تعرف إن أي معلومة تكتبها للطرف الآخر هتكون متاحة له. متشاركش بياناتك الشخصية أو حساباتك أو صورك أو معلومات الدفع مع أي شخص.</p>
-
-        <h2>٧. تغييرات السياسة</h2>
-        <p>أي تحديث لهذه السياسة هيتنشر على الصفحة دي مع تاريخ التحديث.</p>
-
-        <h2>٨. التواصل</h2>
-        <p>لأي سؤال عن الخصوصية، راسلنا من خلال <a href="/support">صفحة الدعم</a>.</p>
-
-        <div class="legal-cta">
-          <a class="btn btn-primary" href="/">العودة للرئيسية</a>
-          <a class="btn btn-ghost" href="/terms">الشروط والأحكام</a>
+        <div class="en-only" hidden>
+          <h1>Privacy Policy</h1>
+          <p class="updated">Last updated: December 2026</p>
+          <p>Your privacy is the whole idea behind Tayf: talk to someone new without leaving a trace. This page explains the little data we use and why.</p>
+          <h2>1. Messages are never stored</h2>
+          <p>Messages go straight to the other person in your chat only. They are never stored on the server, in any database, or in log files. When the chat ends, they’re gone. We use no analytics, no ads, and no tracking cookies.</p>
+          <h2>2. No account, no personal data</h2>
+          <p>There’s no sign-up and no email. The only things you provide are the name and gender shown to the other side. We don’t ask for any other personal data.</p>
+          <h2>3. Limited technical data</h2>
+          <ul>
+            <li><b>IP address:</b> held briefly in server memory as a hash, only to avoid rematching you with someone you reported and to protect the service. The raw IP is never stored or tied to a chat.</li>
+            <li><b>Short-lived server logs:</b> the host may keep basic technical logs (such as connection time) for operations and security only.</li>
+            <li><b>Local storage on your device:</b> your browser only keeps your age confirmation, name and gender, a device ID for friends, and your language choice.</li>
+            <li><b>Friends:</b> on Cloudflare Workers the friend code and friend names are kept in Durable Object storage so you can find each other again. No message text is ever saved.</li>
+          </ul>
+          <h2>4. Reports</h2>
+          <p>When you report someone, the server keeps in memory only the “reporter → reported” relation (as a hashed IP) so you aren’t matched again. It’s temporary, lost on restart, and contains no message text.</p>
+          <h2>5. Children</h2>
+          <p>The service is for adults (18+) only, and we do not knowingly collect data from children.</p>
+          <h2>6. Security</h2>
+          <p>We keep data to a minimum, but anything you write is visible to the other person. Never share personal info, accounts, photos, or payment details.</p>
+          <h2>7. Changes</h2>
+          <p>Any update to this policy will be posted here with the new date.</p>
+          <h2>8. Contact</h2>
+          <p>For privacy questions, reach us via the <a href="/support">support page</a>.</p>
+          <div class="legal-cta">
+            <a class="btn btn-primary" href="/" data-i18n="home">Back home</a>
+            <a class="btn btn-ghost" href="/terms">Terms and conditions</a>
+          </div>
         </div>
       </article>
     </div>
@@ -82,19 +104,20 @@
   <footer class="site-footer">
     <div class="container footer-inner">
       <div>
-        <a class="brand brand--footer" href="/"><span>غريبين</span></a>
-        <p class="footer-tag">رسائلك تُنقل بينك وبين الطرف الآخر ولا تُحفظ.</p>
+        <a class="brand brand--footer" href="/"><span data-i18n="brand">طيف</span></a>
+        <p class="footer-tag" data-i18n="footerTag">همسة بين غرباء. ورسائلك ما بتتخزنش.</p>
       </div>
       <nav class="footer-nav" aria-label="روابط التذييل">
-        <a href="/terms">الشروط</a>
-        <a href="/privacy">الخصوصية</a>
-        <a href="/support">الدعم</a>
-        <a href="/#faq">الأسئلة الشائعة</a>
+        <a href="/terms" data-i18n="navTerms">الشروط</a>
+        <a href="/privacy" data-i18n="navPrivacy">الخصوصية</a>
+        <a href="/support" data-i18n="navSupport">الدعم</a>
+        <a href="/#faq" data-i18n="navFaq">الأسئلة الشائعة</a>
       </nav>
     </div>
     <div class="container footer-bottom">
-      <span>© ٢٠٢٦ غريبين. للبالغين فقط (+١٨).</span>
+      <span>© ٢٠٢٦ <span data-i18n="brand">طيف</span>. <span data-i18n="footerCopy">للبالغين فقط (+١٨).</span></span>
     </div>
   </footer>
+  <script src="js/legal.js"></script>
 </body>
 </html>

@@ -1,7 +1,7 @@
 {
-  "name": "غريبين — دردشة عشوائية",
-  "short_name": "غريبين",
-  "description": "غريبان، دردشة واحدة: دردشة نصية عشوائية مجهولة بدون تسجيل.",
+  "name": "طيف — دردشة مع غريب",
+  "short_name": "طيف",
+  "description": "طيف: همسة بين غرباء. اسمك وجنسك وتاريخ ميلادك، ورسائلك لا تُحفظ.",
   "id": "/",
   "start_url": "/",
   "scope": "/",
@@ -9,8 +9,8 @@
   "orientation": "portrait",
   "lang": "ar",
   "dir": "rtl",
-  "background_color": "#FBF5EB",
-  "theme_color": "#FBF5EB",
+  "background_color": "#0D1A19",
+  "theme_color": "#0D1A19",
   "categories": ["social", "communication"],
   "icons": [
     { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
