@@ -21,7 +21,7 @@
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@300;400;500;600;700&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="css/style.css" />
 </head>
-<body>
+<body class="home">
   <!-- تأكيد السن -->
   <div class="gate" id="ageGate" hidden role="dialog" aria-modal="true" aria-labelledby="ageGateTitle">
     <div class="gate-card">
@@ -151,6 +151,18 @@
             <span class="online-chip" id="onlineChip"><span class="dot"></span> <span data-i18n="onlineNow">متصل الآن</span>: <b id="onlineCount">٠</b></span>
           </div>
           <p class="fine-print"><span data-i18n="finePrint">للبالغين فقط (+١٨). بالبدء أنت توافق على</span> <a href="/terms" data-i18n="navTerms">الشروط</a> <span data-i18n="and">و</span> <a href="/privacy" data-i18n="navPrivacy">الخصوصية</a>.</p>
+          <div class="mobile-panel">
+            <div class="mobile-panel-row">
+              <span class="mobile-panel-pill" data-i18n="pill1">بدون تسجيل</span>
+              <span class="mobile-panel-pill" data-i18n="pill3">رسائلك لا تُحفظ</span>
+              <span class="mobile-panel-pill" data-i18n="pill2">اسمك بس</span>
+            </div>
+            <div class="mobile-panel-links">
+              <a href="/terms" data-i18n="navTerms">الشروط</a>
+              <a href="/privacy" data-i18n="navPrivacy">الخصوصية</a>
+              <a href="/support" data-i18n="navSupport">الدعم</a>
+            </div>
+          </div>
         </div>
 
         <div class="hero-visual" aria-hidden="true">
@@ -292,6 +304,7 @@
             <div class="peer-info">
               <strong id="peerName">غريب</strong>
               <span class="peer-meta">
+                <span class="net-bars" id="peerNet" hidden role="img" aria-label="جودة الاتصال"><i></i><i></i><i></i></span>
                 <span class="flag" id="peerFlag" hidden></span>
                 <span class="gender-mark" id="peerGender" hidden></span>
                 <span class="peer-status" id="peerStatus"><span class="dot dot--idle"></span> <span data-i18n="offline">غير متصل</span></span>

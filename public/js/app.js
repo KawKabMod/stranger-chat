@@ -124,6 +124,12 @@
       timeHour: 'منذ {n} ساعة',
       lastSeen: 'آخر ظهور {time}',
       lastSeenNever: 'آخر ظهور غير معروف',
+      sending: 'جاري الإرسال…',
+      elapsed: '{n} ث',
+      sendFailed: 'تعذر الإرسال · اضغط للمحاولة',
+      netGood: 'نت الطرف الآخر جيد',
+      netWeak: 'نت الطرف الآخر ضعيف',
+      netBadShort: 'نت الطرف الآخر سيئ',
       remove: 'حذف',
       you: 'أنت',
       reply: 'رد',
@@ -191,10 +197,16 @@
       friendNotFound: 'الصديق ده مش موجود أو الكود غلط.',
       genderBoy: 'ذكر',
       genderGirl: 'أنثى',
+      yearsOld: '{n} سنة',
       statusOnline: 'متصل الآن',
       statusIdle: 'غير متصل',
       statusWaiting: 'نبحث لك عن شخص',
       nameRequired: 'اكتب اسمك الأول.',
+      nameTooShort: 'الاسم قصير أوي.',
+      nameTooLong: 'الاسم طويل أوي.',
+      nameLettersOnly: 'الاسم بحروف بس (عربي أو إنجليزي).',
+      nameFake: 'اكتب اسمك الحقيقي، مش كلمة عامة أو مكررة.',
+      nameBad: 'الاسم ده مش مسموح.',
       birthRequired: 'اختار تاريخ ميلادك.',
       ageTooYoung: 'طيف للبالغين فقط (+١٨).',
       birthInvalid: 'تاريخ الميلاد مش صحيح.',
@@ -329,6 +341,12 @@
       timeHour: '{n} h ago',
       lastSeen: 'Last seen {time}',
       lastSeenNever: 'Last seen unknown',
+      sending: 'Sending…',
+      elapsed: '{n}s',
+      sendFailed: 'Not sent · tap to retry',
+      netGood: "The other person's connection is good",
+      netWeak: "The other person's connection is weak",
+      netBadShort: "The other person's connection is poor",
       remove: 'Remove',
       you: 'You',
       reply: 'Reply',
@@ -396,10 +414,16 @@
       friendNotFound: 'Friend not found or code is invalid.',
       genderBoy: 'Male',
       genderGirl: 'Female',
+      yearsOld: '{n} y',
       statusOnline: 'Online now',
       statusIdle: 'Offline',
       statusWaiting: 'Looking for someone',
       nameRequired: 'Please enter your name.',
+      nameTooShort: 'That name is too short.',
+      nameTooLong: 'That name is too long.',
+      nameLettersOnly: 'Names can only contain letters (Arabic or English).',
+      nameFake: 'Use your real name, not a generic or repeated word.',
+      nameBad: 'That name is not allowed.',
       birthRequired: 'Please pick your birth date.',
       ageTooYoung: 'Tayf is for adults only (18+).',
       birthInvalid: 'That birth date looks invalid.',
@@ -553,6 +577,7 @@
   const peerStatus = $('peerStatus');
   const peerFlag = $('peerFlag');
   const peerGender = $('peerGender');
+  const peerNet = $('peerNet');
 
   const reportModal = $('reportModal');
   const confirmReport = $('confirmReport');
@@ -595,6 +620,7 @@
   let typingTimer = null;
   let lastTypingSent = 0;
   let reconnectTimer = null;
+  let pingTimer = null;
   let manualClose = false;
   let pendingJoin = null; // {mode:'random'} or {mode:'friend', friendId}
   let currentPartner = null; // {name,gender,country}
@@ -607,6 +633,10 @@
   let replyTarget = null;
   let blockedPeerId = null;
   let friendRequestPending = false;
+  const outgoing = new Map(); // id -> حالة الرسالة الصادرة
+  const seenIncoming = new Set();
+  let peerRtt = -1;
+  let peerNetForcedBad = false;
 
   function uid() {
     return 't' + Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-6);
@@ -661,6 +691,24 @@
   }
 
   function genderLabel(g) { return g === 'girl' ? t('genderGirl') : t('genderBoy'); }
+
+  const RESERVED_NAMES = ['admin', 'administrator', 'root', 'system', 'tayf', 'support', 'moderator', 'mod', 'user', 'test', 'unknown', 'guest', 'null', 'undefined', 'anonymous', 'stranger', 'طيف', 'غريب', 'مجهول', 'ادمن', 'الادارة'];
+  const BAD_NAME_PARTS = [
+    'fuck', 'shit', 'bitch', 'cunt', 'pussy', 'whore', 'slut', 'nazi', 'hitler', 'rape', 'penis', 'vagina', 'dickhead', 'asshole',
+    'شرموط', 'قحبة', 'قحبه', 'عاهرة', 'عاهره', 'كسم', 'طيز', 'زانية', 'زانيه', 'منيوك', 'متناك', 'خول', 'لوطي', 'سكس',
+  ];
+  function validateName(raw) {
+    const name = String(raw || '').trim().replace(/\s+/g, ' ');
+    if (name.length < 2) return t('nameTooShort');
+    if (name.length > 24) return t('nameTooLong');
+    if (!/^[\p{L}\p{M}][\p{L}\p{M} '\-]*$/u.test(name)) return t('nameLettersOnly');
+    const compact = name.toLowerCase().replace(/[\s'\-_]/g, '');
+    if (new Set(compact).size < 2) return t('nameFake');
+    if (/(.)\1{3,}/u.test(compact)) return t('nameFake');
+    if (RESERVED_NAMES.includes(compact)) return t('nameFake');
+    if (BAD_NAME_PARTS.some((w) => compact.includes(w))) return t('nameBad');
+    return '';
+  }
 
   function calcAge(dateStr) {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) return -1;
@@ -838,6 +886,8 @@
     const existing = getProfile() || {};
     const birth = birthLocked && existing.birth ? existing.birth : birthInput.value;
     if (!name) { profileError.textContent = t('nameRequired'); nameInput.focus(); return; }
+    const nameError = validateName(name);
+    if (nameError) { profileError.textContent = nameError; nameInput.focus(); return; }
     if (!birth) { profileError.textContent = t('birthRequired'); birthInput.focus(); return; }
     const age = calcAge(birth);
     if (age < 0) { profileError.textContent = t('birthInvalid'); birthInput.focus(); return; }
@@ -897,6 +947,12 @@
         socket.addEventListener('open', () => {
           hideNetBanner();
           if (!localStorage.getItem('tayf:deletedAt')) send({ type: 'friend_sync', deviceId: getDeviceId(), secret: getDeviceSecret() });
+          send({ type: 'ping', at: Date.now() });
+          if (!pingTimer) {
+            pingTimer = setInterval(() => {
+              if (ws && ws.readyState === WebSocket.OPEN) send({ type: 'ping', at: Date.now() });
+            }, 15000);
+          }
           if (pendingJoin && (state === 'waiting' || state === 'friend_wait' || (state === 'chatting'))) {
             // resend join after reconnect (also used for resume)
             sendJoin(pendingJoin);
@@ -940,10 +996,11 @@
   function sendJoin(join) {
     const p = getProfile() || {};
     const avatar = safeAvatar(p.avatar);
+    const age = calcAge(p.birth);
     if (join.mode === 'friend') {
-      send({ type: 'friend_join', friendId: join.friendId, deviceId: getDeviceId(), secret: getDeviceSecret(), name: p.name || '', gender: p.gender || 'boy', avatar });
+      send({ type: 'friend_join', friendId: join.friendId, deviceId: getDeviceId(), secret: getDeviceSecret(), name: p.name || '', gender: p.gender || 'boy', age, avatar });
     } else {
-      send({ type: 'join', ageOk: true, birthOk: true, name: p.name || '', gender: p.gender || 'boy', deviceId: getDeviceId(), secret: getDeviceSecret(), avatar });
+      send({ type: 'join', ageOk: true, birthOk: true, name: p.name || '', gender: p.gender || 'boy', age, deviceId: getDeviceId(), secret: getDeviceSecret(), avatar });
     }
   }
 
@@ -969,6 +1026,8 @@
     typingRow.hidden = true;
     clearTimeout(typingTimer);
     clearReply();
+    seenIncoming.clear();
+    outgoing.clear();
   }
 
   function showNetBanner(msg) {
@@ -982,6 +1041,7 @@
     peerFlag.textContent = '';
     peerGender.hidden = true;
     peerGender.textContent = '';
+    if (kind !== 'chatting') setPeerNet('unknown');
     if (kind === 'chatting' && partner) {
       currentPartner = partner;
       const name = partner.name || t('stranger');
@@ -990,7 +1050,7 @@
       peerName.textContent = name;
       const flag = flagEmoji(partner.country);
       if (flag) { peerFlag.textContent = flag; peerFlag.hidden = false; peerFlag.title = partner.country; }
-      peerGender.textContent = genderLabel(partner.gender);
+      peerGender.textContent = genderLabel(partner.gender) + (partner.age ? ' · ' + t('yearsOld', { n: ar(partner.age) }) : '');
       peerGender.hidden = false;
       peerStatus.innerHTML = '<span class="dot"></span> ' + escapeHtml(t('statusOnline'));
     } else if (kind === 'waiting') {
@@ -1090,9 +1150,12 @@
   function goChatting(partner, resumed) {
     state = 'chatting';
     friendRequestPending = false;
+    peerRtt = -1;
+    peerNetForcedBad = false;
     if (!resumed) clearChat();
     setOverlay('chatting');
     setPeer('chatting', partner || { name: t('stranger'), gender: 'boy', country: 'XX' });
+    updatePeerNet();
     updateHeadForState();
     hideNetBanner();
     if (!resumed) {
@@ -1117,9 +1180,25 @@
     '👌': 'sticker--cool',
   };
 
+  /* إيموجي طيف المخصص: رسومات خطية موحّدة بدل إيموجي النظام */
+  const EMOJI_SVG = {
+    '❤️': '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.2S4.6 15.7 4.6 10.5A4.25 4.25 0 0 1 12 7a4.25 4.25 0 0 1 7.4 3.5c0 5.2-7.4 9.7-7.4 9.7Z" fill="currentColor"/></svg>',
+    '🤍': '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><path d="M12 20.2S4.6 15.7 4.6 10.5A4.25 4.25 0 0 1 12 7a4.25 4.25 0 0 1 7.4 3.5c0 5.2-7.4 9.7-7.4 9.7Z"/></svg>',
+    '🙂': '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="8.2" fill="currentColor" fill-opacity=".08"/><circle cx="9.2" cy="10.2" r=".85" fill="currentColor" stroke="none"/><circle cx="14.8" cy="10.2" r=".85" fill="currentColor" stroke="none"/><path d="M8.4 14c.9 1.2 2.1 1.8 3.6 1.8s2.7-.6 3.6-1.8"/></svg>',
+    '😔': '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="8.2" fill="currentColor" fill-opacity=".08"/><circle cx="9.2" cy="10" r=".85" fill="currentColor" stroke="none"/><circle cx="14.8" cy="10" r=".85" fill="currentColor" stroke="none"/><path d="M8.7 16c.8-1.2 1.9-1.8 3.3-1.8s2.5.6 3.3 1.8"/><path d="M16.6 12.2c.6.9.9 1.5.9 2a.9.9 0 0 1-1.8 0c0-.5.3-1.1.9-2Z" fill="currentColor" stroke="none" opacity=".7"/></svg>',
+    '😂': '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.2" fill="currentColor" fill-opacity=".08"/><path d="M7.4 9.9c.7-.9 1.5-.9 2.2 0M14.4 9.9c.7-.9 1.5-.9 2.2 0"/><path d="M7.6 13.3c.9 2 2.5 3 4.4 3s3.5-1 4.4-3c-3-.7-5.8-.7-8.8 0Z" fill="currentColor" stroke="none" opacity=".75"/><path d="M17.9 6.5c.6 1 1 1.7 1 2.2a1 1 0 0 1-2 0c0-.5.4-1.2 1-2.2Z" fill="currentColor" stroke="none"/></svg>',
+    '😍': '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="8.2" fill="currentColor" fill-opacity=".08"/><path d="M9.1 11.4S7.4 10.3 7.4 9.1a1.15 1.15 0 0 1 1.7-.6 1.15 1.15 0 0 1 1.7.6c0 1.2-1.7 2.3-1.7 2.3ZM15.1 11.4s-1.7-1.1-1.7-2.3a1.15 1.15 0 0 1 1.7-.6 1.15 1.15 0 0 1 1.7.6c0 1.2-1.7 2.3-1.7 2.3Z" fill="currentColor" stroke="none"/><path d="M8.4 14c.9 1.2 2.1 1.8 3.6 1.8s2.7-.6 3.6-1.8"/></svg>',
+    '🥲': '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="8.2" fill="currentColor" fill-opacity=".08"/><circle cx="9.2" cy="10" r=".85" fill="currentColor" stroke="none"/><circle cx="14.8" cy="10" r=".85" fill="currentColor" stroke="none"/><path d="M8.4 14c.9 1.2 2.1 1.8 3.6 1.8s2.7-.6 3.6-1.8"/><path d="M16.8 12.2c.7 1 1 1.7 1 2.2a1 1 0 0 1-2 0c0-.5.3-1.2 1-2.2Z" fill="currentColor" stroke="none"/></svg>',
+    '🫣': '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.2" fill="currentColor" fill-opacity=".08"/><circle cx="12" cy="10.4" r=".9" fill="currentColor" stroke="none"/><path d="M7 15V9.8a1.6 1.6 0 0 1 3.2 0V13M13.8 15V9.8a1.6 1.6 0 0 1 3.2 0V13"/><path d="M10.4 16.3c.5.4 1 .6 1.6.6s1.1-.2 1.6-.6"/></svg>',
+    '🙈': '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.2" fill="currentColor" fill-opacity=".08"/><path d="M5.9 10.1h12.2a1.9 1.9 0 0 1 0 3.8H5.9a1.9 1.9 0 0 1 0-3.8Z" fill="currentColor" opacity=".16"/><path d="M8.4 10.3v3.4M12 10.3v3.4M15.6 10.3v3.4"/><path d="M9.6 17c.7.5 1.5.8 2.4.8s1.7-.3 2.4-.8"/></svg>',
+    '👍': '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.2 11.4h2.2V19H7.2a1 1 0 0 1-1-1v-5.6a1 1 0 0 1 1-1Z" fill="currentColor" opacity=".14"/><path d="M9.4 18.6h6.1a2 2 0 0 0 2-1.6l.8-3.8a1.7 1.7 0 0 0-1.7-2h-2.5l.5-2.4a1.9 1.9 0 0 0-1.9-2.3c-.5 0-.9.3-1.1.8l-2.2 4.5"/><path d="M9.4 11.4v7.2"/></svg>',
+    '👌': '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8.9" cy="8.9" r="3" fill="currentColor" fill-opacity=".12"/><path d="M11.2 11.1l5.1 5.1a2.7 2.7 0 0 1-3.8 3.8l-3.3-3.3a3.6 3.6 0 0 1 2-6.1Z" fill="currentColor" opacity=".12"/><path d="M13.4 10.2h3.4M13.8 12.6h3.4M14.8 15h3"/></svg>',
+  };
+
   function stickerHtml(emoji, extraClass) {
     const cls = STICKER_MAP[emoji] || 'sticker--spark';
-    return '<span class="sticker ' + cls + (extraClass ? ' ' + extraClass : '') + '" aria-label="' + emoji + '">' + emoji + '</span>';
+    const art = EMOJI_SVG[emoji] || emoji;
+    return '<span class="sticker ' + cls + (extraClass ? ' ' + extraClass : '') + '" role="img" aria-label="' + emoji + '" data-emoji="' + emoji + '">' + art + '</span>';
   }
 
   function addMsgExtras(wrap, msgId, kind, snippet) {
@@ -1224,8 +1303,17 @@
     box.appendChild(track);
     box.appendChild(time);
     box.appendChild(player);
+    let heardSent = false;
+    const newDot = document.createElement('span');
+    newDot.className = 'voice-new-dot';
+    if (kind === 'theirs') box.appendChild(newDot);
 
     play.addEventListener('click', () => {
+      if (kind === 'theirs' && !heardSent && msgId) {
+        heardSent = true;
+        send({ type: 'heard', id: msgId });
+        newDot.hidden = true;
+      }
       if (typeof player.play !== 'function') return;
       if (player.paused) {
         player.play().catch(() => {});
@@ -1258,21 +1346,112 @@
     return wrap;
   }
 
-  function addReactionToMessage(msgId, emoji, mine) {
-    if (!msgId || !STICKER_MAP[emoji]) return;
-    const row = findMsgRow(msgId);
-    if (!row) return;
+  function renderReactions(row) {
     const bar = row.querySelector('.rx-bar');
     if (!bar) return;
-    // one reaction per side; replace if exists
-    const sideClass = mine ? 'rx-mine' : 'rx-theirs';
-    const existing = bar.querySelector('.' + sideClass);
-    if (existing) existing.remove();
-    const chip = document.createElement('span');
-    chip.className = 'rx-chip ' + sideClass;
-    chip.innerHTML = stickerHtml(emoji, 'sticker--tiny');
-    bar.appendChild(chip);
-    bar.hidden = bar.children.length === 0;
+    bar.innerHTML = '';
+    const mine = row._rxMine;
+    const theirs = row._rxTheirs;
+    const groups = new Map();
+    [theirs, mine].forEach((e) => { if (e) groups.set(e, (groups.get(e) || 0) + 1); });
+    for (const [emoji, count] of groups) {
+      const chip = document.createElement('span');
+      chip.className = 'rx-chip' + (emoji === mine ? ' rx-mine' : '') + (emoji === theirs ? ' rx-theirs' : '');
+      chip.innerHTML = stickerHtml(emoji, 'sticker--tiny') + (count > 1 ? '<b class="rx-count">' + ar(count) + '</b>' : '');
+      bar.appendChild(chip);
+    }
+    bar.hidden = groups.size === 0;
+  }
+
+  function addReactionToMessage(msgId, emoji, mine, remove) {
+    if (!msgId) return;
+    if (!remove && !STICKER_MAP[emoji]) return;
+    const row = findMsgRow(msgId);
+    if (!row) return;
+    if (mine) {
+      if (remove || row._rxMine === emoji) row._rxMine = undefined;
+      else row._rxMine = emoji;
+    } else if (remove) {
+      row._rxTheirs = undefined;
+    } else {
+      row._rxTheirs = emoji;
+    }
+    renderReactions(row);
+  }
+
+  /* =============================== حالة الإرسال =============================== */
+  const TICK_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="tick tick1" d="M3.5 12.6l3.8 3.8 7.4-7.4"/><path class="tick tick2" d="M11 12.6l3.8 3.8 7.4-7.4"/></svg>';
+
+  function makeStatusEl(id) {
+    const el = document.createElement('span');
+    el.className = 'msg-status msg-status--pending';
+    el.dataset.id = id;
+    const ticks = document.createElement('span');
+    ticks.className = 'ticks';
+    ticks.innerHTML = TICK_SVG;
+    const meta = document.createElement('span');
+    meta.className = 'status-meta';
+    const dot = document.createElement('span');
+    dot.className = 'voice-dot';
+    el.appendChild(ticks);
+    el.appendChild(meta);
+    el.appendChild(dot);
+    el.addEventListener('click', () => {
+      const o = outgoing.get(id);
+      if (!o || o.state !== 'failed') return;
+      o.state = 'pending';
+      o.at = Date.now();
+      send(o.payload);
+      updateStatus(id);
+    });
+    return { el, meta, dot };
+  }
+
+  function trackOutgoing(id, row, payload, kind) {
+    if (!id || !row) return;
+    const parts = makeStatusEl(id);
+    row.appendChild(parts.el);
+    outgoing.set(id, { ...parts, payload, kind: kind === 'voice' ? 'voice' : 'text', state: 'pending', at: Date.now() });
+    updateStatus(id);
+  }
+
+  function updateStatus(id) {
+    const o = outgoing.get(id);
+    if (!o) return;
+    o.el.className = 'msg-status msg-status--' + o.state;
+    if (o.state === 'pending') {
+      const secs = Math.max(0, Math.floor((Date.now() - o.at) / 1000));
+      o.meta.textContent = t('sending') + ' ' + t('elapsed', { n: ar(secs) });
+    } else if (o.state === 'failed') {
+      o.meta.textContent = t('sendFailed');
+    } else {
+      o.meta.textContent = '';
+    }
+    o.dot.hidden = o.state !== 'voice-delivered';
+  }
+
+  setInterval(() => {
+    for (const [id, o] of outgoing) {
+      if (o.state !== 'pending') continue;
+      if (Date.now() - o.at > 25000) o.state = 'failed';
+      updateStatus(id);
+    }
+  }, 1000);
+
+  /* =============================== جودة النت =============================== */
+  function setPeerNet(level) {
+    if (!peerNet) return;
+    peerNet.hidden = !(state === 'chatting' && level !== 'unknown');
+    peerNet.className = 'net-bars net-bars--' + level;
+    const label = level === 'weak' ? t('netWeak') : level === 'bad' ? t('netBadShort') : t('netGood');
+    peerNet.setAttribute('aria-label', label);
+    peerNet.title = label;
+  }
+  function updatePeerNet() {
+    let level = 'good';
+    if (peerNetForcedBad) level = 'weak';
+    else if (peerRtt >= 0) level = peerRtt < 200 ? 'good' : peerRtt < 500 ? 'weak' : 'bad';
+    setPeerNet(level);
   }
 
   function openReactionPicker(msgId, rowEl) {
@@ -1305,8 +1484,10 @@
     btn.addEventListener('click', () => {
       if (!rxTargetMsgId) return;
       const emoji = btn.getAttribute('data-emoji');
-      send({ type: 'reaction', msgId: rxTargetMsgId, emoji });
-      addReactionToMessage(rxTargetMsgId, emoji, true);
+      const row = findMsgRow(rxTargetMsgId);
+      const already = !!(row && row._rxMine === emoji);
+      send({ type: 'reaction', msgId: rxTargetMsgId, emoji, ...(already ? { remove: true } : {}) });
+      addReactionToMessage(rxTargetMsgId, emoji, true, already);
       closeReactionPicker();
     });
   });
@@ -1344,7 +1525,8 @@
     const payload = { type: 'message', text, id };
     if (replyTarget) payload.replyTo = replyTarget;
     send(payload);
-    addBubble('mine', text, id, replyTarget);
+    const row = addBubble('mine', text, id, replyTarget);
+    trackOutgoing(id, row, payload, 'text');
     clearReply();
     msgInput.value = '';
     msgInput.focus();
@@ -1400,7 +1582,9 @@
       return;
     }
     try {
-      recStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      recStream = await navigator.mediaDevices.getUserMedia({
+        audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
+      });
     } catch {
       toast(t('micDenied'));
       return;
@@ -1408,7 +1592,9 @@
     const mime = ['audio/webm;codecs=opus', 'audio/webm', 'audio/ogg;codecs=opus', 'audio/mp4']
       .find((m) => MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(m)) || '';
     try {
-      recorder = mime ? new MediaRecorder(recStream, { mimeType: mime }) : new MediaRecorder(recStream);
+      const recOpts = { audioBitsPerSecond: 64000 };
+      if (mime) recOpts.mimeType = mime;
+      recorder = new MediaRecorder(recStream, recOpts);
     } catch {
       stopRecTracks();
       toast(t('voiceUnsupported'));
@@ -1435,8 +1621,10 @@
         const audio = safeAudio(reader.result);
         if (!audio) { toast(t('voiceTooLong')); return; }
         const id = uid();
-        send({ type: 'message', kind: 'voice', audio, duration, id });
-        addVoiceBubble('mine', audio, duration, id);
+        const payload = { type: 'message', kind: 'voice', audio, duration, id };
+        send(payload);
+        const row = addVoiceBubble('mine', audio, duration, id);
+        trackOutgoing(id, row, payload, 'voice');
       };
       reader.readAsDataURL(blob);
     });
@@ -1917,23 +2105,36 @@
       case 'peer_profile':
         if (state === 'chatting' && msg.profile) setPeer('chatting', msg.profile);
         break;
-      case 'message':
+      case 'message': {
+        if (state === 'chatting' && msg.id) {
+          const mid = String(msg.id);
+          const duplicate = seenIncoming.has(mid);
+          seenIncoming.add(mid);
+          send({ type: 'delivered', id: mid });
+          if (duplicate) {
+            typingRow.hidden = true;
+            clearTimeout(typingTimer);
+            hideNetBanner();
+            break;
+          }
+        }
         if (state === 'chatting' && msg.kind === 'voice') {
           const audio = safeAudio(msg.audio);
-          if (audio) addVoiceBubble('theirs', audio, msg.duration, msg.id || uid());
+          if (audio) addVoiceBubble('theirs', audio, msg.duration, msg.id || uid(), msg.replyTo);
           typingRow.hidden = true;
           clearTimeout(typingTimer);
           hideNetBanner();
         } else if (state === 'chatting' && typeof msg.text === 'string') {
-          addBubble('theirs', msg.text, msg.id || uid());
+          addBubble('theirs', msg.text, msg.id || uid(), msg.replyTo);
           typingRow.hidden = true;
           clearTimeout(typingTimer);
           hideNetBanner();
         }
         break;
+      }
       case 'reaction':
-        if (state === 'chatting' && msg.msgId && msg.emoji) {
-          addReactionToMessage(msg.msgId, msg.emoji, false);
+        if (state === 'chatting' && msg.msgId) {
+          addReactionToMessage(msg.msgId, msg.emoji, false, msg.remove === true);
         }
         break;
       case 'typing':
@@ -1952,8 +2153,30 @@
         break;
       }
       case 'peer_net':
-        if (msg.status === 'bad') showNetBanner(t('netBad'));
-        else hideNetBanner();
+        if (msg.status === 'bad') { peerNetForcedBad = true; showNetBanner(t('netBad')); }
+        else { peerNetForcedBad = false; hideNetBanner(); }
+        updatePeerNet();
+        break;
+      case 'ack': {
+        const o = outgoing.get(msg.id);
+        if (!o) break;
+        if (msg.state === 'sent') o.state = 'sent';
+        else if (msg.state === 'delivered') o.state = o.kind === 'voice' ? 'voice-delivered' : 'delivered';
+        else if (msg.state === 'heard') o.state = 'heard';
+        else if (msg.state === 'failed') o.state = 'failed';
+        updateStatus(msg.id);
+        break;
+      }
+      case 'pong': {
+        const at = Number(msg.at) || 0;
+        if (!at) break;
+        const rtt = Math.max(0, Date.now() - at);
+        if (state === 'chatting') send({ type: 'net_rtt', rtt });
+        break;
+      }
+      case 'net_rtt':
+        peerRtt = Math.min(60000, Math.max(0, Number(msg.rtt) || 0));
+        updatePeerNet();
         break;
       case 'reported':
         toast(t('reportedToast'));
@@ -2081,6 +2304,10 @@
   });
 
   /* =============================== بدء التشغيل =============================== */
+  document.querySelectorAll('.rx-opt').forEach((btn) => {
+    const e = btn.getAttribute('data-emoji');
+    if (e && EMOJI_SVG[e]) btn.innerHTML = stickerHtml(e);
+  });
   applyLang();
   renderMyProfile();
   pruneHistory();

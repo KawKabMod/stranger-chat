@@ -206,6 +206,7 @@ const tick = () => new Promise((r) => setImmediate(r));
   assert.equal(ws.url, 'ws://example.test/ws');
   ws.open();
   assert.equal(ws.last('join'), undefined);
+  assert.ok(ws.last('ping'), 'قياس النت يبدأ مع الاتصال');
   assert.deepEqual(ws.last('friend_sync'), { type: 'friend_sync', deviceId: store['tayf:device'], secret: store['tayf:secret'] });
   assert.equal(document.documentElement.getAttribute('data-theme'), 'dark');
 
@@ -231,6 +232,11 @@ const tick = () => new Promise((r) => setImmediate(r));
   assert.equal(els.profileGate.hidden, false, 'قاصر لا يكمل');
   assert.match(els.profileError.textContent, /١٨/);
   els.birthInput.value = '1990-05-05';
+  els.nameInput.value = 'admin';
+  els.profileSave.dispatch('click');
+  assert.equal(els.profileGate.hidden, false, 'اسم غير مقبول لا يكمل');
+  assert.match(els.profileError.textContent, /اسم/);
+  els.nameInput.value = 'نور';
   els.profileSave.dispatch('click');
   assert.equal(els.profileGate.hidden, true);
   assert.deepEqual(JSON.parse(store['tayf:profile']), { name: 'نور', gender: 'girl', birth: '1990-05-05', avatar: '' });
@@ -259,13 +265,13 @@ const tick = () => new Promise((r) => setImmediate(r));
   assert.equal(els.chatForm.hidden, true);
 
   // 7) المطابقة: اسم + علم + جنس
-  ws.server({ type: 'matched', partner: { name: 'سامي', gender: 'boy', country: 'EG', deviceId: 'dev-s' } });
+  ws.server({ type: 'matched', partner: { name: 'سامي', gender: 'boy', country: 'EG', deviceId: 'dev-s', age: 25 } });
   assert.equal(els.chatOverlay.hidden, true);
   assert.equal(els.chatForm.hidden, false);
   assert.equal(els.peerName.textContent, 'سامي');
   assert.equal(els.peerFlag.textContent, '🇪🇬');
   assert.equal(els.peerFlag.hidden, false);
-  assert.equal(els.peerGender.textContent, 'ذكر');
+  assert.equal(els.peerGender.textContent, 'ذكر · ٢٥ سنة');
   assert.equal(els.chatBody.children.length, 1);
   assert.ok(els.chatBody.children[0].className.includes('msg-row--system'));
 
@@ -355,6 +361,15 @@ const tick = () => new Promise((r) => setImmediate(r));
   assert.ok(mine.className.includes('msg-row--mine'));
   assert.equal(mine.children[0].textContent, 'مرحبًا');
 
+  // حالة الإرسال: معلّقة -> وصلت للسيرفر -> استلمها الطرف الآخر
+  const mineStatus = mine.children[3];
+  assert.ok(mineStatus.className.includes('msg-status--pending'));
+  assert.match(mineStatus.children[1].textContent, /الإرسال/);
+  ws.server({ type: 'ack', id: sentMsg.id, state: 'sent' });
+  assert.ok(mineStatus.className.includes('msg-status--sent'));
+  ws.server({ type: 'ack', id: sentMsg.id, state: 'delivered' });
+  assert.ok(mineStatus.className.includes('msg-status--delivered'));
+
   // 9) رسالة الطرف الآخر + ردود
   ws.server({ type: 'typing' });
   assert.equal(els.typingRow.hidden, false);
@@ -373,6 +388,16 @@ const tick = () => new Promise((r) => setImmediate(r));
   assert.equal(els.rxPicker.hidden, true);
   assert.ok(theirs.children[2].children[0].innerHTML.includes('😂'), 'الرد يظهر كستيكر على الرسالة');
 
+  // نفس الرد من الطرف الآخر يجمع العدد، وإعادة الاختيار تلغي ردّي
+  ws.server({ type: 'reaction', msgId: 'm1', emoji: '😂' });
+  assert.match(theirs.children[2].children[0].innerHTML, /rx-count/);
+  theirs.children[1].children[1].dispatch('click');
+  heart.dispatch('click');
+  assert.deepEqual(ws.last('reaction'), { type: 'reaction', msgId: 'm1', emoji: '😂', remove: true });
+  assert.ok(!theirs.children[2].children[0].innerHTML.includes('rx-count'));
+  ws.server({ type: 'reaction', msgId: 'm1', remove: true });
+  assert.equal(theirs.children[2].hidden, true);
+
   // رد على رسالة: المعاينة تظهر فوق مربع الكتابة والرسالة تخرج مع replyTo
   theirs.children[1].children[0].dispatch('click');
   assert.equal(els.replyPreview.hidden, false);
@@ -387,6 +412,12 @@ const tick = () => new Promise((r) => setImmediate(r));
   const replyBubble = els.chatBody.children[els.chatBody.children.length - 1];
   assert.match(replyBubble.children[0].children[0].textContent, /سامي:/);
 
+  // الرد يظهر عند الطرف المستلم أيضًا
+  ws.server({ type: 'message', id: 'm9', text: 'إيه ده', replyTo: { id: 'm1', name: 'نور الهدى', text: 'تم' } });
+  const incomingReply = els.chatBody.children[els.chatBody.children.length - 1];
+  assert.match(incomingReply.children[0].children[0].textContent, /نور الهدى: تم/);
+  assert.equal(incomingReply.children[0].children[1].textContent, 'إيه ده');
+
   // 9ب) رسالة صوتية واردة، والصوت غير الصالح يُتجاهل
   ws.server({ type: 'message', id: 'v1', kind: 'voice', audio: VOICE_DATA, duration: 4 });
   const voiceRow = els.chatBody.children[els.chatBody.children.length - 1];
@@ -395,6 +426,11 @@ const tick = () => new Promise((r) => setImmediate(r));
   assert.equal(voiceBox.className, 'voice-player');
   assert.equal(voiceBox.children[0].className, 'voice-play');
   assert.equal(voiceBox.children[3].src, VOICE_DATA);
+  assert.equal(ws.last('delivered').id, 'v1');
+  assert.equal(voiceBox.children[4].hidden, false);
+  voiceBox.children[0].dispatch('click');
+  assert.equal(ws.last('heard').id, 'v1');
+  assert.equal(voiceBox.children[4].hidden, true);
   const countBeforeBadVoice = els.chatBody.children.length;
   ws.server({ type: 'message', id: 'v2', kind: 'voice', audio: 'data:text/html;base64,AAAA' });
   assert.equal(els.chatBody.children.length, countBeforeBadVoice);
@@ -407,6 +443,15 @@ const tick = () => new Promise((r) => setImmediate(r));
   assert.equal(els.chatForm.hidden, false);
   ws.server({ type: 'peer_net', status: 'ok' });
   assert.equal(els.netBanner.hidden, true);
+
+  // جودة نت الطرف الآخر: من قياس RTT ومن إشارة السيرفر
+  ws.server({ type: 'pong', at: Date.now() - 40 });
+  assert.ok(ws.last('net_rtt'), 'الـ RTT يُرسل للطرف الآخر');
+  ws.server({ type: 'net_rtt', rtt: 900 });
+  assert.ok(els.peerNet.className.includes('net-bars--bad'));
+  ws.server({ type: 'peer_net', status: 'bad' });
+  assert.ok(els.peerNet.className.includes('net-bars--weak'));
+  ws.server({ type: 'peer_net', status: 'ok' });
 
   // 11) الإبلاغ
   els.reportBtn.dispatch('click');

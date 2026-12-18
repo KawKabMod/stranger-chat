@@ -269,6 +269,7 @@ html[dir="ltr"] .btn-lg:hover svg { transform: translateX(3px); }
 .fine-print { margin-top: 26px; font-size: 0.76rem; color: var(--faint); }
 .fine-print a { color: var(--muted); border-bottom: 1px solid var(--line-strong); }
 .fine-print a:hover { color: var(--ink); border-color: var(--accent); }
+.mobile-panel { display: none; }
 
 /* لقطة المحادثة في البطل */
 .hero-visual { position: relative; min-height: 430px; display: grid; place-items: center; }
@@ -460,6 +461,30 @@ html[dir="rtl"] .icon-back { transform: scaleX(-1); }
   margin-bottom: 5px; max-width: 100%; white-space: nowrap;
   overflow: hidden; text-overflow: ellipsis;
 }
+.msg-status {
+  display: inline-flex; align-items: center; gap: 5px;
+  font-size: 0.68rem; color: var(--faint); min-height: 16px;
+  cursor: default; user-select: none;
+}
+.msg-status--failed { cursor: pointer; color: var(--danger); }
+.msg-status svg { width: 14px; height: 14px; }
+.msg-status .ticks { display: inline-flex; }
+.msg-status--pending .ticks, .msg-status--failed .ticks { display: none; }
+.msg-status--sent .tick2 { display: none; }
+.msg-status--sent { color: var(--muted); }
+.msg-status--delivered, .msg-status--heard { color: var(--accent); }
+.msg-status--voice-delivered { color: var(--muted); }
+.msg-status .voice-dot { display: none; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
+.msg-status--voice-delivered .voice-dot { display: inline-block; background: var(--muted); }
+.net-bars { display: inline-flex; align-items: flex-end; gap: 2px; height: 12px; }
+.net-bars i { width: 3px; border-radius: 1px; background: var(--faint); }
+.net-bars i:nth-child(1) { height: 5px; }
+.net-bars i:nth-child(2) { height: 8px; }
+.net-bars i:nth-child(3) { height: 11px; }
+.net-bars--good i { background: var(--accent); }
+.net-bars--weak i:nth-child(-n+2) { background: var(--sand); }
+.net-bars--bad i:nth-child(1) { background: var(--danger); }
+.voice-new-dot { width: 7px; height: 7px; flex: 0 0 7px; border-radius: 50%; background: var(--accent); }
 .rx-trigger {
   border: 1px solid transparent; background: transparent; color: var(--muted);
   width: 26px; height: 26px; border-radius: 999px; display: grid; place-items: center;
@@ -482,6 +507,17 @@ html[dir="rtl"] .icon-back { transform: scaleX(-1); }
   user-select: none;
 }
 .sticker--tiny { width: 1.45em; height: 1.45em; font-size: 0.78rem; }
+.sticker svg { width: 100%; height: 100%; display: block; }
+.sticker--heart, .sticker--love, .sticker--tear { color: var(--danger); }
+.sticker--white { color: var(--ink); }
+.sticker--sad { color: var(--muted); }
+.sticker--laugh, .sticker--monkey { color: var(--sand); }
+.sticker--boy, .sticker--shy, .sticker--ok, .sticker--cool { color: var(--accent); }
+.rx-chip { gap: 2px; }
+.rx-chip .sticker { width: 1.5em; height: 1.5em; font-size: 0.95rem; }
+.rx-chip.rx-mine { border-color: var(--accent); background: var(--accent-soft); }
+.rx-count { font-size: 0.68rem; font-weight: 600; color: var(--muted); }
+.rx-mine .rx-count { color: var(--accent); }
 
 .typing-row {
   display: flex; align-items: center; gap: 8px;
@@ -812,13 +848,25 @@ html[dir="rtl"] .legal-card ul { margin: 8px 20px 0 0; }
   .site-nav { gap: 10px; }
   .header-inner { height: 60px; }
   .brand { font-size: 1.16rem; }
-  .hero { padding: 34px 0 30px; }
+  .hero { padding: 24px 0; min-height: calc(100svh - 60px); display: flex; align-items: center; }
+  .hero-grid { width: 100%; }
   .hero h1 { font-size: clamp(2.1rem, 10vw, 2.9rem); margin: 16px 0 14px; }
   .hero-sub { font-size: 0.94rem; margin-bottom: 24px; }
   .hero-cta { gap: 12px; }
   .hero-visual { display: none; }
   .fine-print { margin-top: 18px; }
-  .features, .faq { padding: 44px 0; }
+  .features, .faq { display: none; }
+  body.home .site-footer { display: none; }
+  .mobile-panel {
+    display: block; margin-top: 22px; padding-top: 16px; border-top: 1px solid var(--line);
+  }
+  .mobile-panel-row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+  .mobile-panel-pill {
+    font-size: 0.72rem; color: var(--muted);
+    border: 1px solid var(--line); border-radius: 999px; padding: 4px 10px;
+  }
+  .mobile-panel-links { display: flex; flex-wrap: wrap; gap: 8px 18px; font-size: 0.8rem; }
+  .mobile-panel-links a { color: var(--muted); }
   .site-footer { padding: 34px 0 22px; }
 
   .chat-topbar { padding: 8px 12px; gap: 8px; }

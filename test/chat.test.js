@@ -157,6 +157,14 @@ const assertNone = async (c, type) => {
   await assertNext(M, 'matched');
   await assertNext(N, 'matched');
   M.clear(); N.clear();
+  M.json({ type: 'message', text: 'هل وصلت؟', id: 'dlv1' });
+  await assertNext(N, 'message');
+  assert.equal((await assertNext(M, 'ack')).state, 'sent');
+  N.json({ type: 'delivered', id: 'dlv1' });
+  assert.equal((await assertNext(M, 'ack')).state, 'delivered');
+  N.json({ type: 'heard', id: 'dlv1' });
+  assert.equal((await assertNext(M, 'ack')).state, 'heard');
+
   M.json({ type: 'presence', deviceIds: ['dev-n', 'dev-ghost'] });
   const presOnline = await assertNext(M, 'presence');
   assert.deepEqual(presOnline.online, ['dev-n']);
@@ -168,16 +176,25 @@ const assertNone = async (c, type) => {
   assert.deepEqual(presOffline.online, []);
   assert.ok(presOffline.lastSeen['dev-n'] > 0);
 
+  // رسالة أثناء انقطاع الطرف الآخر: تتأجل وتوصل لما يرجع
+  M.json({ type: 'message', text: 'أنا هنا', id: 'dlv2' });
+  assert.equal((await assertNext(M, 'ack')).state, 'sent');
+
   const N2 = new FakeSocket('N2', '10.0.0.8');
   await tick();
   N2.clear();
-  N2.json({ type: 'join', ageOk: true, birthOk: true, name: 'زيد', gender: 'boy', deviceId: 'dev-n', avatar: 'data:image/png;base64,BBBB' });
+  N2.json({ type: 'join', ageOk: true, birthOk: true, name: 'زيد', gender: 'boy', deviceId: 'dev-n', age: 30, avatar: 'data:image/png;base64,BBBB' });
   const m2 = await assertNext(M, 'matched');
   const n2 = await assertNext(N2, 'matched');
   assert.equal(m2.resumed, true);
   assert.equal(n2.resumed, true);
   assert.equal(m2.partner.deviceId, 'dev-n');
+  assert.equal(m2.partner.age, 30);
   assert.equal((await assertNext(M, 'peer_net')).status, 'ok');
+  const queued = await assertNext(N2, 'message');
+  assert.equal(queued.id, 'dlv2');
+  N2.json({ type: 'delivered', id: 'dlv2' });
+  assert.equal((await assertNext(M, 'ack')).state, 'delivered');
   assert.equal(m2.partner.avatar, 'data:image/png;base64,BBBB');
 
   // 12ب) تحديث الملف: الاسم والصورة يصلان للطرف الآخر، والصورة غير الصالحة تُتجاهل
@@ -262,6 +279,10 @@ const assertNone = async (c, type) => {
   U.json({ type: 'friend_sync', deviceId: 'dev-u', secret: 'sec-u' });
   const synced = await assertNext(U, 'friend_list');
   assert.ok(synced.friends.some((f) => f.friendId === addedU.friendId && f.peerId === 'dev-v'));
+
+  U.json({ type: 'message', text: 'رد على رسالة', id: 'rep1', replyTo: { id: 'm1', name: '<b>ف</b>', text: 'اقتباس <script>' } });
+  const repMsg = await assertNext(V, 'message');
+  assert.deepEqual(repMsg.replyTo, { id: 'm1', name: 'bف/b', text: 'اقتباس script' });
 
   U.json({ type: 'delete_account', deviceId: 'dev-u', secret: 'sec-u' });
   const del = await assertNext(U, 'account_deleted');

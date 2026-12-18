@@ -28,10 +28,12 @@ function safeSend(ws, payload) {
   if (ws && ws.readyState === 1) {
     try {
       ws.send(JSON.stringify(payload));
+      return true;
     } catch {
       /* تجاهل */
     }
   }
+  return false;
 }
 
 function cleanName(raw) {
@@ -46,6 +48,16 @@ function cleanName(raw) {
 function cleanId(raw) {
   if (typeof raw !== 'string') return '';
   return raw.replace(/[^a-zA-Z0-9_-]/g, '').slice(0, MAX_ID_LENGTH);
+}
+const BAD_NAME_WORDS = ['fuck', 'shit', 'bitch', 'cunt', 'pussy', 'whore', 'slut', 'nazi', 'hitler', 'rape', 'شرموط', 'قحبة', 'قحبه', 'عاهرة', 'عاهره', 'كسم', 'طيز', 'زانية', 'زانيه', 'منيوك', 'متناك', 'خول'];
+function safeDisplayName(raw) {
+  const s = String(raw || '').toLowerCase().replace(/[\s'\-_]/g, '');
+  if (BAD_NAME_WORDS.some((w) => s.includes(w))) return '';
+  return cleanName(raw);
+}
+function cleanAge(raw) {
+  const n = Math.round(Number(raw));
+  return Number.isFinite(n) && n >= 18 && n <= 120 ? n : 0;
 }
 function cleanAvatar(raw) {
   if (typeof raw !== 'string') return '';
@@ -76,6 +88,7 @@ function profileOf(state) {
     deviceId: state.deviceId || '',
     name: state.name || 'غريب',
     gender: state.gender === 'girl' ? 'girl' : 'boy',
+    age: state.age || 0,
     country: state.country || 'XX',
     avatar: state.avatar || '',
   };
@@ -381,11 +394,12 @@ export class Lobby {
           const ps = this.clients.get(pw);
           if (ps && ps.parkedFor === token) {
             ps.parkedFor = null;
+            for (const item of p.msgs || []) safeSend(pw, { type: 'ack', id: item.id, state: 'failed' });
             safeSend(pw, { type: 'partner_left', reason: 'disconnect' });
           }
         }, 15000);
         this.pending = this.pending || new Map();
-        this.pending.set(token, { partnerWs: partner, timer, exState: { name: state.name, gender: state.gender, country: state.country } });
+        this.pending.set(token, { partnerWs: partner, timer, msgs: [], exState: { name: state.name, gender: state.gender, country: state.country } });
       }
     } else {
       this.unpair(ws, 'disconnect');
@@ -425,8 +439,9 @@ export class Lobby {
           return;
         }
         state.ageOk = true;
-        state.name = cleanName(msg.name);
+        state.name = safeDisplayName(msg.name);
         state.gender = msg.gender === 'girl' ? 'girl' : 'boy';
+        state.age = cleanAge(msg.age);
         state.deviceId = cleanId(msg.deviceId);
         state.avatar = cleanAvatar(msg.avatar);
         state.birthOk = msg.birthOk === true;
@@ -449,6 +464,7 @@ export class Lobby {
             safeSend(ws, { type: 'matched', partner: profileOf(partnerState), resumed: true });
             safeSend(partnerWs, { type: 'matched', partner: profileOf(state), resumed: true });
             safeSend(partnerWs, { type: 'peer_net', status: 'ok' });
+            (pending.msgs || []).forEach((item) => safeSend(ws, item.payload));
             break;
           }
         }
@@ -489,7 +505,7 @@ export class Lobby {
       }
 
       case 'message': {
-        if (!state.partner) return;
+        if (!state.partner && !(state.parkedFor && this.pending && this.pending.has(state.parkedFor))) return;
         const isVoice = msg.kind === 'voice';
         const audio = isVoice ? cleanAudio(msg.audio) : '';
         const text = isVoice ? '' : (typeof msg.text === 'string' ? msg.text.replace(/\r\n/g, '\n').trim() : '');
@@ -513,11 +529,20 @@ export class Lobby {
         }
         state.msgTimes.push(now);
         const id = cleanId(msg.id) || crypto.randomUUID();
+        let payload;
         if (isVoice) {
           const duration = Math.min(60, Math.max(0, Math.round(Number(msg.duration) || 0)));
-          safeSend(state.partner, { type: 'message', id, kind: 'voice', audio, duration, ...(replyTo ? { replyTo } : {}) });
+          payload = { type: 'message', id, kind: 'voice', audio, duration, ...(replyTo ? { replyTo } : {}) };
         } else {
-          safeSend(state.partner, { type: 'message', id, text, ...(replyTo ? { replyTo } : {}) });
+          payload = { type: 'message', id, text, ...(replyTo ? { replyTo } : {}) };
+        }
+        if (state.partner && safeSend(state.partner, payload)) {
+          safeSend(ws, { type: 'ack', id, state: 'sent' });
+        } else if (state.parkedFor && this.pending && this.pending.has(state.parkedFor)) {
+          this.pending.get(state.parkedFor).msgs.push({ id, payload });
+          safeSend(ws, { type: 'ack', id, state: 'sent' });
+        } else {
+          safeSend(ws, { type: 'ack', id, state: 'failed' });
         }
         break;
       }
@@ -526,8 +551,12 @@ export class Lobby {
         if (!state.partner) return;
         const emoji = typeof msg.emoji === 'string' ? msg.emoji : '';
         const msgId = cleanId(msg.msgId);
-        if (!ALLOWED_REACTIONS.includes(emoji) || !msgId) return;
-        safeSend(state.partner, { type: 'reaction', msgId, emoji });
+        if (!msgId) return;
+        if (msg.remove === true) {
+          safeSend(state.partner, { type: 'reaction', msgId, remove: true });
+        } else if (ALLOWED_REACTIONS.includes(emoji)) {
+          safeSend(state.partner, { type: 'reaction', msgId, emoji });
+        }
         break;
       }
 
@@ -578,6 +607,25 @@ export class Lobby {
         state.blockedPeer = null;
         safeSend(ws, { type: 'unblocked' });
         this.tryMatch();
+        break;
+      }
+
+      case 'ping':
+        safeSend(ws, { type: 'pong', at: Number(msg.at) || 0 });
+        break;
+
+      case 'net_rtt':
+        if (state.partner) {
+          const rtt = Math.min(60000, Math.max(0, Number(msg.rtt) || 0));
+          safeSend(state.partner, { type: 'net_rtt', rtt });
+        }
+        break;
+
+      case 'delivered':
+      case 'heard': {
+        const id = cleanId(msg.id);
+        if (!id || !state.partner) return;
+        safeSend(state.partner, { type: 'ack', id, state: msg.type === 'heard' ? 'heard' : 'delivered' });
         break;
       }
 
@@ -649,7 +697,7 @@ export class Lobby {
       }
 
       case 'profile_update': {
-        const name = cleanName(msg.name);
+        const name = safeDisplayName(msg.name);
         if (name) state.name = name;
         if (msg.avatar !== undefined) state.avatar = cleanAvatar(msg.avatar);
         if (state.partner) {
@@ -720,9 +768,10 @@ export class Lobby {
         if (deviceId) state.deviceId = deviceId;
         await this.loadBlocks(state.deviceId);
         await this.rememberSecret(state.deviceId, cleanId(msg.secret));
-        const joinName = cleanName(msg.name);
+        const joinName = safeDisplayName(msg.name);
         if (joinName) state.name = joinName;
         if (msg.gender === 'girl' || msg.gender === 'boy') state.gender = msg.gender;
+        state.age = cleanAge(msg.age);
         if (msg.avatar !== undefined) state.avatar = cleanAvatar(msg.avatar);
         this.dequeue(ws);
         if (state.partner) this.unpair(ws, 'skip');

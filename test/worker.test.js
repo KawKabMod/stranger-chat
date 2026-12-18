@@ -175,6 +175,8 @@ const assertNone = async (c, type) => {
   await assertNone(X, 'reaction');
   Y.json({ type: 'reaction', msgId: 'z1', emoji: '❤️' });
   assert.equal((await assertNext(X, 'reaction')).emoji, '❤️');
+  Y.json({ type: 'reaction', msgId: 'z1', remove: true });
+  assert.equal((await assertNext(X, 'reaction')).remove, true);
   [X, Y].forEach((c) => c.clear());
 
   // طلب صداقة -> قبول -> حفظ في storage
@@ -251,6 +253,11 @@ const assertNone = async (c, type) => {
   await assertNext(M, 'matched');
   await assertNext(N, 'matched');
   [M, N].forEach((c) => c.clear());
+  M.json({ type: 'message', text: 'هل وصلت؟', id: 'dlv1' });
+  await assertNext(N, 'message');
+  assert.equal((await assertNext(M, 'ack')).state, 'sent');
+  N.json({ type: 'delivered', id: 'dlv1' });
+  assert.equal((await assertNext(M, 'ack')).state, 'delivered');
   M.json({ type: 'presence', deviceIds: ['dev-n', 'dev-ghost'] });
   const presOnline = await assertNext(M, 'presence');
   assert.deepEqual(presOnline.online, ['dev-n']);
@@ -262,9 +269,13 @@ const assertNone = async (c, type) => {
   assert.deepEqual(presOffline.online, []);
   assert.ok(presOffline.lastSeen['dev-n'] > 0);
 
+  // رسالة أثناء انقطاع الطرف الآخر: تتأجل وتوصل لما يرجع
+  M.json({ type: 'message', text: 'أنا هنا', id: 'dlv2' });
+  assert.equal((await assertNext(M, 'ack')).state, 'sent');
+
   const N2 = await connect('10.0.2.2');
   N2.clear();
-  N2.json({ type: 'join', ageOk: true, birthOk: true, name: 'زيد', gender: 'boy', deviceId: 'dev-n', country: 'MA', avatar: 'data:image/png;base64,BBBB' });
+  N2.json({ type: 'join', ageOk: true, birthOk: true, name: 'زيد', gender: 'boy', deviceId: 'dev-n', country: 'MA', age: 31, avatar: 'data:image/png;base64,BBBB' });
   const m2 = await assertNext(M, 'matched');
   const n2 = await assertNext(N2, 'matched');
   assert.equal(m2.resumed, true);
@@ -273,7 +284,12 @@ const assertNone = async (c, type) => {
   assert.equal(m2.partner.name, 'زيد');
   assert.equal(n2.partner.name, 'مريم');
   assert.equal(m2.partner.deviceId, 'dev-n');
+  assert.equal(m2.partner.age, 31);
   assert.equal(m2.partner.avatar, 'data:image/png;base64,BBBB');
+  const queued = await assertNext(N2, 'message');
+  assert.equal(queued.id, 'dlv2');
+  N2.json({ type: 'delivered', id: 'dlv2' });
+  assert.equal((await assertNext(M, 'ack')).state, 'delivered');
 
   // طلب صداقة موجّه لجهاز معيّن (من سجل الدردشات) وقبوله
   [M, N2].forEach((c) => c.clear());
