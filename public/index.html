@@ -371,6 +371,11 @@
           <button type="button" class="btn btn-soft" id="unblockBtn" title="إلغاء الحظر">Unblock</button>
         </div>
 
+        <div class="ended-bar" id="endedBar" hidden>
+          <span id="endedText" data-i18n="chatEnded">انتهت المحادثة</span>
+          <button type="button" class="btn btn-soft" id="newChatBtn" data-i18n="newChat">شخص جديد</button>
+        </div>
+
         <div class="reply-preview" id="replyPreview" hidden>
           <div class="reply-preview-body">
             <b id="replyPreviewName"></b>
@@ -378,6 +383,7 @@
           </div>
           <button type="button" class="icon-btn reply-cancel" id="cancelReply" aria-label="إلغاء الرد">×</button>
         </div>
+        <div class="emoji-panel" id="emojiPanel" hidden></div>
 
         <form class="chat-form" id="chatForm" hidden autocomplete="off">
           <button type="button" class="icon-btn emoji-btn" id="emojiBtn" aria-label="ردود">

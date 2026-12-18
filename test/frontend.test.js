@@ -100,7 +100,7 @@ const initiallyHidden = new Set([
   'ageGate', 'ageDenied', 'profileGate', 'chatScreen', 'searchRing', 'typingRow',
   'chatForm', 'chatBody', 'cancelSearchBtn', 'reportModal', 'rxPicker',
   'friendReqModal', 'friendCodeModal', 'friendsModal', 'toast', 'notifModal', 'historyModal', 'recUi',
-  'blockModal', 'blockedBar', 'replyPreview', 'deletedGate', 'accountModal', 'profileAccountRow',
+  'blockModal', 'blockedBar', 'replyPreview', 'deletedGate', 'accountModal', 'profileAccountRow', 'endedBar', 'emojiPanel',
 ]);
 const els = {};
 for (const id of htmlIds) els[id] = new FakeEl(id, initiallyHidden.has(id));
@@ -285,8 +285,9 @@ const tick = () => new Promise((r) => setImmediate(r));
   assert.equal(hist[0].peerId, 'dev-s');
   els.historyBtn.dispatch('click');
   assert.equal(els.historyModal.hidden, false);
-  assert.equal(els.historyList.children.length, 1);
-  els.historyList.children[0].children[2].dispatch('click');
+  assert.equal(els.historyList.children[0].className, 'history-section');
+  assert.equal(els.historyList.children[1].className, 'history-row');
+  els.historyList.children[1].children[2].dispatch('click');
   assert.deepEqual(ws.last('friend_request'), { type: 'friend_request', toDeviceId: 'dev-s' });
   els.closeHistory.dispatch('click');
   assert.equal(els.historyModal.hidden, true);
@@ -356,6 +357,14 @@ const tick = () => new Promise((r) => setImmediate(r));
   assert.equal(els.peerAvatar.textContent, 'س');
 
   // 8) إرسال رسالة بمعرّف
+  els.emojiBtn.dispatch('click');
+  assert.equal(els.emojiPanel.hidden, false);
+  assert.equal(els.emojiPanel.children.length, 11);
+  els.emojiPanel.children[0].dispatch('click');
+  assert.ok(els.msgInput.value.includes('❤️'));
+  els.emojiBtn.dispatch('click');
+  assert.equal(els.emojiPanel.hidden, true);
+
   els.msgInput.value = 'مرحبًا';
   els.chatForm.dispatch('submit');
   const sentMsg = ws.last('message');
@@ -415,6 +424,11 @@ const tick = () => new Promise((r) => setImmediate(r));
   assert.equal(els.replyPreview.hidden, true);
   const replyBubble = els.chatBody.children[els.chatBody.children.length - 1];
   assert.match(replyBubble.children[0].children[0].textContent, /سامي:/);
+
+  // المحادثة بتتحفظ محليًا في السجل (٢٤ ساعة) وتظهر عند فتحها
+  const savedHistory = JSON.parse(store['tayf:history'])[0];
+  assert.ok(savedHistory.messages.some((m) => m.side === 'mine' && m.text === 'تم'));
+  assert.ok(savedHistory.messages.some((m) => m.side === 'theirs'));
 
   // الرد يظهر عند الطرف المستلم أيضًا
   ws.server({ type: 'message', id: 'm9', text: 'إيه ده', replyTo: { id: 'm1', name: 'نور الهدى', text: 'تم' } });
@@ -544,14 +558,17 @@ const tick = () => new Promise((r) => setImmediate(r));
   assert.equal(els.chatBody.children.length, before + 1, 'يُضاف تنبيه الرجوع فقط');
   assert.match(els.chatBody.children[els.chatBody.children.length - 1].children[0].textContent, /رجعنا/);
 
-  // 16) تخطي وخروج
+  // 16) الغريب خرج: الشات يفضل ظاهر
+  ws.server({ type: 'partner_left', reason: 'skip' });
+  assert.equal(els.endedBar.hidden, false, 'الشات يفضل ظاهر بعد خروج الطرف الآخر');
+  assert.match(els.endedText.textContent, /الطرف الآخر/);
+  assert.ok(els.chatBody.children.length > 0);
+  els.newChatBtn.dispatch('click');
+  await tick();
+  assert.equal(els.endedBar.hidden, true);
+  ws.server({ type: 'matched', partner: { name: 'عادل', gender: 'boy', country: 'EG' } });
   els.skipBtn.dispatch('click');
   assert.deepEqual(ws.last('skip'), { type: 'skip' });
-  ws.server({ type: 'partner_left', reason: 'skip' });
-  assert.match(els.overlayTitle.textContent, /الطرف الآخر/);
-  // خروج من حالة البحث الجديدة
-  els.overlayAction.dispatch('click');
-  await tick();
   els.exitChatBtn.dispatch('click');
   assert.deepEqual(ws.last('leave'), { type: 'leave' });
   assert.equal(els.chatScreen.hidden, true);
@@ -577,6 +594,18 @@ const tick = () => new Promise((r) => setImmediate(r));
   // إشعار الطرف المحظور
   ws.server({ type: 'blocked' });
   assert.match(els.overlayTitle.textContent, /تم حظرك/);
+  els.exitChatBtn.dispatch('click');
+
+  // 17ب) فتح سجل المحادثة يعرض النص المحفوظ
+  els.historyBtn.dispatch('click');
+  assert.equal(els.historyModal.hidden, false);
+  const firstHistoryRow = [...els.historyList.children].find((c) => c.className === 'history-row');
+  assert.ok(firstHistoryRow, 'فيه عناصر في السجل');
+  firstHistoryRow.dispatch('click');
+  assert.equal(els.historyModal.hidden, true);
+  assert.equal(els.endedBar.hidden, false);
+  assert.equal(els.chatForm.hidden, true);
+  assert.ok(els.chatBody.children.length >= 1);
   els.exitChatBtn.dispatch('click');
 
   // 18) الحساب: مزامنة الأصدقاء، كود الاسترجاع، والحذف المجدول

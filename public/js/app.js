@@ -182,6 +182,14 @@
       peerBusy: 'الصديق مشغول دلوقتي.',
       dmEmpty: 'لسه مفيش رسائل هنا. ابدأ الكلام أو استنى صديقك.',
       dmFriend: 'صديقك',
+      openingDm: 'بنجهز الشات الخاص مع {name}…',
+      openingDmDesc: 'ثانية واحدة…',
+      chatEnded: 'انتهت المحادثة',
+      newChat: 'شخص جديد',
+      pastChat: 'محادثة سابقة',
+      historyFriends: 'الأصدقاء',
+      historyStrangers: 'الغرباء',
+      historyNoTranscript: 'مفيش تفاصيل محفوظة من المحادثة دي.',
       searching: 'جاري البحث عن شخص جديد…',
       searchingDesc: 'استنى لحظة… هنوصلك بأول شخص متاح.',
       connectError: 'تعذّر الاتصال بالسيرفر',
@@ -412,6 +420,14 @@
       peerBusy: 'Your friend is busy right now.',
       dmEmpty: 'No messages here yet. Start the conversation or wait for your friend.',
       dmFriend: 'Your friend',
+      openingDm: 'Opening your private chat with {name}…',
+      openingDmDesc: 'One moment…',
+      chatEnded: 'Chat ended',
+      newChat: 'New person',
+      pastChat: 'Past chat',
+      historyFriends: 'Friends',
+      historyStrangers: 'Strangers',
+      historyNoTranscript: 'No details were saved from this chat.',
       searching: 'Looking for someone new…',
       searchingDesc: 'Hang tight… we’ll connect you with the next available person.',
       connectError: "Couldn't connect",
@@ -552,12 +568,16 @@
   const replyPreviewName = $('replyPreviewName');
   const replyPreviewText = $('replyPreviewText');
   const cancelReply = $('cancelReply');
+  const emojiPanel = $('emojiPanel');
   const blockBtn = $('blockBtn');
   const blockModal = $('blockModal');
   const confirmBlock = $('confirmBlock');
   const cancelBlock = $('cancelBlock');
   const blockedBar = $('blockedBar');
   const unblockBtn = $('unblockBtn');
+  const endedBar = $('endedBar');
+  const endedText = $('endedText');
+  const newChatBtn = $('newChatBtn');
 
   const profileAccountRow = $('profileAccountRow');
   const accountBtn = $('accountBtn');
@@ -668,6 +688,7 @@
   let dmLastSeen = 0;
   let dmFriendId = null;
   let dmAsked = false;
+  let activeHistoryKey = null;
 
   function uid() {
     return 't' + Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-6);
@@ -1089,6 +1110,17 @@
       peerGender.hidden = false;
       if (kind === 'dm') renderDmStatus();
       else peerStatus.innerHTML = '<span class="dot"></span> ' + escapeHtml(t('statusOnline'));
+    } else if (kind === 'history' && partner) {
+      currentPartner = null;
+      const name = partner.name || t('stranger');
+      peerAvatar.className = 'avatar avatar--' + (partner.gender === 'girl' ? 'girl' : 'boy');
+      paintAvatar(peerAvatar, partner.avatar, (name.trim()[0] || '؟').toUpperCase());
+      peerName.textContent = name;
+      const flag = flagEmoji(partner.country);
+      if (flag) { peerFlag.textContent = flag; peerFlag.hidden = false; peerFlag.title = partner.country; }
+      peerGender.textContent = genderLabel(partner.gender) + (partner.age ? ' · ' + t('yearsOld', { n: ar(partner.age) }) : '');
+      peerGender.hidden = false;
+      peerStatus.innerHTML = '<span class="dot dot--idle"></span> ' + escapeHtml(t('pastChat'));
     } else if (kind === 'waiting') {
       currentPartner = null;
       peerAvatar.className = 'avatar avatar--waiting';
@@ -1141,7 +1173,8 @@
     const chatting = state === 'chatting';
     const inChat = inChatView();
     chatForm.hidden = !inChat;
-    chatBody.hidden = !inChat;
+    chatBody.hidden = !(inChat || state === 'ended' || state === 'blocked');
+    endedBar.hidden = state !== 'ended';
     skipBtn.hidden = state !== 'chatting';
     reportBtn.hidden = !chatting;
     blockBtn.hidden = !chatting;
@@ -1160,6 +1193,12 @@
       overlayText.textContent = (opts && opts.text) || t('searchingDesc');
       overlayAction.hidden = true;
       cancelSearchBtn.hidden = false;
+    } else if (mode === 'loading') {
+      searchRing.hidden = true;
+      overlayTitle.textContent = (opts && opts.title) || t('searching');
+      overlayText.textContent = (opts && opts.text) || '';
+      overlayAction.hidden = true;
+      cancelSearchBtn.hidden = true;
     } else {
       searchRing.hidden = true;
       overlayTitle.textContent = (opts && opts.title) || t('readyTitle');
@@ -1179,6 +1218,8 @@
     dmOnline = false;
     dmLastSeen = 0;
     dmAsked = false;
+    activeHistoryKey = null;
+    endedBar.hidden = true;
     state = 'idle';
     pendingJoin = null;
     clearChat();
@@ -1188,15 +1229,37 @@
   }
   function goWaiting() {
     state = 'waiting';
+    activeHistoryKey = null;
+    endedBar.hidden = true;
     clearChat();
     setOverlay('waiting');
     setPeer('waiting');
+    updateHeadForState();
+  }
+  function goEnded(reasonText) {
+    if (!chatBody.children.length) {
+      goIdle({ title: reasonText || t('chatEnded'), text: t('endedDesc') });
+      return;
+    }
+    state = 'ended';
+    typingRow.hidden = true;
+    peerStatus.innerHTML = '<span class="dot dot--idle"></span> ' + escapeHtml(t('statusIdle'));
+    endedText.textContent = reasonText || t('chatEnded');
+    endedBar.hidden = false;
     updateHeadForState();
   }
   function goFriendWait(friendName) {
     state = 'friend_wait';
     clearChat();
     setOverlay('waiting', { title: t('friendWaiting', { name: friendName || t('friend') }), text: t('friendWaitingDesc') });
+    setPeer('friend_wait');
+    updateHeadForState();
+  }
+  function goDmLoading(friendName) {
+    state = 'friend_wait';
+    activeHistoryKey = null;
+    clearChat();
+    setOverlay('loading', { title: t('openingDm', { name: friendName || t('friend') }), text: t('openingDmDesc') });
     setPeer('friend_wait');
     updateHeadForState();
   }
@@ -1270,7 +1333,7 @@
     wrap.appendChild(rxBar);
   }
 
-  function addBubble(kind, text, msgId, replyTo) {
+  function addBubble(kind, text, msgId, replyTo, readOnly) {
     const wrap = document.createElement('div');
     wrap.className = 'msg-row msg-row--' + kind;
     if (msgId) wrap.dataset.msgId = msgId;
@@ -1291,7 +1354,7 @@
     }
     wrap.appendChild(el);
 
-    if (kind === 'mine' || kind === 'theirs') addMsgExtras(wrap, msgId, kind, text);
+    if (!readOnly && (kind === 'mine' || kind === 'theirs')) addMsgExtras(wrap, msgId, kind, text);
 
     chatBody.appendChild(wrap);
     chatBody.scrollTop = chatBody.scrollHeight;
@@ -1545,10 +1608,7 @@
   rxPicker.addEventListener('click', (e) => { if (e.target === rxPicker) closeReactionPicker(); });
 
   emojiBtn.addEventListener('click', () => {
-    // quick insert panel for own message? we use picker as reaction-only; open small helper
-    // simple: focus input and show toast hint
-    msgInput.focus();
-    toast(t('reactHint'));
+    emojiPanel.hidden = !emojiPanel.hidden;
   });
 
   /* =============================== إرسال =============================== */
@@ -1574,9 +1634,10 @@
     const id = uid();
     const payload = { type: 'message', text, id };
     if (replyTarget) payload.replyTo = replyTarget;
-    send(payload);
+      send(payload);
     const row = addBubble('mine', text, id, replyTarget);
     trackOutgoing(id, row, payload, 'text');
+    appendHistoryMessage('mine', text);
     clearReply();
     msgInput.value = '';
     msgInput.focus();
@@ -1675,6 +1736,7 @@
         send(payload);
         const row = addVoiceBubble('mine', audio, duration, id);
         trackOutgoing(id, row, payload, 'voice');
+        appendHistoryMessage('mine', t('voiceMsg'), 'voice');
       };
       reader.readAsDataURL(blob);
     });
@@ -1718,13 +1780,15 @@
     pendingJoin = join;
     try {
       await ensureSocket();
-      if (join.mode === 'friend') goFriendWait(join.name);
+      if (join.mode === 'friend') goDmLoading(join.name);
       else goWaiting();
       sendJoin(join);
     } catch {
       goIdle({ title: t('connectError'), text: t('connectErrorDesc'), action: t('retry') });
     }
   }
+
+  newChatBtn.addEventListener('click', () => startJoin({ mode: 'random' }));
 
   startBtn.addEventListener('click', () => startJoin({ mode: 'random' }));
   overlayAction.addEventListener('click', () => { if (state === 'idle') startJoin({ mode: 'random' }); });
@@ -1973,7 +2037,14 @@
     try {
       localStorage.setItem(HISTORY_KEY, JSON.stringify(trimmed));
     } catch {
-      try { localStorage.setItem(HISTORY_KEY, JSON.stringify(trimmed.map((h) => ({ ...h, avatar: '' })))); } catch { /* تجاهل */ }
+      try {
+        const small = trimmed.map((h) => ({
+          ...h,
+          avatar: '',
+          messages: Array.isArray(h.messages) ? h.messages.slice(-20) : [],
+        }));
+        localStorage.setItem(HISTORY_KEY, JSON.stringify(small));
+      } catch { /* تجاهل */ }
     }
   }
   function pruneHistory() {
@@ -1983,20 +2054,43 @@
     if (kept.length !== list.length) saveHistory(kept);
     return kept;
   }
-  function recordHistory(partner, friendId) {
+  function recordHistory(partner, friendId, resumed) {
     if (!partner) return;
     const peerId = typeof partner.deviceId === 'string' ? partner.deviceId : '';
-    const entry = {
+    const fresh = {
+      key: uid(),
       peerId,
       name: partner.name || t('stranger'),
       gender: partner.gender === 'girl' ? 'girl' : 'boy',
       country: partner.country || 'XX',
+      age: partner.age || 0,
       avatar: safeAvatar(partner.avatar),
       at: Date.now(),
+      messages: [],
     };
-    if (friendId) entry.friendId = friendId;
-    const list = getHistory().filter((h) => (peerId ? h.peerId !== peerId : h.name !== entry.name));
+    if (friendId) fresh.friendId = friendId;
+    const list = getHistory();
+    let entry = fresh;
+    if (resumed) {
+      const idx = peerId ? list.findIndex((h) => h.peerId === peerId) : -1;
+      if (idx !== -1) {
+        const prev = list[idx];
+        list.splice(idx, 1);
+        entry = { ...prev, ...fresh, key: prev.key || fresh.key, messages: Array.isArray(prev.messages) ? prev.messages : [] };
+      }
+    }
     list.unshift(entry);
+    activeHistoryKey = entry.key;
+    saveHistory(list);
+  }
+  function appendHistoryMessage(side, text, kind) {
+    if (!activeHistoryKey || !text) return;
+    const list = getHistory();
+    const entry = list.find((h) => h.key === activeHistoryKey);
+    if (!entry) return;
+    entry.messages = Array.isArray(entry.messages) ? entry.messages : [];
+    entry.messages.push({ side, text: String(text).slice(0, 1000), kind: kind || 'text', at: Date.now() });
+    if (entry.messages.length > 60) entry.messages.splice(0, entry.messages.length - 60);
     saveHistory(list);
   }
   function timeAgo(at) {
@@ -2004,6 +2098,57 @@
     if (mins < 1) return t('timeNow');
     if (mins < 60) return t('timeMin', { n: ar(mins) });
     return t('timeHour', { n: ar(Math.floor(mins / 60)) });
+  }
+  function historyRow(h) {
+    const row = document.createElement('div');
+    row.className = 'history-row';
+    row.style.cursor = 'pointer';
+    const av = document.createElement('span');
+    av.className = 'avatar avatar--small avatar--' + (h.gender === 'girl' ? 'girl' : 'boy');
+    paintAvatar(av, h.avatar, ((h.name || '؟').trim()[0] || '؟').toUpperCase());
+    row.appendChild(av);
+    const meta = document.createElement('div');
+    meta.className = 'friend-meta';
+    const b = document.createElement('b');
+    b.textContent = h.name || t('stranger');
+    const small = document.createElement('small');
+    const bits = [timeAgo(h.at), genderLabel(h.gender)];
+    if (h.age) bits.push(t('yearsOld', { n: ar(h.age) }));
+    small.textContent = bits.join(' · ');
+    meta.appendChild(b);
+    meta.appendChild(small);
+    row.appendChild(meta);
+    if (!h.friendId && h.peerId) {
+      const add = document.createElement('button');
+      add.type = 'button';
+      add.className = 'btn btn-soft';
+      add.textContent = t('addFriend');
+      add.addEventListener('click', (e) => {
+        if (e.stopPropagation) e.stopPropagation();
+        send({ type: 'friend_request', toDeviceId: h.peerId });
+        add.disabled = true;
+        toast(t('friendRequestSent'));
+      });
+      row.appendChild(add);
+    } else if (h.friendId) {
+      const tag = document.createElement('span');
+      tag.className = 'history-tag';
+      tag.textContent = t('friend');
+      row.appendChild(tag);
+    }
+    const del = document.createElement('button');
+    del.type = 'button';
+    del.className = 'icon-btn history-del';
+    del.setAttribute('aria-label', t('remove'));
+    del.textContent = '×';
+    del.addEventListener('click', (e) => {
+      if (e.stopPropagation) e.stopPropagation();
+      saveHistory(pruneHistory().filter((x) => (h.key ? x.key !== h.key : x.at !== h.at)));
+      renderHistory();
+    });
+    row.appendChild(del);
+    row.addEventListener('click', () => openHistoryEntry(h));
+    return row;
   }
   function renderHistory() {
     const list = pruneHistory();
@@ -2015,53 +2160,30 @@
       historyList.appendChild(p);
       return;
     }
-    list.forEach((h, index) => {
-      const row = document.createElement('div');
-      row.className = 'history-row';
-      const av = document.createElement('span');
-      av.className = 'avatar avatar--small avatar--' + (h.gender === 'girl' ? 'girl' : 'boy');
-      paintAvatar(av, h.avatar, ((h.name || '؟').trim()[0] || '؟').toUpperCase());
-      row.appendChild(av);
-      const meta = document.createElement('div');
-      meta.className = 'friend-meta';
-      const b = document.createElement('b');
-      b.textContent = h.name || t('stranger');
-      const small = document.createElement('small');
-      small.textContent = timeAgo(h.at) + ' · ' + genderLabel(h.gender);
-      meta.appendChild(b);
-      meta.appendChild(small);
-      row.appendChild(meta);
-      if (!h.friendId && h.peerId) {
-        const add = document.createElement('button');
-        add.type = 'button';
-        add.className = 'btn btn-soft';
-        add.textContent = t('addFriend');
-        add.addEventListener('click', () => {
-          send({ type: 'friend_request', toDeviceId: h.peerId });
-          add.disabled = true;
-          toast(t('friendRequestSent'));
-        });
-        row.appendChild(add);
-      } else if (h.friendId) {
-        const tag = document.createElement('span');
-        tag.className = 'history-tag';
-        tag.textContent = t('friend');
-        row.appendChild(tag);
-      }
-      const del = document.createElement('button');
-      del.type = 'button';
-      del.className = 'icon-btn history-del';
-      del.setAttribute('aria-label', t('remove'));
-      del.textContent = '×';
-      del.addEventListener('click', () => {
-        const cur = pruneHistory();
-        cur.splice(index, 1);
-        saveHistory(cur);
-        renderHistory();
-      });
-      row.appendChild(del);
-      historyList.appendChild(row);
-    });
+    const section = (title, items) => {
+      if (!items.length) return;
+      const head = document.createElement('div');
+      head.className = 'history-section';
+      head.textContent = title;
+      historyList.appendChild(head);
+      items.forEach((h) => historyList.appendChild(historyRow(h)));
+    };
+    section(t('historyFriends'), list.filter((h) => h.friendId));
+    section(t('historyStrangers'), list.filter((h) => !h.friendId));
+  }
+  function openHistoryEntry(h) {
+    historyModal.hidden = true;
+    openChatScreen();
+    clearChat();
+    activeHistoryKey = null;
+    state = 'ended';
+    setPeer('history', h);
+    const msgs = Array.isArray(h.messages) ? h.messages : [];
+    msgs.forEach((m) => addBubble(m.side === 'mine' ? 'mine' : 'theirs', m.text || '', '', null, true));
+    if (!msgs.length) addBubble('system', t('historyNoTranscript'));
+    endedText.textContent = t('pastChat');
+    endedBar.hidden = false;
+    updateHeadForState();
   }
   historyBtn.addEventListener('click', () => { renderHistory(); historyModal.hidden = false; });
   closeHistory.addEventListener('click', () => { historyModal.hidden = true; });
@@ -2155,7 +2277,7 @@
         goWaiting();
         break;
       case 'friend_waiting':
-        goFriendWait((pendingJoin && pendingJoin.name) || t('friend'));
+        goDmLoading((pendingJoin && pendingJoin.name) || t('friend'));
         break;
       case 'matched': {
         const partner = msg.partner || { name: t('stranger'), gender: 'boy', country: 'XX' };
@@ -2169,7 +2291,7 @@
             peerId: partner.deviceId || '',
           });
         }
-        recordHistory(partner, isFriendJoin ? pendingJoin.friendId : '');
+        recordHistory(partner, isFriendJoin ? pendingJoin.friendId : '', !!msg.resumed);
         goChatting(partner, !!msg.resumed);
         break;
       }
@@ -2192,11 +2314,13 @@
         if (inChatView() && msg.kind === 'voice') {
           const audio = safeAudio(msg.audio);
           if (audio) addVoiceBubble('theirs', audio, msg.duration, msg.id || uid(), msg.replyTo);
+          appendHistoryMessage('theirs', t('voiceMsg'), 'voice');
           typingRow.hidden = true;
           clearTimeout(typingTimer);
           hideNetBanner();
         } else if (inChatView() && typeof msg.text === 'string') {
           addBubble('theirs', msg.text, msg.id || uid(), msg.replyTo);
+          appendHistoryMessage('theirs', msg.text);
           typingRow.hidden = true;
           clearTimeout(typingTimer);
           hideNetBanner();
@@ -2218,9 +2342,9 @@
       case 'partner_left': {
         const reason = msg.reason;
         hideNetBanner();
-        if (reason === 'skip') goIdle({ title: t('partnerSkip'), text: t('partnerSkipDesc') });
-        else if (reason === 'disconnect') goIdle({ title: t('partnerDisconnect'), text: t('partnerDisconnectDesc') });
-        else goIdle({ title: t('ended'), text: t('endedDesc') });
+        if (reason === 'skip') goEnded(t('partnerSkip'));
+        else if (reason === 'disconnect') goEnded(t('partnerDisconnect'));
+        else goEnded(t('ended'));
         break;
       }
       case 'peer_net':
@@ -2435,6 +2559,18 @@
   });
 
   /* =============================== بدء التشغيل =============================== */
+  [...document.querySelectorAll('.rx-opt')].map((b) => b.getAttribute('data-emoji')).filter(Boolean).forEach((e) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'emoji-opt';
+    b.textContent = e;
+    b.setAttribute('aria-label', e);
+    b.addEventListener('click', () => {
+      msgInput.value += e;
+      msgInput.focus();
+    });
+    emojiPanel.appendChild(b);
+  });
   applyLang();
   renderMyProfile();
   pruneHistory();
