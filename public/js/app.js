@@ -111,6 +111,25 @@
       friendsTitle: 'أصدقاؤك',
       friendsDesc: 'اضغط على صديق عشان تبدأ معاه دردشة خاصة لما يكون متصل.',
       friendsEmpty: 'لسه مفيش أصدقاء. ضيف حد وقت الدردشة بالضغط على «أضف صديق».',
+      notifTitle: 'الإشعارات',
+      notifEmpty: 'مفيش إشعارات جديدة.',
+      notifNew: 'وصلتك إشعارات جديدة.',
+      historyTitle: 'سجل الدردشات',
+      historyDesc: 'آخر الناس اللي اتكلمت معاهم خلال ٢٤ ساعة. الرسائل نفسها مش بتُحفظ.',
+      historyEmpty: 'مفيش دردشات حديثة.',
+      historyHint: 'كل محادثة بتختفي من السجل بعد ٢٤ ساعة.',
+      timeNow: 'الآن',
+      timeMin: 'منذ {n} دقيقة',
+      timeHour: 'منذ {n} ساعة',
+      remove: 'حذف',
+      peerOffline: 'الشخص ده مش متصل دلوقتي.',
+      requestPending: 'فيه طلب صداقة معلّق بالفعل.',
+      voice: 'تسجيل صوتي',
+      voiceStop: 'إيقاف التسجيل',
+      voiceUnsupported: 'التسجيل الصوتي مش مدعوم على المتصفح ده.',
+      micDenied: 'لازم تسمح بالميكروفون عشان تسجّل.',
+      voiceTooLong: 'التسجيل طويل أوي. جرّب تسجيل أقصر.',
+      voiceMsg: 'رسالة صوتية',
       searching: 'جاري البحث عن شخص جديد…',
       searchingDesc: 'استنى لحظة… هنوصلك بأول شخص متاح.',
       connectError: 'تعذّر الاتصال بالسيرفر',
@@ -264,6 +283,25 @@
       friendsTitle: 'Your friends',
       friendsDesc: 'Tap a friend to start a private chat when they’re online.',
       friendsEmpty: 'No friends yet. Add someone during a chat with “Add friend”.',
+      notifTitle: 'Notifications',
+      notifEmpty: 'No new notifications.',
+      notifNew: 'You have new notifications.',
+      historyTitle: 'Chat history',
+      historyDesc: 'People you talked to in the last 24 hours. The messages themselves are never stored.',
+      historyEmpty: 'No recent chats.',
+      historyHint: 'Each chat disappears from history after 24 hours.',
+      timeNow: 'Just now',
+      timeMin: '{n} min ago',
+      timeHour: '{n} h ago',
+      remove: 'Remove',
+      peerOffline: "That person isn't online right now.",
+      requestPending: 'There is already a pending friend request.',
+      voice: 'Voice note',
+      voiceStop: 'Stop recording',
+      voiceUnsupported: 'Voice recording is not supported in this browser.',
+      micDenied: 'Allow microphone access to record.',
+      voiceTooLong: 'That recording is too long. Try a shorter one.',
+      voiceMsg: 'Voice message',
       searching: 'Looking for someone new…',
       searchingDesc: 'Hang tight… we’ll connect you with the next available person.',
       connectError: "Couldn't connect",
@@ -378,6 +416,20 @@
   const chatProfileBtn = $('chatProfileBtn');
   const chatMyAvatar = $('chatMyAvatar');
   const chatMyName = $('chatMyName');
+  const notifBtn = $('notifBtn');
+  const notifBadge = $('notifBadge');
+  const chatNotifBtn = $('chatNotifBtn');
+  const chatNotifBadge = $('chatNotifBadge');
+  const notifModal = $('notifModal');
+  const notifList = $('notifList');
+  const closeNotif = $('closeNotif');
+  const historyBtn = $('historyBtn');
+  const historyModal = $('historyModal');
+  const historyList = $('historyList');
+  const closeHistory = $('closeHistory');
+  const voiceBtn = $('voiceBtn');
+  const recordingChip = $('recordingChip');
+  const recordingTime = $('recordingTime');
 
   const siteHeader = $('siteHeader');
   const landing = $('landing');
@@ -439,6 +491,8 @@
   const PROFILE_KEY = 'tayf:profile';
   const DEVICE_KEY = 'tayf:device';
   const FRIENDS_KEY = 'tayf:friends';
+  const HISTORY_KEY = 'tayf:history';
+  const HISTORY_TTL = 24 * 60 * 60 * 1000;
   const THEME_KEY = 'tayf:theme';
 
   let ws = null;
@@ -542,6 +596,11 @@
     if (typeof a !== 'string') return '';
     if (a.length > 120000) return '';
     return /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(a) ? a : '';
+  }
+  function safeAudio(a) {
+    if (typeof a !== 'string') return '';
+    if (a.length > 400000) return '';
+    return /^data:audio\/[a-z0-9.+-]+(?:;[a-z0-9=.+-]+)*;base64,[A-Za-z0-9+/=]+$/i.test(a) ? a : '';
   }
   function paintAvatar(el, avatar, fallback) {
     if (!el) return;
@@ -793,6 +852,7 @@
   }
   function closeChatScreen() {
     chatScreen.hidden = true;
+    chatScreen.style.height = '';
     landing.hidden = false;
     siteHeader.style.display = '';
     document.body.classList.remove('chat-open');
@@ -879,6 +939,7 @@
   }
 
   function goIdle(opts) {
+    cancelRecording();
     state = 'idle';
     pendingJoin = null;
     clearChat();
@@ -934,6 +995,27 @@
     return '<span class="sticker ' + cls + (extraClass ? ' ' + extraClass : '') + '" aria-label="' + emoji + '">' + emoji + '</span>';
   }
 
+  function addMsgExtras(wrap, msgId) {
+    const actions = document.createElement('div');
+    actions.className = 'msg-actions';
+    const rxBtn = document.createElement('button');
+    rxBtn.type = 'button';
+    rxBtn.className = 'rx-trigger';
+    rxBtn.title = t('react');
+    rxBtn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M8.6 14.2c.9 1.1 2 1.7 3.4 1.7s2.5-.6 3.4-1.7"/><path d="M9 9.7h.01M15 9.7h.01"/></svg>';
+    rxBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      openReactionPicker(msgId, wrap);
+    });
+    actions.appendChild(rxBtn);
+    wrap.appendChild(actions);
+
+    const rxBar = document.createElement('div');
+    rxBar.className = 'rx-bar';
+    rxBar.hidden = true;
+    wrap.appendChild(rxBar);
+  }
+
   function addBubble(kind, text, msgId) {
     const wrap = document.createElement('div');
     wrap.className = 'msg-row msg-row--' + kind;
@@ -944,26 +1026,29 @@
     el.textContent = text;
     wrap.appendChild(el);
 
-    if (kind === 'mine' || kind === 'theirs') {
-      const actions = document.createElement('div');
-      actions.className = 'msg-actions';
-      const rxBtn = document.createElement('button');
-      rxBtn.type = 'button';
-      rxBtn.className = 'rx-trigger';
-      rxBtn.title = t('react');
-      rxBtn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M8.6 14.2c.9 1.1 2 1.7 3.4 1.7s2.5-.6 3.4-1.7"/><path d="M9 9.7h.01M15 9.7h.01"/></svg>';
-      rxBtn.addEventListener('click', (e) => {
-        e.stopPropagation();
-        openReactionPicker(msgId, wrap);
-      });
-      actions.appendChild(rxBtn);
-      wrap.appendChild(actions);
+    if (kind === 'mine' || kind === 'theirs') addMsgExtras(wrap, msgId);
 
-      const rxBar = document.createElement('div');
-      rxBar.className = 'rx-bar';
-      rxBar.hidden = true;
-      wrap.appendChild(rxBar);
-    }
+    chatBody.appendChild(wrap);
+    chatBody.scrollTop = chatBody.scrollHeight;
+    return wrap;
+  }
+
+  function addVoiceBubble(kind, audio, duration, msgId) {
+    const src = safeAudio(audio);
+    if (!src) return null;
+    const wrap = document.createElement('div');
+    wrap.className = 'msg-row msg-row--' + kind;
+    if (msgId) wrap.dataset.msgId = msgId;
+
+    const el = document.createElement('div');
+    el.className = 'msg msg--' + kind + ' msg--voice';
+    const player = document.createElement('audio');
+    player.controls = true;
+    player.preload = 'metadata';
+    player.src = src;
+    el.appendChild(player);
+    wrap.appendChild(el);
+    addMsgExtras(wrap, msgId);
 
     chatBody.appendChild(wrap);
     chatBody.scrollTop = chatBody.scrollHeight;
@@ -991,8 +1076,27 @@
     if (!msgId) return;
     rxTargetMsgId = msgId;
     rxPicker.hidden = false;
+    rxPicker.classList.add('rx-anchored');
+    const card = rxPicker.querySelector('.rx-card');
+    if (!card || !rowEl || typeof rowEl.getBoundingClientRect !== 'function') return;
+    const rect = rowEl.getBoundingClientRect();
+    const vw = window.innerWidth || document.documentElement.clientWidth || 360;
+    const vh = window.innerHeight || document.documentElement.clientHeight || 640;
+    const cw = Math.min(320, vw - 24);
+    card.style.width = cw + 'px';
+    const ch = card.offsetHeight || 132;
+    let left = rect.left + (rect.width - cw) / 2;
+    left = Math.max(12, Math.min(left, vw - cw - 12));
+    let top = rect.top - ch - 8;
+    if (top < 12) top = Math.min(rect.bottom + 8, vh - ch - 12);
+    card.style.left = left + 'px';
+    card.style.top = Math.max(12, top) + 'px';
   }
-  function closeReactionPicker() { rxTargetMsgId = null; rxPicker.hidden = true; }
+  function closeReactionPicker() {
+    rxTargetMsgId = null;
+    rxPicker.hidden = true;
+    rxPicker.classList.remove('rx-anchored');
+  }
 
   document.querySelectorAll('.rx-opt').forEach((btn) => {
     btn.addEventListener('click', () => {
@@ -1025,11 +1129,120 @@
     msgInput.focus();
   });
 
+  /* =============================== الرسائل الصوتية =============================== */
+  let recorder = null;
+  let recStream = null;
+  let recChunks = [];
+  let recStart = 0;
+  let recTimer = null;
+  let recCancelled = false;
+
+  function setRecordingUi(on) {
+    recordingChip.hidden = !on;
+    voiceBtn.classList.toggle('is-recording', on);
+    voiceBtn.setAttribute('aria-pressed', String(on));
+    voiceBtn.title = on ? t('voiceStop') : t('voice');
+    voiceBtn.setAttribute('aria-label', voiceBtn.title);
+    msgInput.disabled = on;
+    if (!on) recordingTime.textContent = ar('0:00');
+  }
+  function stopRecTimer() { if (recTimer) { clearInterval(recTimer); recTimer = null; } }
+  function stopRecTracks() {
+    if (recStream) {
+      recStream.getTracks().forEach((track) => track.stop());
+      recStream = null;
+    }
+  }
+  function cancelRecording() {
+    if (recorder && recorder.state === 'recording') { recCancelled = true; recorder.stop(); }
+  }
+  function updateRecTime() {
+    const secs = Math.min(60, Math.floor((Date.now() - recStart) / 1000));
+    recordingTime.textContent = ar(Math.floor(secs / 60) + ':' + String(secs % 60).padStart(2, '0'));
+  }
+  async function toggleRecording() {
+    if (recorder) {
+      if (recorder.state === 'recording') recorder.stop();
+      return;
+    }
+    if (state !== 'chatting') return;
+    if (typeof navigator === 'undefined' || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || typeof MediaRecorder === 'undefined') {
+      toast(t('voiceUnsupported'));
+      return;
+    }
+    try {
+      recStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    } catch {
+      toast(t('micDenied'));
+      return;
+    }
+    const mime = ['audio/webm;codecs=opus', 'audio/webm', 'audio/ogg;codecs=opus', 'audio/mp4']
+      .find((m) => MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(m)) || '';
+    try {
+      recorder = mime ? new MediaRecorder(recStream, { mimeType: mime }) : new MediaRecorder(recStream);
+    } catch {
+      stopRecTracks();
+      toast(t('voiceUnsupported'));
+      return;
+    }
+    const rec = recorder;
+    recChunks = [];
+    recCancelled = false;
+    rec.addEventListener('dataavailable', (e) => { if (e.data && e.data.size) recChunks.push(e.data); });
+    rec.addEventListener('stop', () => {
+      stopRecTimer();
+      stopRecTracks();
+      setRecordingUi(false);
+      const blob = new Blob(recChunks, { type: rec.mimeType || 'audio/webm' });
+      const wasCancelled = recCancelled;
+      recChunks = [];
+      recorder = null;
+      recCancelled = false;
+      if (wasCancelled || state !== 'chatting' || !blob.size) return;
+      if (blob.size > 260000) { toast(t('voiceTooLong')); return; }
+      const duration = Math.min(60, Math.round((Date.now() - recStart) / 1000));
+      const reader = new FileReader();
+      reader.onload = () => {
+        const audio = safeAudio(reader.result);
+        if (!audio) { toast(t('voiceTooLong')); return; }
+        const id = uid();
+        send({ type: 'message', kind: 'voice', audio, duration, id });
+        addVoiceBubble('mine', audio, duration, id);
+      };
+      reader.readAsDataURL(blob);
+    });
+    rec.start();
+    recStart = Date.now();
+    setRecordingUi(true);
+    updateRecTime();
+    recTimer = setInterval(updateRecTime, 500);
+    setTimeout(() => { if (recorder && recorder.state === 'recording') recorder.stop(); }, 60000);
+  }
+  voiceBtn.addEventListener('click', toggleRecording);
+  if (typeof navigator === 'undefined' || !navigator.mediaDevices || typeof MediaRecorder === 'undefined') {
+    voiceBtn.hidden = true;
+  }
+
   msgInput.addEventListener('input', () => {
     if (state !== 'chatting' || !msgInput.value.trim()) return;
     const now = Date.now();
     if (now - lastTypingSent > 1500) { lastTypingSent = now; send({ type: 'typing' }); }
   });
+
+  // لوحة المفاتيح على الموبايل: نخلي شاشة الدردشة على قد المساحة المرئية فعليًا
+  msgInput.addEventListener('focus', () => {
+    setTimeout(() => { try { msgInput.scrollIntoView({ block: 'nearest' }); } catch { /* تجاهل */ } }, 300);
+  });
+  if (window.visualViewport) {
+    const syncViewport = () => {
+      if (chatScreen.hidden) { chatScreen.style.height = ''; return; }
+      chatScreen.style.height = window.visualViewport.height + 'px';
+    };
+    window.visualViewport.addEventListener('resize', syncViewport);
+    window.visualViewport.addEventListener('scroll', syncViewport);
+    const resetViewport = () => { if (chatScreen.hidden) chatScreen.style.height = ''; };
+    window.addEventListener('resize', resetViewport);
+  }
 
   /* =============================== بدء / خروج =============================== */
   async function startJoin(join) {
@@ -1139,6 +1352,184 @@
   declineFriend.addEventListener('click', () => { send({ type: 'friend_response', accept: false }); friendReqModal.hidden = true; });
   friendReqModal.addEventListener('click', (e) => { if (e.target === friendReqModal) { friendReqModal.hidden = true; send({ type: 'friend_response', accept: false }); } });
 
+  /* =============================== الإشعارات =============================== */
+  let notifications = [];
+
+  function renderNotifications() {
+    const count = notifications.length;
+    [notifBadge, chatNotifBadge].forEach((badge) => {
+      if (!badge) return;
+      badge.hidden = count === 0;
+      badge.textContent = ar(count);
+    });
+    notifList.innerHTML = '';
+    if (!notifications.length) {
+      const p = document.createElement('p');
+      p.className = 'friends-empty';
+      p.textContent = t('notifEmpty');
+      notifList.appendChild(p);
+      return;
+    }
+    notifications.forEach((from, index) => {
+      const row = document.createElement('div');
+      row.className = 'notif-row';
+      const av = document.createElement('span');
+      av.className = 'avatar avatar--small avatar--' + (from.gender === 'girl' ? 'girl' : 'boy');
+      paintAvatar(av, from.avatar, ((from.name || '؟').trim()[0] || '؟').toUpperCase());
+      row.appendChild(av);
+      const meta = document.createElement('div');
+      meta.className = 'friend-meta';
+      const b = document.createElement('b');
+      b.textContent = from.name || t('stranger');
+      const small = document.createElement('small');
+      small.textContent = t('friendReqTitle');
+      meta.appendChild(b);
+      meta.appendChild(small);
+      row.appendChild(meta);
+      const actions = document.createElement('div');
+      actions.className = 'notif-actions';
+      const ok = document.createElement('button');
+      ok.type = 'button';
+      ok.className = 'btn btn-primary';
+      ok.textContent = t('accept');
+      ok.addEventListener('click', () => { send({ type: 'friend_response', accept: true }); removeNotification(index); });
+      const no = document.createElement('button');
+      no.type = 'button';
+      no.className = 'btn btn-ghost';
+      no.textContent = t('decline');
+      no.addEventListener('click', () => { send({ type: 'friend_response', accept: false }); removeNotification(index); });
+      actions.appendChild(ok);
+      actions.appendChild(no);
+      row.appendChild(actions);
+      notifList.appendChild(row);
+    });
+  }
+  function removeNotification(index) {
+    notifications.splice(index, 1);
+    renderNotifications();
+  }
+  function pushNotification(from) {
+    const key = from.deviceId || from.name || '';
+    notifications = notifications.filter((n) => (n.deviceId || n.name || '') !== key);
+    notifications.unshift(from);
+    renderNotifications();
+    toast(t('notifNew'));
+  }
+  function openNotifications() {
+    renderNotifications();
+    notifModal.hidden = false;
+  }
+  notifBtn.addEventListener('click', openNotifications);
+  chatNotifBtn.addEventListener('click', openNotifications);
+  closeNotif.addEventListener('click', () => { notifModal.hidden = true; });
+  notifModal.addEventListener('click', (e) => { if (e.target === notifModal) notifModal.hidden = true; });
+
+  /* =============================== سجل الدردشات =============================== */
+  function getHistory() {
+    try {
+      const list = JSON.parse(localStorage.getItem(HISTORY_KEY) || '[]');
+      return Array.isArray(list) ? list : [];
+    } catch { return []; }
+  }
+  function saveHistory(list) {
+    const trimmed = list.slice(0, 20);
+    try {
+      localStorage.setItem(HISTORY_KEY, JSON.stringify(trimmed));
+    } catch {
+      try { localStorage.setItem(HISTORY_KEY, JSON.stringify(trimmed.map((h) => ({ ...h, avatar: '' })))); } catch { /* تجاهل */ }
+    }
+  }
+  function pruneHistory() {
+    const now = Date.now();
+    const list = getHistory();
+    const kept = list.filter((h) => h && typeof h.at === 'number' && now - h.at < HISTORY_TTL);
+    if (kept.length !== list.length) saveHistory(kept);
+    return kept;
+  }
+  function recordHistory(partner, friendId) {
+    if (!partner) return;
+    const peerId = typeof partner.deviceId === 'string' ? partner.deviceId : '';
+    const entry = {
+      peerId,
+      name: partner.name || t('stranger'),
+      gender: partner.gender === 'girl' ? 'girl' : 'boy',
+      country: partner.country || 'XX',
+      avatar: safeAvatar(partner.avatar),
+      at: Date.now(),
+    };
+    if (friendId) entry.friendId = friendId;
+    const list = getHistory().filter((h) => (peerId ? h.peerId !== peerId : h.name !== entry.name));
+    list.unshift(entry);
+    saveHistory(list);
+  }
+  function timeAgo(at) {
+    const mins = Math.floor((Date.now() - at) / 60000);
+    if (mins < 1) return t('timeNow');
+    if (mins < 60) return t('timeMin', { n: ar(mins) });
+    return t('timeHour', { n: ar(Math.floor(mins / 60)) });
+  }
+  function renderHistory() {
+    const list = pruneHistory();
+    historyList.innerHTML = '';
+    if (!list.length) {
+      const p = document.createElement('p');
+      p.className = 'friends-empty';
+      p.textContent = t('historyEmpty');
+      historyList.appendChild(p);
+      return;
+    }
+    list.forEach((h, index) => {
+      const row = document.createElement('div');
+      row.className = 'history-row';
+      const av = document.createElement('span');
+      av.className = 'avatar avatar--small avatar--' + (h.gender === 'girl' ? 'girl' : 'boy');
+      paintAvatar(av, h.avatar, ((h.name || '؟').trim()[0] || '؟').toUpperCase());
+      row.appendChild(av);
+      const meta = document.createElement('div');
+      meta.className = 'friend-meta';
+      const b = document.createElement('b');
+      b.textContent = h.name || t('stranger');
+      const small = document.createElement('small');
+      small.textContent = timeAgo(h.at) + ' · ' + genderLabel(h.gender);
+      meta.appendChild(b);
+      meta.appendChild(small);
+      row.appendChild(meta);
+      if (!h.friendId && h.peerId) {
+        const add = document.createElement('button');
+        add.type = 'button';
+        add.className = 'btn btn-soft';
+        add.textContent = t('addFriend');
+        add.addEventListener('click', () => {
+          send({ type: 'friend_request', toDeviceId: h.peerId });
+          add.disabled = true;
+          toast(t('friendRequestSent'));
+        });
+        row.appendChild(add);
+      } else if (h.friendId) {
+        const tag = document.createElement('span');
+        tag.className = 'history-tag';
+        tag.textContent = t('friend');
+        row.appendChild(tag);
+      }
+      const del = document.createElement('button');
+      del.type = 'button';
+      del.className = 'icon-btn history-del';
+      del.setAttribute('aria-label', t('remove'));
+      del.textContent = '×';
+      del.addEventListener('click', () => {
+        const cur = pruneHistory();
+        cur.splice(index, 1);
+        saveHistory(cur);
+        renderHistory();
+      });
+      row.appendChild(del);
+      historyList.appendChild(row);
+    });
+  }
+  historyBtn.addEventListener('click', () => { renderHistory(); historyModal.hidden = false; });
+  closeHistory.addEventListener('click', () => { historyModal.hidden = true; });
+  historyModal.addEventListener('click', (e) => { if (e.target === historyModal) historyModal.hidden = true; });
+
   copyFriendCode.addEventListener('click', async () => {
     const code = friendCodeValue.textContent || '';
     try { await navigator.clipboard.writeText(code); toast(t('copied')); }
@@ -1169,14 +1560,17 @@
         break;
       case 'matched': {
         const partner = msg.partner || { name: t('stranger'), gender: 'boy', country: 'XX' };
-        if (pendingJoin && pendingJoin.mode === 'friend' && pendingJoin.friendId && partner.name) {
+        const isFriendJoin = !!(pendingJoin && pendingJoin.mode === 'friend' && pendingJoin.friendId);
+        if (isFriendJoin && partner.name) {
           addFriendLocal({
             friendId: pendingJoin.friendId,
             name: partner.name,
             gender: partner.gender || 'boy',
             avatar: safeAvatar(partner.avatar),
+            peerId: partner.deviceId || '',
           });
         }
+        recordHistory(partner, isFriendJoin ? pendingJoin.friendId : '');
         goChatting(partner, !!msg.resumed);
         break;
       }
@@ -1184,7 +1578,13 @@
         if (state === 'chatting' && msg.profile) setPeer('chatting', msg.profile);
         break;
       case 'message':
-        if (state === 'chatting' && typeof msg.text === 'string') {
+        if (state === 'chatting' && msg.kind === 'voice') {
+          const audio = safeAudio(msg.audio);
+          if (audio) addVoiceBubble('theirs', audio, msg.duration, msg.id || uid());
+          typingRow.hidden = true;
+          clearTimeout(typingTimer);
+          hideNetBanner();
+        } else if (state === 'chatting' && typeof msg.text === 'string') {
           addBubble('theirs', msg.text, msg.id || uid());
           typingRow.hidden = true;
           clearTimeout(typingTimer);
@@ -1220,13 +1620,25 @@
         break;
       case 'friend_request': {
         const from = msg.from || {};
-        friendReqText.textContent = t('friendReqFrom', { name: from.name || t('stranger') });
-        friendReqModal.hidden = false;
+        const fromCurrent = state === 'chatting' && currentPartner && from.deviceId && currentPartner.deviceId === from.deviceId;
+        if (fromCurrent || !from.deviceId) {
+          friendReqText.textContent = t('friendReqFrom', { name: from.name || t('stranger') });
+          friendReqModal.hidden = false;
+        } else {
+          pushNotification(from);
+        }
         break;
       }
       case 'friend_added': {
         const f = msg.friend || {};
-        addFriendLocal({ friendId: msg.friendId, name: f.name || t('stranger'), gender: f.gender || 'boy', avatar: safeAvatar(f.avatar) });
+        addFriendLocal({ friendId: msg.friendId, name: f.name || t('stranger'), gender: f.gender || 'boy', avatar: safeAvatar(f.avatar), peerId: f.deviceId || '' });
+        if (f.deviceId) {
+          notifications = notifications.filter((n) => (n.deviceId || '') !== f.deviceId);
+          renderNotifications();
+          const list = getHistory().map((h) => (h.peerId && h.peerId === f.deviceId ? { ...h, friendId: msg.friendId } : h));
+          saveHistory(list);
+          renderHistory();
+        }
         friendCodeValue.textContent = msg.friendId || '—';
         friendCodeModal.hidden = false;
         toast(t('friendAdded', { name: f.name || t('stranger') }));
@@ -1234,6 +1646,7 @@
       }
       case 'friend_declined':
         toast(t('friendRequestDeclined'));
+        renderHistory();
         break;
       case 'idle':
         goIdle();
@@ -1243,6 +1656,8 @@
         else if (msg.code === 'slow_down') toast(t('slowDown'));
         else if (msg.code === 'too_long') toast(t('tooLong'));
         else if (msg.code === 'friend_not_found') toast(t('friendNotFound'));
+        else if (msg.code === 'peer_offline') toast(t('peerOffline'));
+        else if (msg.code === 'request_pending') toast(t('requestPending'));
         break;
     }
   }
@@ -1258,6 +1673,8 @@
       if (!rxPicker.hidden) closeReactionPicker();
       else if (!reportModal.hidden) reportModal.hidden = true;
       else if (!friendsModal.hidden) friendsModal.hidden = true;
+      else if (!notifModal.hidden) notifModal.hidden = true;
+      else if (!historyModal.hidden) historyModal.hidden = true;
       else if (!friendCodeModal.hidden) friendCodeModal.hidden = true;
       else if (!friendReqModal.hidden) { friendReqModal.hidden = true; send({ type:'friend_response', accept:false }); }
     }
@@ -1266,6 +1683,12 @@
   /* =============================== بدء التشغيل =============================== */
   applyLang();
   renderMyProfile();
+  pruneHistory();
+  renderNotifications();
+  setInterval(() => {
+    pruneHistory();
+    if (!historyModal.hidden) renderHistory();
+  }, 60000);
   yearEl.textContent = ar(new Date().getFullYear());
 
   if (localStorage.getItem('tayf:age') !== 'yes') {

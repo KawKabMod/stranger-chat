@@ -169,6 +169,7 @@ const assertNone = async (c, type) => {
   const n2 = await assertNext(N2, 'matched');
   assert.equal(m2.resumed, true);
   assert.equal(n2.resumed, true);
+  assert.equal(m2.partner.deviceId, 'dev-n');
   assert.equal((await assertNext(M, 'peer_net')).status, 'ok');
   assert.equal(m2.partner.avatar, 'data:image/png;base64,BBBB');
 
@@ -183,6 +184,32 @@ const assertNone = async (c, type) => {
   const peerProfile2 = await assertNext(N2, 'peer_profile');
   assert.equal(peerProfile2.profile.name, 'مريم٣');
   assert.equal(peerProfile2.profile.avatar, '');
+
+  // 12ج) رسالة صوتية تُمرَّر ولا تُخزَّن، والصوت غير الصالح يُرفض
+  M.clear(); N2.clear();
+  const VOICE = 'data:audio/webm;codecs=opus;base64,AAAA';
+  M.json({ type: 'message', kind: 'voice', audio: VOICE, duration: 5, id: 'v1' });
+  const voiceMsg = await assertNext(N2, 'message');
+  assert.equal(voiceMsg.kind, 'voice');
+  assert.equal(voiceMsg.audio, VOICE);
+  assert.equal(voiceMsg.duration, 5);
+  assert.equal(voiceMsg.text, undefined);
+  await assertNone(M, 'message');
+  M.json({ type: 'message', kind: 'voice', audio: 'data:text/html;base64,AAAA' });
+  await assertNone(N2, 'message');
+
+  // 12د) طلب صداقة موجّه لجهاز معيّن (من سجل الدردشات) وقبوله
+  M.clear(); N2.clear();
+  M.json({ type: 'friend_request', toDeviceId: 'dev-n' });
+  const targetedReq = await assertNext(N2, 'friend_request');
+  assert.equal(targetedReq.from.deviceId, 'dev-m');
+  assert.equal(targetedReq.from.name, 'مريم٣');
+  N2.json({ type: 'friend_response', accept: true });
+  const addedM = await assertNext(M, 'friend_added');
+  const addedN = await assertNext(N2, 'friend_added');
+  assert.equal(addedM.friendId, addedN.friendId);
+  M.json({ type: 'friend_request', toDeviceId: 'dev-none' });
+  assert.equal((await assertNext(M, 'error')).code, 'peer_offline');
 
   // 13) إغلاق كل الاتصالات
   A.close();

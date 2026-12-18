@@ -209,6 +209,31 @@ const assertNone = async (c, type) => {
   assert.equal(pp2.profile.name, 'سارة٣');
   assert.equal(pp2.profile.avatar, '');
 
+  // 10ب) رسالة صوتية تُمرَّر، والصوت غير الصالح يُرفض
+  const VOICE = 'data:audio/webm;codecs=opus;base64,AAAA';
+  X.json({ type: 'message', kind: 'voice', audio: VOICE, duration: 6, id: 'v1' });
+  const voiceMsg = await assertNext(Y, 'message');
+  assert.equal(voiceMsg.kind, 'voice');
+  assert.equal(voiceMsg.audio, VOICE);
+  assert.equal(voiceMsg.duration, 6);
+  assert.equal(voiceMsg.text, undefined);
+  X.json({ type: 'message', kind: 'voice', audio: 'data:text/html;base64,AAAA' });
+  await assertNone(Y, 'message');
+
+  // 10ج) طلب صداقة موجّه لجهاز معيّن (من سجل الدردشات) وقبوله
+  [X, Y].forEach((c) => c.clear());
+  X.json({ type: 'friend_request', toDeviceId: 'dev-y' });
+  const targetedReq = await assertNext(Y, 'friend_request');
+  assert.equal(targetedReq.from.deviceId, 'dev-x');
+  assert.equal(targetedReq.from.name, 'سارة٣');
+  Y.json({ type: 'friend_response', accept: true });
+  const addedX = await assertNext(X, 'friend_added');
+  const addedY = await assertNext(Y, 'friend_added');
+  assert.equal(addedX.friendId, addedY.friendId);
+  X.json({ type: 'friend_request', toDeviceId: 'dev-none' });
+  assert.equal((await assertNext(X, 'error')).code, 'peer_offline');
+  [X, Y].forEach((c) => c.clear());
+
   // 11) انقطاع النت: رسالة انتظار ثم رجوع لنفس المحادثة
   const M = await connect('10.0.2.1');
   const N = await connect('10.0.2.2');
@@ -232,6 +257,7 @@ const assertNone = async (c, type) => {
   assert.equal((await assertNext(M, 'peer_net')).status, 'ok');
   assert.equal(m2.partner.name, 'زيد');
   assert.equal(n2.partner.name, 'مريم');
+  assert.equal(m2.partner.deviceId, 'dev-n');
   assert.equal(m2.partner.avatar, 'data:image/png;base64,BBBB');
 
   console.log('✓ اختبار منطق Cloudflare Workers نجح');

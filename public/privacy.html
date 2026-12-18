@@ -41,15 +41,15 @@
           <p class="updated">آخر تحديث: ديسمبر ٢٠٢٦</p>
           <p>احترام خصوصيتك هو أساس «طيف». الفكرة كلها إنك تتكلم مع شخص جديد من غير ما تسيب أثر. الصفحة دي بتوضح إيه البيانات القليلة اللي بنستخدمها وإزاي.</p>
           <h2>١. رسائلك لا تُحفظ</h2>
-          <p>الرسائل اللي بتبعتها بتوصل مباشرة للطرف الآخر في المحادثة فقط، ومش بتتخزن على السيرفر ولا في أي قاعدة بيانات ولا بنسجلها في ملفات. أول ما المحادثة تنتهي، الرسائل بتختفي نهائيًا. إحنا كذلك مش بنستخدم أي أدوات تحليلات أو إعلانات ولا ملفات تعريف ارتباط (Cookies) للتتبع.</p>
+          <p>الرسائل النصية والتسجيلات الصوتية اللي بتبعتها بتوصل مباشرة للطرف الآخر في المحادثة فقط، ومش بتتخزن على السيرفر ولا في أي قاعدة بيانات ولا بنسجلها في ملفات. أول ما المحادثة تنتهي، الرسائل بتختفي نهائيًا. إحنا كذلك مش بنستخدم أي أدوات تحليلات أو إعلانات ولا ملفات تعريف ارتباط (Cookies) للتتبع.</p>
           <h2>٢. بدون حساب أو بيانات شخصية</h2>
-          <p>مفيش تسجيل ومفيش بريد إلكتروني. اللي بتقدمه هو اسمك اللي بيظهر للطرف التاني وجنسك، وصورة اختيارية لملفك. الصورة بتتخزن على جهازك فقط، وبتتبعت للطرف اللي بتكلمه أثناء المحادثة عشان تظهر جنب اسمك، ومش بتتحفظ على السيرفر. مش بنطلب منك أي بيانات شخصية عشان تستخدم الدردشة.</p>
+          <p>مفيش تسجيل ومفيش بريد إلكتروني. اللي بتقدمه هو اسمك اللي بيظهر للطرف التاني وجنسك، وصورة اختيارية لملفك. الصورة بتتخزن على جهازك فقط، وبتتبعت للطرف اللي بتكلمه أثناء المحادثة عشان تظهر جنب اسمك، ومش بتتحفظ على السيرفر. ممكن كمان تبعت رسائل صوتية داخل المحادثة، ودي بتتمرر ومش بتتحفظ. مش بنطلب منك أي بيانات شخصية عشان تستخدم الدردشة.</p>
           <h2>٣. بيانات تقنية محدودة</h2>
           <ul>
             <li><b>عنوان IP:</b> بيستخدم مؤقتًا في ذاكرة السيرفر بصيغة مُشفّرة (Hash) لغرض واحد: منع إعادة مطابقتك مع الشخص اللي أبلغت عنه، وحماية الخدمة من الإساءة. لا يُخزَّن عنوان IP نفسه ولا يُربط بأي محادثة.</li>
             <li><b>سجل الخادم المؤقت:</b> قد يحتفظ مزود الاستضافة بسجلات تقنية أساسية (مثل وقت الاتصال) لأغراض التشغيل والأمان فقط.</li>
-            <li><b>تخزين محلي على جهازك:</b> بنحفظ في متصفحك فقط تأكيدك إن عمرك ١٨ سنة أو أكثر، واسمك وجنسك وتاريخ ميلادك، وصورتك الاختيارية، ومعرّف جهاز عشان الأصدقاء، ولغة الموقع والمظهر. الصورة بتتبعت للطرف الآخر خلال المحادثة فقط ومش بتُخزَّن على السيرفر.</li>
-            <li><b>الأصدقاء:</b> على Cloudflare Workers بيُحفظ كود الصداقة وأسماء الأصدقاء في تخزين الـ Durable Object عشان ترجعوا لبعض. مفيش أي نص رسائل محفوظ.</li>
+            <li><b>تخزين محلي على جهازك:</b> بنحفظ في متصفحك فقط تأكيدك إن عمرك ١٨ سنة أو أكثر، واسمك وجنسك وتاريخ ميلادك، وصورتك الاختيارية، وسجل آخر الدردشات (٢٤ ساعة)، ومعرّف جهاز عشان الأصدقاء، ولغة الموقع والمظهر. الصورة بتتبعت للطرف الآخر خلال المحادثة فقط ومش بتُخزَّن على السيرفر.</li>
+            <li><b>الأصدقاء:</b> على Cloudflare Workers بيُحفظ كود الصداقة وأسماء الأصدقاء ومعرّفات الأجهزة في تخزين الـ Durable Object عشان ترجعوا لبعض. معرّف جهازك العشوائي بيتبعت للطرف اللي بتكلمه أثناء المحادثة عشان تقدر تضيفه كصديق. مفيش أي نص رسائل أو تسجيلات صوتية محفوظة.</li>
           </ul>
           <h2>٤. البلاغات</h2>
           <p>عند الإبلاغ عن شخص، السيرفر يسجل في الذاكرة فقط علاقة «مُبلِّغ ← مُبلَّغ عنه» (بصيغة IP مُشفّرة) عشان ما يتمش مطابقتكما مرة تانية. هذه البيانات مؤقتة في الذاكرة وتضيع عند إعادة تشغيل السيرفر، ولا تحتوي على نص الرسائل.</p>
@@ -72,15 +72,15 @@
           <p class="updated">Last updated: December 2026</p>
           <p>Your privacy is the whole idea behind Tayf: talk to someone new without leaving a trace. This page explains the little data we use and why.</p>
           <h2>1. Messages are never stored</h2>
-          <p>Messages go straight to the other person in your chat only. They are never stored on the server, in any database, or in log files. When the chat ends, they’re gone. We use no analytics, no ads, and no tracking cookies.</p>
+          <p>Messages and voice notes go straight to the other person in your chat only. They are never stored on the server, in any database, or in log files. When the chat ends, they’re gone. We use no analytics, no ads, and no tracking cookies.</p>
           <h2>2. No account, no personal data</h2>
-          <p>There’s no sign-up and no email. The only things you provide are the name and gender shown to the other side, and an optional profile photo. The photo is kept on your device only and sent to the person you chat with so it appears next to your name; it is never stored on the server. We don’t ask for any other personal data.</p>
+          <p>There’s no sign-up and no email. The only things you provide are the name and gender shown to the other side, and an optional profile photo. The photo is kept on your device only and sent to the person you chat with so it appears next to your name; it is never stored on the server. You can also send voice notes in the chat, which are passed through and never stored. We don’t ask for any other personal data.</p>
           <h2>3. Limited technical data</h2>
           <ul>
             <li><b>IP address:</b> held briefly in server memory as a hash, only to avoid rematching you with someone you reported and to protect the service. The raw IP is never stored or tied to a chat.</li>
             <li><b>Short-lived server logs:</b> the host may keep basic technical logs (such as connection time) for operations and security only.</li>
-            <li><b>Local storage on your device:</b> your browser only keeps your age confirmation, name, gender and birth date, your optional photo, a device ID for friends, and your language and theme choice. The photo is sent to the other person during the chat only and is never stored on the server.</li>
-            <li><b>Friends:</b> on Cloudflare Workers the friend code and friend names are kept in Durable Object storage so you can find each other again. No message text is ever saved.</li>
+            <li><b>Local storage on your device:</b> your browser only keeps your age confirmation, name, gender and birth date, your optional photo, your recent chat history (24 hours), a device ID for friends, and your language and theme choice. The photo is sent to the other person during the chat only and is never stored on the server.</li>
+            <li><b>Friends:</b> on Cloudflare Workers the friend code, friend names and device IDs are kept in Durable Object storage so you can find each other again. Your random device ID is sent to the person you chat with so you can add them as a friend. No message text or voice recordings are ever saved.</li>
           </ul>
           <h2>4. Reports</h2>
           <p>When you report someone, the server keeps in memory only the “reporter → reported” relation (as a hashed IP) so you aren’t matched again. It’s temporary, lost on restart, and contains no message text.</p>

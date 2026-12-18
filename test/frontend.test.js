@@ -19,6 +19,7 @@ const EXPECTED_REACTIONS = ['❤️', '😍', '😔', '😂', '🙂', '🫣', '�
 const NET_BAD_AR = 'النت مش حلو عند الطرف الاخر برجاء الانتظار ...';
 const NET_BAD_EN = "The other person's internet isn't great right now. Please wait ...";
 const AVATAR_DATA = 'data:image/jpeg;base64,AAAA';
+const VOICE_DATA = 'data:audio/webm;codecs=opus;base64,AAAA';
 
 const allEls = [];
 class FakeEl {
@@ -98,7 +99,7 @@ class FakeEl {
 const initiallyHidden = new Set([
   'ageGate', 'ageDenied', 'profileGate', 'chatScreen', 'searchRing', 'typingRow',
   'chatForm', 'chatBody', 'cancelSearchBtn', 'reportModal', 'rxPicker',
-  'friendReqModal', 'friendCodeModal', 'friendsModal', 'toast',
+  'friendReqModal', 'friendCodeModal', 'friendsModal', 'toast', 'notifModal', 'historyModal', 'recordingChip',
 ]);
 const els = {};
 for (const id of htmlIds) els[id] = new FakeEl(id, initiallyHidden.has(id));
@@ -183,6 +184,8 @@ const sandbox = {
   },
   setTimeout: () => 1,
   clearTimeout: () => {},
+  setInterval: () => 1,
+  clearInterval: () => {},
   console,
 };
 
@@ -254,7 +257,7 @@ const tick = () => new Promise((r) => setImmediate(r));
   assert.equal(els.chatForm.hidden, true);
 
   // 7) المطابقة: اسم + علم + جنس
-  ws.server({ type: 'matched', partner: { name: 'سامي', gender: 'boy', country: 'EG' } });
+  ws.server({ type: 'matched', partner: { name: 'سامي', gender: 'boy', country: 'EG', deviceId: 'dev-s' } });
   assert.equal(els.chatOverlay.hidden, true);
   assert.equal(els.chatForm.hidden, false);
   assert.equal(els.peerName.textContent, 'سامي');
@@ -264,7 +267,38 @@ const tick = () => new Promise((r) => setImmediate(r));
   assert.equal(els.chatBody.children.length, 1);
   assert.ok(els.chatBody.children[0].className.includes('msg-row--system'));
 
-  // 7ب) تعديل الملف أثناء الدردشة: الاسم والصورة يتغيران، الجنس وتاريخ الميلاد ثابتان
+  // 7أ) سجل الدردشات: آخر ٢٤ ساعة + إضافة صديق من السجل
+  const hist = JSON.parse(store['tayf:history']);
+  assert.equal(hist[0].name, 'سامي');
+  assert.equal(hist[0].peerId, 'dev-s');
+  els.historyBtn.dispatch('click');
+  assert.equal(els.historyModal.hidden, false);
+  assert.equal(els.historyList.children.length, 1);
+  els.historyList.children[0].children[2].dispatch('click');
+  assert.deepEqual(ws.last('friend_request'), { type: 'friend_request', toDeviceId: 'dev-s' });
+  els.closeHistory.dispatch('click');
+  assert.equal(els.historyModal.hidden, true);
+
+  // 7ب) طلب صداقة من شخص مش في المحادثة → إشعار فقط، ومن الطرف الحالي → بوب
+  ws.server({ type: 'friend_request', from: { name: 'لمى', gender: 'girl', deviceId: 'dev-l' } });
+  assert.equal(els.friendReqModal.hidden, true);
+  assert.equal(els.notifBadge.hidden, false);
+  assert.equal(els.notifBadge.textContent, '١');
+  els.notifBtn.dispatch('click');
+  assert.equal(els.notifModal.hidden, false);
+  assert.equal(els.notifList.children.length, 1);
+  els.notifList.children[0].children[2].children[0].dispatch('click');
+  assert.deepEqual(ws.last('friend_response'), { type: 'friend_response', accept: true });
+  assert.equal(els.notifBadge.hidden, true);
+  els.closeNotif.dispatch('click');
+  assert.equal(els.notifModal.hidden, true);
+
+  ws.server({ type: 'friend_request', from: { name: 'سامي', gender: 'boy', deviceId: 'dev-s' } });
+  assert.equal(els.friendReqModal.hidden, false);
+  els.declineFriend.dispatch('click');
+  assert.deepEqual(ws.last('friend_response'), { type: 'friend_response', accept: false });
+
+  // 7ج) تعديل الملف أثناء الدردشة: الاسم والصورة يتغيران، الجنس وتاريخ الميلاد ثابتان
   els.profileBtn.dispatch('click');
   assert.equal(els.profileGate.hidden, false);
   assert.equal(els.profileCancel.hidden, false);
@@ -336,6 +370,16 @@ const tick = () => new Promise((r) => setImmediate(r));
   assert.deepEqual(ws.last('reaction'), { type: 'reaction', msgId: 'm1', emoji: '😂' });
   assert.equal(els.rxPicker.hidden, true);
   assert.ok(theirs.children[2].children[0].innerHTML.includes('😂'), 'الرد يظهر كستيكر على الرسالة');
+
+  // 9ب) رسالة صوتية واردة، والصوت غير الصالح يُتجاهل
+  ws.server({ type: 'message', id: 'v1', kind: 'voice', audio: VOICE_DATA, duration: 4 });
+  const voiceRow = els.chatBody.children[els.chatBody.children.length - 1];
+  assert.ok(voiceRow.className.includes('msg-row--theirs'));
+  assert.equal(voiceRow.children[0].children[0].src, VOICE_DATA);
+  assert.equal(voiceRow.children[0].children[0].controls, true);
+  const countBeforeBadVoice = els.chatBody.children.length;
+  ws.server({ type: 'message', id: 'v2', kind: 'voice', audio: 'data:text/html;base64,AAAA' });
+  assert.equal(els.chatBody.children.length, countBeforeBadVoice);
 
   // 10) رسالة النت بالحرف (لا انقلاب للشاشة)
   ws.server({ type: 'peer_net', status: 'bad' });

@@ -7,6 +7,7 @@
  */
 
 const MAX_MESSAGE_LENGTH = 1000;
+const MAX_VOICE_CHARS = 400000;
 const MAX_REPORTS_KEPT = 50000;
 const MAX_NAME_LENGTH = 24;
 const MAX_ID_LENGTH = 64;
@@ -53,9 +54,17 @@ function cleanAvatar(raw) {
   if (!/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(s)) return '';
   return s;
 }
+function cleanAudio(raw) {
+  if (typeof raw !== 'string') return '';
+  const s = raw.trim();
+  if (s.length > MAX_VOICE_CHARS) return '';
+  if (!/^data:audio\/[a-z0-9.+-]+(?:;[a-z0-9=.+-]+)*;base64,[A-Za-z0-9+/=]+$/i.test(s)) return '';
+  return s;
+}
 
 function profileOf(state) {
   return {
+    deviceId: state.deviceId || '',
     name: state.name || 'غريب',
     gender: state.gender === 'girl' ? 'girl' : 'boy',
     country: state.country || 'XX',
@@ -400,9 +409,11 @@ export class Lobby {
 
       case 'message': {
         if (!state.partner) return;
-        const text = typeof msg.text === 'string' ? msg.text.replace(/\r\n/g, '\n').trim() : '';
-        if (!text) return;
-        if (text.length > MAX_MESSAGE_LENGTH) {
+        const isVoice = msg.kind === 'voice';
+        const audio = isVoice ? cleanAudio(msg.audio) : '';
+        const text = isVoice ? '' : (typeof msg.text === 'string' ? msg.text.replace(/\r\n/g, '\n').trim() : '');
+        if (isVoice ? !audio : !text) return;
+        if (!isVoice && text.length > MAX_MESSAGE_LENGTH) {
           safeSend(ws, { type: 'error', code: 'too_long' });
           return;
         }
@@ -420,7 +431,12 @@ export class Lobby {
         }
         state.msgTimes.push(now);
         const id = cleanId(msg.id) || crypto.randomUUID();
-        safeSend(state.partner, { type: 'message', id, text });
+        if (isVoice) {
+          const duration = Math.min(60, Math.max(0, Math.round(Number(msg.duration) || 0)));
+          safeSend(state.partner, { type: 'message', id, kind: 'voice', audio, duration });
+        } else {
+          safeSend(state.partner, { type: 'message', id, text });
+        }
         break;
       }
 
@@ -466,13 +482,23 @@ export class Lobby {
       /* --------------------------- الأصدقاء --------------------------- */
 
       case 'friend_request': {
-        if (!state.partner) return;
-        const partner = state.partner;
-        const partnerState = this.clients.get(partner);
-        if (!partnerState || partnerState.friendRequestFrom) return;
-        state.friendRequestTo = partner;
+        const targetId = cleanId(msg.toDeviceId);
+        let targetWs = null;
+        if (targetId) {
+          for (const candidate of this.clients.keys()) {
+            const st = this.clients.get(candidate);
+            if (st && st.deviceId === targetId && candidate.readyState === 1) { targetWs = candidate; break; }
+          }
+          if (!targetWs) { safeSend(ws, { type: 'error', code: 'peer_offline' }); break; }
+        } else {
+          targetWs = state.partner;
+        }
+        const partnerState = targetWs && this.clients.get(targetWs);
+        if (!partnerState || targetWs === ws) { safeSend(ws, { type: 'error', code: 'peer_offline' }); break; }
+        if (partnerState.friendRequestFrom) { safeSend(ws, { type: 'error', code: 'request_pending' }); break; }
+        state.friendRequestTo = targetWs;
         partnerState.friendRequestFrom = ws;
-        safeSend(partner, { type: 'friend_request', from: profileOf(state) });
+        safeSend(targetWs, { type: 'friend_request', from: profileOf(state) });
         break;
       }
 
