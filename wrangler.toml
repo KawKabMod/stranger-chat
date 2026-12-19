@@ -1,4 +1,4 @@
-name = "stranger-chat"
+name = "tayf"
 main = "worker/chat-worker.js"
 compatibility_date = "2025-09-01"
 

@@ -60,7 +60,7 @@ pnpm test
 
 الموقع المنشور يعمل من GitHub integration على فرع `main`:
 
-- الرابط: `https://stranger-chat.eldodkawkab.workers.dev/`
+- الرابط: `https://tayf.chatar.workers.dev/`
 - المستودع: `https://github.com/KawKabMod/stranger-chat`
 
 الإعداد في `wrangler.toml`: ملفات `public` عبر Assets + Durable Object باسم `LOBBY`. أي push على `main` يعمل redeploy تلقائيًا.
