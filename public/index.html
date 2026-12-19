@@ -605,10 +605,25 @@
   <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 
   <div class="theme-menu" id="themeMenu" hidden role="menu" aria-label="المظهر">
-    <button type="button" class="theme-opt" id="themeOptDark" data-theme-opt="dark"><span class="theme-swatch theme-swatch--dark"></span><span data-i18n="themeDark">مظهر طيف الداكن</span></button>
-    <button type="button" class="theme-opt" id="themeOptLight" data-theme-opt="light"><span class="theme-swatch theme-swatch--light"></span><span data-i18n="themeLight">مظهر فاتح</span></button>
-    <button type="button" class="theme-opt" id="themeOptNight" data-theme-opt="night"><span class="theme-swatch theme-swatch--night"></span><span data-i18n="themeNight">مظهر ليلي</span></button>
-    <button type="button" class="theme-opt" id="themeOptSand" data-theme-opt="sand"><span class="theme-swatch theme-swatch--sand"></span><span data-i18n="themeSand">مظهر رملي</span></button>
+    <div class="theme-menu-head" data-i18n="themePick">اختار المظهر</div>
+    <div class="theme-grid">
+      <button type="button" class="theme-opt" id="themeOptDark" data-theme-opt="dark">
+        <span class="theme-card theme-card--dark"></span>
+        <span class="theme-opt-name"><span data-i18n="themeDark">مظهر طيف الداكن</span><span class="theme-original" data-i18n="themeOriginal">الأصلي</span><span class="theme-check"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 12.5l5 5 10-11"/></svg></span></span>
+      </button>
+      <button type="button" class="theme-opt" id="themeOptLight" data-theme-opt="light">
+        <span class="theme-card theme-card--light"></span>
+        <span class="theme-opt-name"><span data-i18n="themeLight">مظهر فاتح</span><span class="theme-check"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 12.5l5 5 10-11"/></svg></span></span>
+      </button>
+      <button type="button" class="theme-opt" id="themeOptNight" data-theme-opt="night">
+        <span class="theme-card theme-card--night"></span>
+        <span class="theme-opt-name"><span data-i18n="themeNight">مظهر ليلي</span><span class="theme-check"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 12.5l5 5 10-11"/></svg></span></span>
+      </button>
+      <button type="button" class="theme-opt" id="themeOptSand" data-theme-opt="sand">
+        <span class="theme-card theme-card--sand"></span>
+        <span class="theme-opt-name"><span data-i18n="themeSand">مظهر رملي</span><span class="theme-check"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 12.5l5 5 10-11"/></svg></span></span>
+      </button>
+    </div>
   </div>
 
   <script src="js/app.js"></script>

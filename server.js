@@ -336,6 +336,15 @@ function registerAccount(state) {
   return { ok: true };
 }
 
+function areFriends(a, b) {
+  if (!a.deviceId || !b.deviceId) return false;
+  for (const rec of friends.values()) {
+    const ids = rec.members.map((m) => m.deviceId);
+    if (ids.includes(a.deviceId) && ids.includes(b.deviceId)) return true;
+  }
+  return false;
+}
+
 function isBlocked(a, b) {
   const aReports = reports.get(a.ipHash);
   const bReports = reports.get(b.ipHash);
@@ -444,7 +453,7 @@ function tryMatch() {
     for (let i = 1; i < queue.length; i++) {
       const sa = clients.get(a);
       const sb = clients.get(queue[i]);
-      if (sa && sb && !isBlocked(sa, sb)) {
+      if (sa && sb && !isBlocked(sa, sb) && !areFriends(sa, sb)) {
         partnerIndex = i;
         break;
       }

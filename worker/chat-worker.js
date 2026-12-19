@@ -434,6 +434,26 @@ export class Lobby {
     safeSend(b, { type: 'matched', partner: profileOf(sa) });
   }
 
+  areFriends(a, b) {
+    if (!a.deviceId || !b.deviceId) return false;
+    return Boolean(
+      (a.friendPeerIds && a.friendPeerIds.has(b.deviceId)) ||
+      (b.friendPeerIds && b.friendPeerIds.has(a.deviceId))
+    );
+  }
+
+  async loadFriendPeers(state) {
+    if (!state.deviceId) return;
+    const all = await this.storageList('friend:');
+    const peers = new Set();
+    for (const rec of all.values()) {
+      if (!rec || !Array.isArray(rec.members)) continue;
+      if (!rec.members.some((m) => m.deviceId === state.deviceId)) continue;
+      rec.members.forEach((m) => { if (m.deviceId && m.deviceId !== state.deviceId) peers.add(m.deviceId); });
+    }
+    state.friendPeerIds = peers;
+  }
+
   tryMatch() {
     this.cleanQueue();
     let guard = this.queue.length * 2 + 4;
@@ -443,7 +463,7 @@ export class Lobby {
       for (let i = 1; i < this.queue.length; i++) {
         const sa = this.clients.get(a);
         const sb = this.clients.get(this.queue[i]);
-        if (sa && sb && !this.isBlocked(sa, sb)) {
+        if (sa && sb && !this.isBlocked(sa, sb) && !this.areFriends(sa, sb)) {
           partnerIndex = i;
           break;
         }
@@ -584,6 +604,7 @@ export class Lobby {
           safeSend(ws, { type: 'error', code: 'username_taken' });
           return;
         }
+        await this.loadFriendPeers(state);
         if (msg.takeover === true) {
           const prevWs = this.findWsByDevice(state.deviceId, ws);
           if (prevWs) {
@@ -994,6 +1015,8 @@ export class Lobby {
             storedMemberOf(state),
           ];
           await this.storagePut('friend:' + friendId, { friendId, members, createdAt: Date.now() });
+          if (requesterState.friendPeerIds) requesterState.friendPeerIds.add(state.deviceId);
+          if (state.friendPeerIds) state.friendPeerIds.add(requesterState.deviceId);
           safeSend(requester, { type: 'friend_added', friendId, friend: friendProfileOf(state) });
           safeSend(ws, { type: 'friend_added', friendId, friend: friendProfileOf(requesterState) });
         } else {
@@ -1027,6 +1050,7 @@ export class Lobby {
         if (msg.showGov !== undefined) state.showGov = msg.showGov !== false;
         if (msg.showAge !== undefined) state.showAge = msg.showAge !== false;
         await this.registerAccount(state);
+        await this.loadFriendPeers(state);
         this.dequeue(ws);
         if (state.partner) this.unpair(ws, 'skip');
         this.leaveDm(ws);

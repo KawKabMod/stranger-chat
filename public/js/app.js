@@ -135,6 +135,8 @@
       themeLight: 'مظهر فاتح',
       themeNight: 'مظهر ليلي',
       themeSand: 'مظهر رملي',
+      themePick: 'اختار المظهر',
+      themeOriginal: 'الأصلي',
       you: 'أنت',
       reply: 'رد',
       cancelReply: 'إلغاء الرد',
@@ -418,6 +420,8 @@
       themeLight: 'Light theme',
       themeNight: 'Night theme',
       themeSand: 'Sand theme',
+      themePick: 'Pick a theme',
+      themeOriginal: 'Original',
       you: 'You',
       reply: 'Reply',
       cancelReply: 'Cancel reply',
@@ -3003,7 +3007,14 @@
         if (msg.code === 'age_required') { localStorage.removeItem('tayf:age'); ageGate.hidden = false; }
         else if (msg.code === 'slow_down') toast(t('slowDown'));
         else if (msg.code === 'too_long') toast(t('tooLong'));
-        else if (msg.code === 'friend_not_found') toast(t('friendNotFound'));
+        else if (msg.code === 'friend_not_found') {
+          toast(t('friendNotFound'));
+          if (pendingJoin && pendingJoin.mode === 'friend' && pendingJoin.friendId) {
+            saveFriends(getFriends().filter((f) => f.friendId !== pendingJoin.friendId));
+            renderFriends();
+          }
+          goIdle();
+        }
         else if (msg.code === 'peer_offline') toast(t('peerOffline'));
         else if (msg.code === 'request_pending') toast(t('requestPending'));
         else if (msg.code === 'already_friends') {
