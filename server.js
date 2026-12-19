@@ -878,6 +878,18 @@ function handleConnection(ws, req) {
         break;
       }
 
+      case 'account_login': {
+        const deviceId = cleanId(msg.deviceId);
+        const username = cleanUsername(msg.username);
+        const acc = deviceId ? accounts.get(deviceId) : null;
+        const okUser = acc && username && acc.username.toLowerCase() === username.toLowerCase();
+        const okSecret = okUser && rememberSecret(deviceId, cleanId(msg.secret));
+        if (!okUser || !okSecret) { safeSend(ws, { type: 'login_failed' }); break; }
+        pendingDeletes.delete(deviceId);
+        safeSend(ws, { type: 'login_ok', deviceId });
+        break;
+      }
+
       case 'account_check': {
         const deviceId = cleanId(msg.deviceId);
         if (!deviceId || !pendingDeletes.has(deviceId)) { safeSend(ws, { type: 'account_none' }); break; }

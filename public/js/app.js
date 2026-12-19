@@ -197,7 +197,7 @@
       bioFriends: 'الأصدقاء فقط',
       bioAll: 'الكل',
       bioNone: 'محدش',
-      profileNote: 'الجنس وتاريخ الميلاد والمحافظة بيتثبتوا بعد أول حفظ، فاختار بعناية.',
+      profileNote: 'الجنس وتاريخ الميلاد ثابتين بعد أول حفظ، والمحافظة بتتقفل بعد أول اختيار. البايو والخصوصية تعدّلهم بعدين من ملفك.',
       govLocked: 'المحافظة ثابتة بعد أول اختيار.',
       requestSent: 'تم الإرسال',
       blocksTitle: 'المحظورون',
@@ -209,7 +209,9 @@
       searchUserPh: 'اكتب @username',
       userNotFound: 'مفيش مستخدم بالاسم ده.',
       accountWarn: 'ده كود حسابك. احفظه في مكان آمن ومتشاركهوش مع حد. لو سجّلت خروج أو فقدت جهازك، الكود هو الطريقة الوحيدة لرجوع حسابك.',
-      loginLabel: 'تسجيل الدخول بكود الحساب',
+      loginLabel: 'كود الحساب',
+      loginFromGate: 'عندك كود حساب؟ سجّل الدخول',
+      loginFailed: 'اسم المستخدم أو الكود مش صح.',
       login: 'تسجيل الدخول',
       logout: 'تسجيل الخروج',
       logoutConfirm: 'اضغط تاني للتأكيد',
@@ -482,7 +484,7 @@
       bioFriends: 'Friends only',
       bioAll: 'Everyone',
       bioNone: 'Nobody',
-      profileNote: 'Gender, birth date and governorate are locked after the first save, so choose carefully.',
+      profileNote: 'Gender and birth date stay fixed after the first save, and the governorate locks after its first choice. Bio and privacy can be edited later from your profile.',
       govLocked: 'The governorate is fixed after the first choice.',
       requestSent: 'Request sent',
       blocksTitle: 'Blocked users',
@@ -494,7 +496,9 @@
       searchUserPh: 'Type @username',
       userNotFound: 'No user with that username.',
       accountWarn: 'This is your account code. Keep it somewhere safe and never share it. If you log out or lose your device, this code is the only way back to your account.',
-      loginLabel: 'Log in with your account code',
+      loginLabel: 'Account code',
+      loginFromGate: 'Have an account code? Log in',
+      loginFailed: 'The username or code is not correct.',
       login: 'Log in',
       logout: 'Log out',
       logoutConfirm: 'Tap again to confirm',
@@ -630,6 +634,10 @@
   const showAgeInput = $('showAgeInput');
   const bioPrivacyInput = $('bioPrivacyInput');
   const govLockHint = $('govLockHint');
+  const profileExtra = $('profileExtra');
+  const profileLoginRow = $('profileLoginRow');
+  const profileLoginBtn = $('profileLoginBtn');
+  const loginUsername = $('loginUsername');
   const birthInput = $('birthInput');
   const profileSave = $('profileSave');
   const profileError = $('profileError');
@@ -1031,6 +1039,8 @@
     govLocked = !!p.gov;
     govInput.disabled = govLocked;
     govLockHint.hidden = !govLocked;
+    profileExtra.hidden = !profileEditing;
+    profileLoginRow.hidden = profileEditing;
     birthInput.value = p.birth || '';
     setGender(hasGender ? p.gender : 'boy');
     genderBoy.disabled = genderLocked;
@@ -2455,6 +2465,7 @@
   /* =============================== الحساب =============================== */
   let deleteArmed = false;
   let logoutArmed = false;
+  let pendingLogin = null;
 
   function formatRecoveryCode(id) {
     const clean = String(id || '').replace(/[^a-zA-Z0-9]/g, '');
@@ -2472,6 +2483,7 @@
   }
   function openAccount() {
     accountCode.textContent = formatRecoveryCode(getDeviceId());
+    loginUsername.value = '';
     restoreInput.value = '';
     restoreError.textContent = '';
     deleteArmed = false;
@@ -2480,6 +2492,7 @@
     logoutBtn.textContent = t('logout');
     accountModal.hidden = false;
   }
+  profileLoginBtn.addEventListener('click', openAccount);
   accountBtn.addEventListener('click', openAccount);
   closeAccount.addEventListener('click', () => { accountModal.hidden = true; });
   accountModal.addEventListener('click', (e) => { if (e.target === accountModal) accountModal.hidden = true; });
@@ -2491,12 +2504,15 @@
   });
   restoreBtn.addEventListener('click', () => {
     const parsed = parseRecoveryCode(restoreInput.value);
-    if (!parsed) { restoreError.textContent = t('restoreInvalid'); return; }
-    localStorage.setItem(DEVICE_KEY, parsed.id);
-    localStorage.setItem(SECRET_KEY, parsed.secret);
-    localStorage.setItem('tayf:takeover', '1');
-    toast(t('restoreDone'));
-    if (typeof location !== 'undefined' && typeof location.reload === 'function') location.reload();
+    const uname = loginUsername.value.trim().replace(/^@/, '');
+    if (!parsed || !/^[a-zA-Z0-9_]{3,20}$/.test(uname)) {
+      restoreError.textContent = t('loginFailed');
+      return;
+    }
+    ensureSocket()
+      .then(() => send({ type: 'account_login', deviceId: parsed.id, secret: parsed.secret, username: uname }))
+      .catch(() => { restoreError.textContent = t('connectError'); });
+    pendingLogin = parsed;
   });
   logoutBtn.addEventListener('click', () => {
     if (!logoutArmed) {
@@ -2931,6 +2947,20 @@
         pendingProfile = null;
         profileError.textContent = t('usernameTaken');
         usernameInput.focus();
+        break;
+      case 'login_ok':
+        if (!pendingLogin) break;
+        localStorage.setItem(DEVICE_KEY, pendingLogin.id);
+        localStorage.setItem(SECRET_KEY, pendingLogin.secret);
+        localStorage.setItem('tayf:takeover', '1');
+        pendingLogin = null;
+        accountModal.hidden = true;
+        toast(t('restoreDone'));
+        if (typeof location !== 'undefined' && typeof location.reload === 'function') location.reload();
+        break;
+      case 'login_failed':
+        pendingLogin = null;
+        restoreError.textContent = t('loginFailed');
         break;
       case 'user_found':
         renderUserResult(msg.user);

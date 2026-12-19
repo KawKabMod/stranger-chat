@@ -101,7 +101,7 @@ const initiallyHidden = new Set([
   'chatForm', 'chatBody', 'cancelSearchBtn', 'reportModal', 'rxPicker',
   'friendReqModal', 'friendCodeModal', 'friendsModal', 'toast', 'notifModal', 'historyModal', 'recUi',
   'blockModal', 'blockedBar', 'replyPreview', 'deletedGate', 'accountModal', 'profileAccountRow', 'endedBar', 'emojiPanel', 'avatarModal',
-  'peerUser', 'peerGov', 'dmBadge', 'userResult', 'blocksModal', 'requestTag', 'govLockHint', 'avatarBio', 'themeMenu', 'peerBio',
+  'peerUser', 'peerGov', 'dmBadge', 'userResult', 'blocksModal', 'requestTag', 'govLockHint', 'avatarBio', 'themeMenu', 'peerBio', 'profileExtra', 'dmBadgeHome',
 ]);
 const els = {};
 for (const id of htmlIds) els[id] = new FakeEl(id, initiallyHidden.has(id));
@@ -224,6 +224,7 @@ const tick = () => new Promise((r) => setImmediate(r));
   els.ageYes.dispatch('click');
   assert.equal(store['tayf:age'], 'yes');
   assert.equal(els.profileGate.hidden, false);
+  assert.equal(els.profileExtra.hidden, true, 'أول تسجيل: الاسم واليوزر والتاريخ والجنس فقط');
 
   // 4) الملف: اسم + جنس + تاريخ ميلاد (ورفض القاصر)
   els.nameInput.value = 'نور';
@@ -239,6 +240,8 @@ const tick = () => new Promise((r) => setImmediate(r));
   assert.match(els.profileError.textContent, /اسم/);
   els.nameInput.value = 'نور';
   els.usernameInput.value = 'noor_1';
+  els.showGovInput.checked = true;
+  els.showAgeInput.checked = true;
   els.profileSave.dispatch('click');
   await tick();
   assert.deepEqual(ws.last('check_username'), { type: 'check_username', username: 'noor_1', deviceId: store['tayf:device'] });
@@ -343,6 +346,7 @@ const tick = () => new Promise((r) => setImmediate(r));
   assert.equal(els.birthInput.disabled, true);
   assert.equal(els.genderLockHint.hidden, false);
   assert.equal(els.birthLockHint.hidden, false);
+  assert.equal(els.profileExtra.hidden, false, 'التعديل: المحافظة والبايو والخصوصية');
   els.profileCancel.dispatch('click');
   assert.equal(els.profileGate.hidden, true);
 
@@ -641,7 +645,7 @@ const tick = () => new Promise((r) => setImmediate(r));
   assert.ok(els.accountCode.textContent.startsWith('TAYF.'));
   els.restoreInput.value = 'not-a-code';
   els.restoreBtn.dispatch('click');
-  assert.match(els.restoreError.textContent, /مش صحيح/);
+  assert.match(els.restoreError.textContent, /مش صح/);
 
   els.deleteAccountBtn.dispatch('click');
   assert.equal(els.deleteAccountBtn.textContent, 'اضغط تاني للتأكيد');
@@ -659,6 +663,26 @@ const tick = () => new Promise((r) => setImmediate(r));
   ws.server({ type: 'account_restored' });
   assert.equal(els.deletedGate.hidden, true);
   assert.equal(store['tayf:deletedAt'], undefined);
+
+  // تسجيل الدخول باليوزر والكود على جهاز تاني
+  const savedDevice = store['tayf:device'];
+  const savedSecret = store['tayf:secret'];
+  els.accountBtn.dispatch('click');
+  els.loginUsername.value = 'noor_1';
+  els.restoreInput.value = 'TAYF.' + savedDevice + '.' + savedSecret;
+  els.restoreBtn.dispatch('click');
+  await tick();
+  assert.deepEqual(ws.last('account_login'), {
+    type: 'account_login', deviceId: savedDevice, secret: savedSecret, username: 'noor_1',
+  });
+  ws.server({ type: 'login_failed' });
+  assert.match(els.restoreError.textContent, /مش صح/);
+  els.restoreBtn.dispatch('click');
+  await tick();
+  ws.server({ type: 'login_ok', deviceId: savedDevice });
+  assert.equal(els.accountModal.hidden, true);
+  assert.equal(store['tayf:device'], savedDevice);
+  assert.equal(store['tayf:secret'], savedSecret);
 
   console.log('✓ اختبار الواجهة نجح');
   process.exit(0);

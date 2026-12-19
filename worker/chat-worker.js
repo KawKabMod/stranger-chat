@@ -942,6 +942,18 @@ export class Lobby {
         break;
       }
 
+      case 'account_login': {
+        const deviceId = cleanId(msg.deviceId);
+        const username = cleanUsername(msg.username);
+        const acc = deviceId ? await this.storageGet('account:' + deviceId) : null;
+        const okUser = acc && username && acc.username && acc.username.toLowerCase() === username.toLowerCase();
+        const okSecret = okUser && (await this.rememberSecret(deviceId, cleanId(msg.secret)));
+        if (!okUser || !okSecret) { safeSend(ws, { type: 'login_failed' }); break; }
+        await this.storageDelete('pendingDelete:' + deviceId);
+        safeSend(ws, { type: 'login_ok', deviceId });
+        break;
+      }
+
       case 'account_check': {
         const deviceId = cleanId(msg.deviceId);
         if (!deviceId) return;

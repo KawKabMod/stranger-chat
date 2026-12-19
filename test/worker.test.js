@@ -243,6 +243,12 @@ const assertNone = async (c, type) => {
   assert.equal(found.user.username, 'sara_1');
   Y.json({ type: 'search_user', username: 'nobody_zzz' });
   assert.equal((await assertNext(Y, 'user_not_found')).username, 'nobody_zzz');
+  X.json({ type: 'account_login', deviceId: 'dev-x', secret: 'sec-x', username: 'sara_1' });
+  assert.equal((await assertNext(X, 'login_ok')).deviceId, 'dev-x');
+  X.json({ type: 'account_login', deviceId: 'dev-x', secret: 'wrong', username: 'sara_1' });
+  await assertNext(X, 'login_failed');
+  X.json({ type: 'account_login', deviceId: 'dev-x', secret: 'sec-x', username: 'other_1' });
+  await assertNext(X, 'login_failed');
 
   // 10ج) طلب صداقة مكرر لنفس الصديق مرفوض
   [X, Y].forEach((c) => c.clear());

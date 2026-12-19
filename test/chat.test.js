@@ -298,6 +298,12 @@ const assertNone = async (c, type) => {
   assert.equal(found.user.username, 'mariam_1');
   V.json({ type: 'search_user', username: 'nobody_zzz' });
   assert.equal((await assertNext(V, 'user_not_found')).username, 'nobody_zzz');
+  U.json({ type: 'account_login', deviceId: 'dev-u', secret: 'sec-u', username: 'mariam_1' });
+  assert.equal((await assertNext(U, 'login_ok')).deviceId, 'dev-u');
+  U.json({ type: 'account_login', deviceId: 'dev-u', secret: 'wrong', username: 'mariam_1' });
+  await assertNext(U, 'login_failed');
+  U.json({ type: 'account_login', deviceId: 'dev-u', secret: 'sec-u', username: 'other_1' });
+  await assertNext(U, 'login_failed');
 
   U.json({ type: 'delete_account', deviceId: 'dev-u', secret: 'sec-u' });
   const del = await assertNext(U, 'account_deleted');

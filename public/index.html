@@ -85,20 +85,22 @@
       <label class="field-label" for="birthInput" data-i18n="birthLabel">تاريخ الميلاد</label>
       <input type="date" class="field-input" id="birthInput" autocomplete="bday" />
       <p class="profile-lock-hint" id="birthLockHint" hidden data-i18n="birthLocked">تاريخ الميلاد ثابت بعد أول حفظ.</p>
-      <label class="field-label" for="govInput" data-i18n="govLabel">المحافظة (اختياري)</label>
-      <select class="field-input" id="govInput"></select>
-      <p class="profile-lock-hint" id="govLockHint" hidden data-i18n="govLocked">المحافظة ثابتة بعد أول اختيار.</p>
-      <label class="field-label" for="bioInput" data-i18n="bioLabel">البايو (اختياري)</label>
-      <input type="text" class="field-input" id="bioInput" maxlength="120" data-i18n-ph="bioPlaceholder" placeholder="جملة قصيرة عنك…" />
-      <h3 class="profile-section-title" data-i18n="privacyTitle">الخصوصية</h3>
-      <label class="check-row"><input type="checkbox" id="showGovInput" checked /> <span data-i18n="showGov">إظهار المحافظة للطرف الآخر</span></label>
-      <label class="check-row"><input type="checkbox" id="showAgeInput" checked /> <span data-i18n="showAge">إظهار السن للطرف الآخر</span></label>
-      <label class="field-label" for="bioPrivacyInput" data-i18n="bioPrivacyLabel">مين يشوف البايو؟</label>
-      <select class="field-input" id="bioPrivacyInput">
-        <option value="friends" data-i18n="bioFriends">الأصدقاء فقط</option>
-        <option value="all" data-i18n="bioAll">الكل</option>
-        <option value="none" data-i18n="bioNone">محدش</option>
-      </select>
+      <div id="profileExtra" hidden>
+        <label class="field-label" for="govInput" data-i18n="govLabel">المحافظة (اختياري)</label>
+        <select class="field-input" id="govInput"></select>
+        <p class="profile-lock-hint" id="govLockHint" hidden data-i18n="govLocked">المحافظة ثابتة بعد أول اختيار.</p>
+        <label class="field-label" for="bioInput" data-i18n="bioLabel">البايو (اختياري)</label>
+        <input type="text" class="field-input" id="bioInput" maxlength="120" data-i18n-ph="bioPlaceholder" placeholder="جملة قصيرة عنك…" />
+        <h3 class="profile-section-title" data-i18n="privacyTitle">الخصوصية</h3>
+        <label class="check-row"><input type="checkbox" id="showGovInput" checked /> <span data-i18n="showGov">إظهار المحافظة للطرف الآخر</span></label>
+        <label class="check-row"><input type="checkbox" id="showAgeInput" checked /> <span data-i18n="showAge">إظهار السن للطرف الآخر</span></label>
+        <label class="field-label" for="bioPrivacyInput" data-i18n="bioPrivacyLabel">مين يشوف البايو؟</label>
+        <select class="field-input" id="bioPrivacyInput">
+          <option value="friends" data-i18n="bioFriends">الأصدقاء فقط</option>
+          <option value="all" data-i18n="bioAll">الكل</option>
+          <option value="none" data-i18n="bioNone">محدش</option>
+        </select>
+      </div>
       <p class="profile-note" data-i18n="profileNote">الجنس وتاريخ الميلاد والمحافظة بيتثبتوا بعد أول حفظ، فاختار بعناية.</p>
       <p class="field-hint" id="profileError" role="status" aria-live="polite"></p>
       <div class="gate-actions">
@@ -107,6 +109,9 @@
       </div>
       <div class="profile-account" id="profileAccountRow" hidden>
         <button type="button" class="btn btn-soft" id="accountBtn" data-i18n="account">الحساب</button>
+      </div>
+      <div class="profile-account" id="profileLoginRow">
+        <button type="button" class="btn btn-soft" id="profileLoginBtn" data-i18n="loginFromGate">عندك كود حساب؟ سجّل الدخول</button>
       </div>
     </div>
   </div>
@@ -568,6 +573,8 @@
         <button type="button" class="btn btn-primary" id="copyAccountCode" data-i18n="copy">انسخ الكود</button>
         <button type="button" class="btn btn-ghost" id="closeAccount" data-i18n="done">تم</button>
       </div>
+      <label class="field-label" for="loginUsername" data-i18n="usernameLabel">اسم المستخدم</label>
+      <input type="text" class="field-input" id="loginUsername" maxlength="20" autocomplete="username" dir="ltr" spellcheck="false" />
       <label class="field-label" for="restoreInput" data-i18n="loginLabel">تسجيل الدخول بكود الحساب</label>
       <input type="text" class="field-input" id="restoreInput" placeholder="TAYF.…" autocomplete="off" spellcheck="false" />
       <p class="field-hint" id="restoreError" role="status" aria-live="polite"></p>
