@@ -327,7 +327,7 @@ function registerAccount(state) {
     country: state.country || 'XX',
     gov: state.gov || '',
     bio: state.bio || '',
-    bioPrivacy: state.bioPrivacy || 'friends',
+    bioPrivacy: state.bioPrivacy || 'all',
     showGov: state.showGov !== false,
     showAge: state.showAge !== false,
     createdAt: prev ? prev.createdAt : Date.now(),
@@ -541,7 +541,7 @@ function handleConnection(ws, req) {
         state.username = cleanUsername(msg.username);
         state.gov = cleanName(msg.gov).slice(0, 24);
         state.bio = cleanBio(msg.bio);
-        state.bioPrivacy = ['all', 'friends', 'none'].includes(msg.bioPrivacy) ? msg.bioPrivacy : 'friends';
+        state.bioPrivacy = ['all', 'friends', 'none'].includes(msg.bioPrivacy) ? msg.bioPrivacy : 'all';
         state.showGov = msg.showGov !== false;
         state.showAge = msg.showAge !== false;
         if (!registerAccount(state).ok) {
@@ -618,6 +618,7 @@ function handleConnection(ws, req) {
         const audio = isVoice ? cleanAudio(msg.audio) : '';
         const text = isVoice ? '' : (typeof msg.text === 'string' ? msg.text.replace(/\r\n/g, '\n').trim() : '');
         if (isVoice ? !audio : !text) return;
+        if (isVoice && !state.dmFriendId) { safeSend(ws, { type: 'error', code: 'voice_private_only' }); return; }
         const replyTo = cleanReply(msg.replyTo);
         if (!isVoice && text.length > MAX_MESSAGE_LENGTH) {
           safeSend(ws, { type: 'error', code: 'too_long' });
@@ -998,7 +999,9 @@ function handleConnection(ws, req) {
             gender: other.gender === 'girl' ? 'girl' : 'boy',
             country: other.country || 'XX',
             age: other.age || 0,
-            bio: otherAcc && otherAcc.bioPrivacy !== 'none' ? (otherAcc.bio || '') : '',
+            bio: otherAcc
+              ? (otherAcc.bioPrivacy !== 'none' ? (otherAcc.bio || '') : '')
+              : (other.bio || ''),
           },
         });
         if (peerOpen) safeSend(peerOpen, { type: 'friend_presence', online: true, lastSeen: 0 });

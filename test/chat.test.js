@@ -209,17 +209,10 @@ const assertNone = async (c, type) => {
   assert.equal(peerProfile2.profile.name, 'مريم٣');
   assert.equal(peerProfile2.profile.avatar, '');
 
-  // 12ج) رسالة صوتية تُمرَّر ولا تُخزَّن، والصوت غير الصالح يُرفض
+  // 12ج) الرسالة الصوتية مسموحة في الشات الخاص فقط
   M.clear(); N2.clear();
-  const VOICE = 'data:audio/webm;codecs=opus;base64,AAAA';
-  M.json({ type: 'message', kind: 'voice', audio: VOICE, duration: 5, id: 'v1' });
-  const voiceMsg = await assertNext(N2, 'message');
-  assert.equal(voiceMsg.kind, 'voice');
-  assert.equal(voiceMsg.audio, VOICE);
-  assert.equal(voiceMsg.duration, 5);
-  assert.equal(voiceMsg.text, undefined);
-  await assertNone(M, 'message');
-  M.json({ type: 'message', kind: 'voice', audio: 'data:text/html;base64,AAAA' });
+  M.json({ type: 'message', kind: 'voice', audio: 'data:audio/webm;codecs=opus;base64,AAAA', duration: 5, id: 'v1' });
+  assert.equal((await assertNext(M, 'error')).code, 'voice_private_only');
   await assertNone(N2, 'message');
 
   // 12د) طلب صداقة موجّه لجهاز معيّن (من سجل الدردشات) وقبوله

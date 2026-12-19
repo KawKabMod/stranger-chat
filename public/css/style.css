@@ -482,11 +482,7 @@ html[dir="rtl"] .icon-back { transform: scaleX(-1); }
 .avatar--girl { background: var(--danger-soft); color: var(--danger); }
 .avatar--boy { background: var(--accent-soft); color: var(--accent); }
 .avatar--small { width: 34px; height: 34px; flex-basis: 34px; font-size: 0.84rem; }
-.avatar--large { width: 76px; height: 76px; flex-basis: 76px; font-size: 1.5rem; }
-.avatar--photo {
-  background-color: var(--surface-2); background-size: cover; background-position: center;
-  background-repeat: no-repeat; color: transparent; overflow: hidden;
-}
+.avatar svg { width: 66%; height: 66%; }
 .avatar--chatting { cursor: pointer; }
 .avatar--preview {
   width: min(68vw, 280px); height: min(68vw, 280px); flex-basis: auto;
@@ -513,6 +509,10 @@ html[dir="rtl"] .icon-back { transform: scaleX(-1); }
 .peer-info { min-width: 0; }
 .peer-info strong { display: block; font-size: 0.96rem; font-weight: 500; line-height: 1.4; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .peer-meta { display: inline-flex; align-items: center; gap: 7px; font-size: 0.75rem; color: var(--muted); flex-wrap: wrap; }
+.peer-bio {
+  display: block; font-size: 0.73rem; color: var(--faint); margin-top: 2px;
+  max-width: 340px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
 .peer-status { display: inline-flex; align-items: center; gap: 6px; }
 .flag { font-size: 1rem; line-height: 1; }
 .gender-mark { font-weight: 400; }
@@ -802,19 +802,6 @@ html[dir="rtl"] .icon-back { transform: scaleX(-1); }
   opacity: 1; cursor: not-allowed; -webkit-text-fill-color: var(--muted);
 }
 
-/* صورة الملف الشخصي */
-.profile-photo {
-  display: grid; grid-template-columns: auto 1fr;
-  grid-template-areas: "avatar actions" "hint hint";
-  align-items: center; column-gap: 16px; row-gap: 9px;
-  padding: 16px 0 18px; margin-bottom: 6px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line);
-}
-.profile-photo .avatar { grid-area: avatar; }
-.profile-photo-actions { grid-area: actions; display: flex; flex-wrap: wrap; gap: 8px; }
-.profile-photo-actions .btn { padding: 8px 13px; }
-.gate-card .photo-hint {
-  grid-area: hint; margin: 0; font-size: 0.74rem; line-height: 1.7; color: var(--faint); text-align: start;
-}
 .gate-card .profile-lock-hint {
   margin: 7px 0 0; font-size: 0.72rem; line-height: 1.7; color: var(--faint); text-align: start;
 }
@@ -949,6 +936,26 @@ html[dir="rtl"] .friend-go { transform: scaleX(-1); }
   max-width: calc(100% - 32px); text-align: center; animation: toastIn 0.22s ease-out;
 }
 @keyframes toastIn { from { opacity: 0; transform: translate(-50%, 8px); } to { opacity: 1; transform: translate(-50%, 0); } }
+
+.theme-menu {
+  position: fixed; z-index: 150; min-width: 200px;
+  background: var(--surface); border: 1px solid var(--line-strong);
+  border-radius: 14px; padding: 6px; box-shadow: var(--shadow);
+}
+.theme-opt {
+  display: flex; align-items: center; gap: 10px; width: 100%;
+  padding: 9px 10px; border: 0; background: transparent; border-radius: 9px;
+  font-size: 0.84rem; color: var(--ink); text-align: start;
+}
+.theme-opt:hover, .theme-opt.is-active { background: var(--surface-2); }
+.theme-opt.is-active { outline: 1px solid var(--accent); }
+.theme-swatch { width: 22px; height: 22px; border-radius: 50%; border: 1px solid var(--line-strong); flex: 0 0 22px; }
+.theme-swatch--dark { background: #0A100E; box-shadow: inset 0 0 0 4px #9AD8C1; }
+.theme-swatch--light { background: #F4F0E6; box-shadow: inset 0 0 0 4px #1D6B58; }
+.theme-swatch--night { background: #0B1020; box-shadow: inset 0 0 0 4px #A8C7FF; }
+.theme-swatch--sand { background: #F6F1E7; box-shadow: inset 0 0 0 4px #8A6A3B; }
+#accountModal { z-index: 130; }
+#blocksModal { z-index: 140; }
 
 /* ============ صفحات الشروط والخصوصية والدعم ============ */
 .legal { padding: 64px 0 96px; }

@@ -19,7 +19,7 @@
       profileDesc: 'اسمك وجنسك وتاريخ ميلادك — علشان نتأكد إنك ١٨+ ونخلي التعارف ألطف.',
       myProfile: 'ملفي',
       editProfileTitle: 'ملفك الشخصي',
-      editProfileDesc: 'عدّل اسمك وصورتك في أي وقت. الجنس وتاريخ الميلاد ثابتان بعد أول حفظ.',
+      editProfileDesc: 'عدّل اسمك أو بايو حسابك في أي وقت. الجنس وتاريخ الميلاد ثابتان بعد أول حفظ.',
       photoPick: 'اختر صورة',
       photoChange: 'تغيير الصورة',
       photoRemove: 'إزالة',
@@ -58,7 +58,7 @@
       featuresTitle: 'بسيط، هادئ، ومجهول',
       featuresSub: 'كل ما تحتاجه مساحة آمنة للكلام… والباقي علينا.',
       f1Title: 'بلا حساب، بلا أثر',
-      f1Desc: 'اسمك وجنسك وصورة اختيارية. لا تسجيل ولا حساب، ورسائل الغرباء تمر ولا تُخزَّن.',
+      f1Desc: 'اسمك وجنسك وبس. لا تسجيل ولا حساب، ورسائل الغرباء تمر ولا تُخزَّن.',
       f2Title: 'ردود بلا كلام',
       f2Desc: 'أحد عشر إحساسًا جاهزًا، لكل واحد شكله الخاص على طيف. تقدر ترد بلمسة بدل ما تكتب.',
       f3Title: 'تخطَّ أو أضف صديق',
@@ -302,7 +302,7 @@
       profileDesc: 'Your name, gender and birth date — just to confirm you are 18+ and keep things friendly.',
       myProfile: 'My profile',
       editProfileTitle: 'Your profile',
-      editProfileDesc: 'Edit your name and photo any time. Gender and birth date stay fixed after your first save.',
+      editProfileDesc: 'Edit your name or bio any time. Gender and birth date stay fixed after your first save.',
       photoPick: 'Choose photo',
       photoChange: 'Change photo',
       photoRemove: 'Remove',
@@ -341,7 +341,7 @@
       featuresTitle: 'Simple, quiet, private',
       featuresSub: 'Everything you need is a safe space to talk. We handle the rest.',
       f1Title: 'No account, no trace',
-      f1Desc: 'Just your name, gender and an optional photo. No sign-up, no account — stranger messages pass through, never stored.',
+      f1Desc: 'Just your name and gender. No sign-up, no account — stranger messages pass through, never stored.',
       f2Title: 'Replies without words',
       f2Desc: 'Eleven ready feelings, each with its own look on Tayf. React with a tap instead of typing.',
       f3Title: 'Skip or add a friend',
@@ -631,10 +631,6 @@
   const profileError = $('profileError');
   const genderBoy = $('genderBoy');
   const genderGirl = $('genderGirl');
-  const profileAvatar = $('profileAvatar');
-  const photoPick = $('photoPick');
-  const photoRemove = $('photoRemove');
-  const photoInput = $('photoInput');
   const profileTitle = $('profileTitle');
   const profileDesc = $('profileDesc');
   const profileCancel = $('profileCancel');
@@ -650,6 +646,7 @@
   const notifBadge = $('notifBadge');
   const chatNotifBtn = $('chatNotifBtn');
   const chatNotifBadge = $('chatNotifBadge');
+  const themeMenu = $('themeMenu');
   const notifModal = $('notifModal');
   const notifList = $('notifList');
   const dmList = $('dmList');
@@ -744,6 +741,7 @@
   const peerNet = $('peerNet');
   const peerUser = $('peerUser');
   const peerGov = $('peerGov');
+  const peerBio = $('peerBio');
 
   const reportModal = $('reportModal');
   const confirmReport = $('confirmReport');
@@ -778,6 +776,7 @@
   const FRIENDS_KEY = 'tayf:friends';
   const HISTORY_KEY = 'tayf:history';
   const UNREAD_KEY = 'tayf:unread';
+  const DMLAST_KEY = 'tayf:dmLast';
   const HISTORY_TTL = 24 * 60 * 60 * 1000;
   const THEME_KEY = 'tayf:theme';
 
@@ -787,6 +786,7 @@
   let lastTypingSent = 0;
   let reconnectTimer = null;
   let pingTimer = null;
+  let voiceSupported = false;
   let manualClose = false;
   let pendingJoin = null; // {mode:'random'} or {mode:'friend', friendId}
   let currentPartner = null; // {name,gender,country}
@@ -795,7 +795,6 @@
   let genderLocked = false;
   let birthLocked = false;
   let govLocked = false;
-  let pendingAvatar = '';
   let profileEditing = false;
   let replyTarget = null;
   let blockedPeerId = null;
@@ -967,44 +966,41 @@
     const meta = document.querySelector('meta[name="theme-color"]');
     if (meta) meta.setAttribute('content', THEME_COLORS[name]);
   }
-  function toggleTheme() {
+  function toggleThemeMenu(anchor) {
+    if (!themeMenu.hidden) { themeMenu.hidden = true; return; }
+    themeMenu.hidden = false;
     const cur = document.documentElement.getAttribute('data-theme') || 'dark';
-    const next = THEMES[(THEMES.indexOf(cur) + 1) % THEMES.length] || 'dark';
-    localStorage.setItem(THEME_KEY, next);
-    applyTheme(next);
-    toast(t('theme' + next.charAt(0).toUpperCase() + next.slice(1)));
+    themeOptions.forEach(([name, btn]) => { if (btn) btn.classList.toggle('is-active', name === cur); });
+    if (anchor && typeof anchor.getBoundingClientRect === 'function') {
+      const r = anchor.getBoundingClientRect();
+      const vw = window.innerWidth || 360;
+      themeMenu.style.top = (r.bottom + 8) + 'px';
+      themeMenu.style.left = Math.max(10, Math.min(r.left, vw - 210)) + 'px';
+    }
   }
   applyTheme(localStorage.getItem(THEME_KEY) || 'dark');
 
   /* =============================== البروفايل =============================== */
-  function safeAvatar(a) {
-    if (typeof a !== 'string') return '';
-    if (a.length > 120000) return '';
-    return /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(a) ? a : '';
-  }
   function safeAudio(a) {
     if (typeof a !== 'string') return '';
     if (a.length > 850000) return '';
     return /^data:audio\/[a-z0-9.+-]+(?:;[a-z0-9=.+-]+)*;base64,[A-Za-z0-9+/=]+$/i.test(a) ? a : '';
   }
-  function paintAvatar(el, avatar, fallback) {
+  const AVATAR_BOY = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8.2" r="3.3"/><path d="M5.6 20c.5-3.4 2.9-5.2 6.4-5.2s5.9 1.8 6.4 5.2"/></svg>';
+  const AVATAR_GIRL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8.4 6.6c.6-2 1.9-3.1 3.6-3.1s3 1.1 3.6 3.1c.4 1.4.2 2.6-.2 3.8"/><circle cx="12" cy="8.4" r="3.1"/><path d="M5.6 20c.5-3.4 2.9-5.2 6.4-5.2s5.9 1.8 6.4 5.2"/></svg>';
+  function paintAvatar(el, gender) {
     if (!el) return;
-    const av = safeAvatar(avatar);
-    if (av) {
-      el.style.backgroundImage = "url('" + av + "')";
-      el.classList.add('avatar--photo');
-      el.textContent = '';
-    } else {
-      el.style.backgroundImage = '';
-      el.classList.remove('avatar--photo');
-      el.textContent = fallback || '؟';
-    }
+    const g = gender === 'girl' ? 'girl' : 'boy';
+    el.classList.remove('avatar--boy');
+    el.classList.remove('avatar--girl');
+    el.classList.add('avatar--' + g);
+    el.style.backgroundImage = '';
+    el.innerHTML = g === 'girl' ? AVATAR_GIRL : AVATAR_BOY;
   }
   function renderMyProfile() {
     const p = getProfile() || {};
-    const initial = ((p.name || '').trim()[0] || '؟').toUpperCase();
-    paintAvatar(myAvatar, p.avatar, initial);
-    paintAvatar(chatMyAvatar, p.avatar, initial);
+    paintAvatar(myAvatar, p.gender);
+    paintAvatar(chatMyAvatar, p.gender);
     if (myName) myName.textContent = p.name || t('myProfile');
     if (chatMyName) chatMyName.textContent = p.name || '';
     const label = t('myProfile');
@@ -1012,63 +1008,19 @@
       if (btn) { btn.title = label; btn.setAttribute('aria-label', label); }
     });
   }
-  function makeAvatar(file) {
-    return new Promise((resolve, reject) => {
-      if (!file || !/^image\//.test(file.type || '')) return reject(new Error('type'));
-      if (file.size > 12 * 1024 * 1024) return reject(new Error('big'));
-      const url = URL.createObjectURL(file);
-      const img = new Image();
-      img.onload = () => {
-        try {
-          const sw = img.naturalWidth || img.width;
-          const sh = img.naturalHeight || img.height;
-          const side = Math.min(sw, sh);
-          if (!side) throw new Error('read');
-          const size = 224;
-          const canvas = document.createElement('canvas');
-          canvas.width = size;
-          canvas.height = size;
-          const ctx = canvas.getContext('2d');
-          ctx.drawImage(img, (sw - side) / 2, (sh - side) / 2, side, side, 0, 0, size, size);
-          const data = canvas.toDataURL('image/jpeg', 0.82);
-          URL.revokeObjectURL(url);
-          resolve(safeAvatar(data));
-        } catch (err) {
-          try { URL.revokeObjectURL(url); } catch { /* تجاهل */ }
-          reject(err);
-        }
-      };
-      img.onerror = () => {
-        try { URL.revokeObjectURL(url); } catch { /* تجاهل */ }
-        reject(new Error('read'));
-      };
-      img.src = url;
-    });
-  }
-  function refreshProfilePhotoUi() {
-    const p = getProfile() || {};
-    const source = nameInput.value || (p && p.name) || '';
-    const initial = (source.trim()[0] || '؟').toUpperCase();
-    paintAvatar(profileAvatar, pendingAvatar, initial);
-    photoRemove.hidden = !pendingAvatar;
-    const pickKey = pendingAvatar ? 'photoChange' : 'photoPick';
-    photoPick.setAttribute('data-i18n', pickKey);
-    photoPick.textContent = t(pickKey);
-  }
   function showProfileGate() {
     const p = getProfile() || {};
     const hasGender = p.gender === 'girl' || p.gender === 'boy';
     profileEditing = !!(p.name && hasGender && p.birth);
     genderLocked = hasGender;
     birthLocked = !!p.birth;
-    pendingAvatar = safeAvatar(p.avatar);
     nameInput.value = p.name || '';
     usernameInput.value = p.username || '';
     govInput.value = p.gov || '';
     bioInput.value = p.bio || '';
     showGovInput.checked = p.showGov !== false;
     showAgeInput.checked = p.showAge !== false;
-    bioPrivacyInput.value = p.bioPrivacy || 'friends';
+    bioPrivacyInput.value = p.bioPrivacy || 'all';
     govLocked = !!p.gov;
     govInput.disabled = govLocked;
     govLockHint.hidden = !govLocked;
@@ -1085,7 +1037,6 @@
     profileCancel.hidden = !profileEditing;
     profileAccountRow.hidden = !profileEditing;
     applyLang();
-    refreshProfilePhotoUi();
     profileError.textContent = '';
     profileGate.hidden = false;
   }
@@ -1102,35 +1053,13 @@
   genderBoy.addEventListener('click', () => { if (!genderLocked) setGender('boy'); });
   genderGirl.addEventListener('click', () => { if (!genderLocked) setGender('girl'); });
 
-  photoPick.addEventListener('click', () => { profileError.textContent = ''; photoInput.click(); });
-  nameInput.addEventListener('input', refreshProfilePhotoUi);
-  photoInput.addEventListener('change', async () => {
-    const file = photoInput.files && photoInput.files[0];
-    photoInput.value = '';
-    if (!file) return;
-    profileError.textContent = '';
-    try {
-      const data = await makeAvatar(file);
-      if (!data) throw new Error('read');
-      pendingAvatar = data;
-      refreshProfilePhotoUi();
-    } catch (err) {
-      profileError.textContent = (err && err.message === 'big') ? t('photoTooBig') : t('photoError');
-    }
-  });
-  photoRemove.addEventListener('click', () => {
-    pendingAvatar = '';
-    profileError.textContent = '';
-    refreshProfilePhotoUi();
-  });
-
   let pendingProfile = null;
   function finishProfileSave(data) {
     saveProfile(data);
     profileError.textContent = '';
     hideProfileGate();
     renderMyProfile();
-    if (state !== 'idle') send({ type: 'profile_update', name: data.name, avatar: data.avatar, username: data.username, gov: data.gov, bio: data.bio, bioPrivacy: data.bioPrivacy, showGov: data.showGov, showAge: data.showAge });
+    if (state !== 'idle') send({ type: 'profile_update', name: data.name, username: data.username, gov: data.gov, bio: data.bio, bioPrivacy: data.bioPrivacy, showGov: data.showGov, showAge: data.showAge });
     if (pendingJoin && state === 'idle') { const j = pendingJoin; pendingJoin = null; startJoin(j); }
     if (!localStorage.getItem('tayf:codeShown')) {
       localStorage.setItem('tayf:codeShown', '1');
@@ -1153,7 +1082,7 @@
     const usernameError = validateUsername(username);
     if (usernameError) { profileError.textContent = usernameError; usernameInput.focus(); return; }
     const gender = genderLocked && (existing.gender === 'girl' || existing.gender === 'boy') ? existing.gender : myGender;
-    const data = { name, username, gender, birth, avatar: safeAvatar(pendingAvatar), gov: govInput.value || '', bio: bioInput.value.trim().slice(0, 120), bioPrivacy: bioPrivacyInput.value || 'friends', showGov: showGovInput.checked, showAge: showAgeInput.checked };
+    const data = { name, username, gender, birth, gov: govInput.value || '', bio: bioInput.value.trim().slice(0, 120), bioPrivacy: bioPrivacyInput.value || 'all', showGov: showGovInput.checked, showAge: showAgeInput.checked };
     if (existing.username && existing.username.toLowerCase() === username.toLowerCase()) {
       finishProfileSave(data);
       return;
@@ -1261,7 +1190,6 @@
 
   function sendJoin(join) {
     const p = getProfile() || {};
-    const avatar = safeAvatar(p.avatar);
     const age = calcAge(p.birth);
     const username = p.username || '';
     const gov = p.gov || '';
@@ -1270,11 +1198,11 @@
     const showGov = p.showGov !== false;
     const showAge = p.showAge !== false;
     if (join.mode === 'friend') {
-      send({ type: 'friend_join', friendId: join.friendId, deviceId: getDeviceId(), secret: getDeviceSecret(), name: p.name || '', gender: p.gender || 'boy', age, username, gov, bio, bioPrivacy, showGov, showAge, avatar });
+      send({ type: 'friend_join', friendId: join.friendId, deviceId: getDeviceId(), secret: getDeviceSecret(), name: p.name || '', gender: p.gender || 'boy', age, username, gov, bio, bioPrivacy, showGov, showAge });
     } else {
       const takeover = localStorage.getItem('tayf:takeover') === '1';
       if (takeover) localStorage.removeItem('tayf:takeover');
-      send({ type: 'join', ageOk: true, birthOk: true, name: p.name || '', gender: p.gender || 'boy', age, username, gov, bio, bioPrivacy, showGov, showAge, deviceId: getDeviceId(), secret: getDeviceSecret(), avatar, ...(takeover ? { takeover: true } : {}) });
+      send({ type: 'join', ageOk: true, birthOk: true, name: p.name || '', gender: p.gender || 'boy', age, username, gov, bio, bioPrivacy, showGov, showAge, deviceId: getDeviceId(), secret: getDeviceSecret(), ...(takeover ? { takeover: true } : {}) });
     }
   }
 
@@ -1319,15 +1247,18 @@
     peerUser.textContent = '';
     peerGov.hidden = true;
     peerGov.textContent = '';
+    peerBio.hidden = true;
+    peerBio.textContent = '';
     if (kind !== 'chatting' && kind !== 'dm') setPeerNet('unknown');
     if ((kind === 'chatting' || kind === 'dm') && partner) {
       currentPartner = partner;
       const name = partner.name || t('stranger');
-      peerAvatar.className = 'avatar avatar--chatting avatar--' + (partner.gender === 'girl' ? 'girl' : 'boy');
-      paintAvatar(peerAvatar, partner.avatar, (name.trim()[0] || '؟').toUpperCase());
+      peerAvatar.className = 'avatar avatar--chatting';
+      paintAvatar(peerAvatar, partner.gender);
       peerName.textContent = name;
       if (partner.username) { peerUser.textContent = '@' + partner.username; peerUser.hidden = false; }
       if (partner.gov) { peerGov.textContent = govLabel(partner.gov); peerGov.hidden = false; }
+      if (partner.bio) { peerBio.textContent = partner.bio; peerBio.hidden = false; }
       const flag = flagEmoji(partner.country);
       if (flag) { peerFlag.textContent = flag; peerFlag.hidden = false; peerFlag.title = partner.country; }
       peerGender.textContent = genderLabel(partner.gender) + (partner.age ? ' · ' + t('yearsOld', { n: ar(partner.age) }) : '');
@@ -1337,11 +1268,12 @@
     } else if (kind === 'history' && partner) {
       currentPartner = null;
       const name = partner.name || t('stranger');
-      peerAvatar.className = 'avatar avatar--' + (partner.gender === 'girl' ? 'girl' : 'boy');
-      paintAvatar(peerAvatar, partner.avatar, (name.trim()[0] || '؟').toUpperCase());
+      peerAvatar.className = 'avatar';
+      paintAvatar(peerAvatar, partner.gender);
       peerName.textContent = name;
       if (partner.username) { peerUser.textContent = '@' + partner.username; peerUser.hidden = false; }
       if (partner.gov) { peerGov.textContent = govLabel(partner.gov); peerGov.hidden = false; }
+      if (partner.bio) { peerBio.textContent = partner.bio; peerBio.hidden = false; }
       const flag = flagEmoji(partner.country);
       if (flag) { peerFlag.textContent = flag; peerFlag.hidden = false; peerFlag.title = partner.country; }
       peerGender.textContent = genderLabel(partner.gender) + (partner.age ? ' · ' + t('yearsOld', { n: ar(partner.age) }) : '');
@@ -1350,19 +1282,19 @@
     } else if (kind === 'waiting') {
       currentPartner = null;
       peerAvatar.className = 'avatar avatar--waiting';
-      paintAvatar(peerAvatar, '', '…');
+      peerAvatar.textContent = '…';
       peerName.textContent = t('searchingShort');
       peerStatus.innerHTML = '<span class="dot dot--waiting"></span> ' + escapeHtml(t('statusWaiting'));
     } else if (kind === 'friend_wait') {
       currentPartner = null;
       peerAvatar.className = 'avatar avatar--waiting';
-      paintAvatar(peerAvatar, '', '…');
+      peerAvatar.textContent = '…';
       peerName.textContent = t('friendWaitTitle');
       peerStatus.innerHTML = '<span class="dot dot--waiting"></span> ' + escapeHtml(t('friendWaitStatus'));
     } else {
       currentPartner = null;
       peerAvatar.className = 'avatar';
-      paintAvatar(peerAvatar, '', '؟');
+      peerAvatar.textContent = '؟';
       peerName.textContent = t('stranger');
       peerStatus.innerHTML = '<span class="dot dot--idle"></span> ' + escapeHtml(t('statusIdle'));
     }
@@ -1402,6 +1334,7 @@
     chatForm.hidden = !inChat;
     chatBody.hidden = !(inChat || state === 'ended' || state === 'blocked');
     endedBar.hidden = state !== 'ended';
+    voiceBtn.hidden = !voiceSupported || state !== 'dm';
     skipBtn.hidden = state !== 'chatting';
     reportBtn.hidden = !chatting;
     blockBtn.hidden = !chatting;
@@ -1875,6 +1808,7 @@
     const row = addBubble('mine', text, id, replyTarget);
     trackOutgoing(id, row, payload, 'text');
     appendHistoryMessage('mine', text);
+    if (state === 'dm') setDmLast(dmFriendId, text, true);
     clearReply();
     msgInput.value = '';
     msgInput.focus();
@@ -1974,6 +1908,7 @@
         const row = addVoiceBubble('mine', audio, duration, id);
         trackOutgoing(id, row, payload, 'voice');
         appendHistoryMessage('mine', t('voiceMsg'), 'voice');
+        if (state === 'dm') setDmLast(dmFriendId, t('voiceMsg'), true);
       };
       reader.readAsDataURL(blob);
     });
@@ -1985,9 +1920,7 @@
     setTimeout(() => { if (recorder && recorder.state === 'recording') recorder.stop(); }, 60000);
   }
   voiceBtn.addEventListener('click', toggleRecording);
-  if (typeof navigator === 'undefined' || !navigator.mediaDevices || typeof MediaRecorder === 'undefined') {
-    voiceBtn.hidden = true;
-  }
+  voiceSupported = !(typeof navigator === 'undefined' || !navigator.mediaDevices || typeof MediaRecorder === 'undefined');
 
   msgInput.addEventListener('input', () => {
     if (!inChatView() || !msgInput.value.trim()) return;
@@ -2078,10 +2011,23 @@
   function addFriendLocal(entry) {
     if (!entry || !entry.friendId) return;
     const list = getFriends();
+    if (entry.peerId) {
+      const samePeer = list.findIndex((f) => f.peerId && f.peerId === entry.peerId && f.friendId !== entry.friendId);
+      if (samePeer !== -1) list.splice(samePeer, 1);
+    }
     const idx = list.findIndex((f) => f.friendId === entry.friendId);
     if (idx !== -1) list[idx] = { ...list[idx], ...entry };
     else list.unshift(entry);
     saveFriends(list);
+  }
+  function uniqueFriends(list) {
+    const seen = new Set();
+    return list.filter((f) => {
+      if (!f.peerId) return true;
+      if (seen.has(f.peerId)) return false;
+      seen.add(f.peerId);
+      return true;
+    });
   }
 
   function openFriends() {
@@ -2091,7 +2037,7 @@
   }
 
   function renderFriends() {
-    const list = getFriends();
+    const list = uniqueFriends(getFriends());
     friendsList.innerHTML = '';
     if (!list.length) {
       const p = document.createElement('p');
@@ -2107,15 +2053,18 @@
       const name = f.name || t('stranger');
       const g = f.gender === 'girl' ? 'girl' : 'boy';
       const av = document.createElement('span');
-      av.className = 'avatar avatar--small avatar--' + g;
-      paintAvatar(av, f.avatar, (name.trim()[0] || '؟').toUpperCase());
+      av.className = 'avatar avatar--small';
+      paintAvatar(av, g);
       row.appendChild(av);
       const meta = document.createElement('div');
       meta.className = 'friend-meta';
       const b = document.createElement('b');
       b.textContent = name;
       const small = document.createElement('small');
-      small.textContent = friendStatusLine(f, g);
+      const lastMsg = getDmLast()[f.friendId];
+      small.textContent = lastMsg
+        ? (lastMsg.mine ? t('you') + ': ' : '') + lastMsg.text
+        : friendStatusLine(f, g);
       meta.appendChild(b);
       meta.appendChild(small);
       row.appendChild(meta);
@@ -2204,8 +2153,8 @@
       const row = document.createElement('div');
       row.className = 'notif-row';
       const av = document.createElement('span');
-      av.className = 'avatar avatar--small avatar--' + (from.gender === 'girl' ? 'girl' : 'boy');
-      paintAvatar(av, from.avatar, ((from.name || '؟').trim()[0] || '؟').toUpperCase());
+      av.className = 'avatar avatar--small';
+      paintAvatar(av, from.gender);
       row.appendChild(av);
       const meta = document.createElement('div');
       meta.className = 'friend-meta';
@@ -2285,7 +2234,6 @@
       try {
         const small = trimmed.map((h) => ({
           ...h,
-          avatar: '',
           messages: Array.isArray(h.messages) ? h.messages.slice(-50) : [],
         }));
         localStorage.setItem(HISTORY_KEY, JSON.stringify(small));
@@ -2311,20 +2259,17 @@
       gender: partner.gender === 'girl' ? 'girl' : 'boy',
       country: partner.country || 'XX',
       age: partner.age || 0,
-      avatar: safeAvatar(partner.avatar),
       at: Date.now(),
       messages: [],
     };
     if (friendId) fresh.friendId = friendId;
     const list = getHistory();
     let entry = fresh;
-    if (resumed) {
-      const idx = peerId ? list.findIndex((h) => h.peerId === peerId) : -1;
-      if (idx !== -1) {
-        const prev = list[idx];
-        list.splice(idx, 1);
-        entry = { ...prev, ...fresh, key: prev.key || fresh.key, messages: Array.isArray(prev.messages) ? prev.messages : [] };
-      }
+    const idx = peerId ? list.findIndex((h) => h.peerId === peerId) : -1;
+    if (idx !== -1) {
+      const prev = list[idx];
+      list.splice(idx, 1);
+      entry = { ...prev, ...fresh, key: prev.key || fresh.key, messages: Array.isArray(prev.messages) ? prev.messages : [] };
     }
     list.unshift(entry);
     activeHistoryKey = entry.key;
@@ -2352,8 +2297,8 @@
     row.dataset.kind = h.friendId ? 'friend' : 'stranger';
     row.style.cursor = 'pointer';
     const av = document.createElement('span');
-    av.className = 'avatar avatar--small avatar--' + (h.gender === 'girl' ? 'girl' : 'boy');
-    paintAvatar(av, h.avatar, ((h.name || '؟').trim()[0] || '؟').toUpperCase());
+    av.className = 'avatar avatar--small';
+    paintAvatar(av, h.gender);
     row.appendChild(av);
     const meta = document.createElement('div');
     meta.className = 'friend-meta';
@@ -2400,7 +2345,8 @@
     return row;
   }
   function renderHistory() {
-    const list = pruneHistory().filter((h) => !h.friendId);
+    const friendPeerIds = new Set(getFriends().map((f) => f.peerId).filter(Boolean));
+    const list = pruneHistory().filter((h) => !h.friendId && !(h.peerId && friendPeerIds.has(h.peerId)));
     historyList.innerHTML = '';
     if (!list.length) {
       const p = document.createElement('p');
@@ -2463,7 +2409,7 @@
   peerAvatar.addEventListener('click', () => {
     const partner = currentPartner || {};
     const name = partner.name || t('stranger');
-    paintAvatar(avatarPreview, partner.avatar, (name.trim()[0] || '؟').toUpperCase());
+    paintAvatar(avatarPreview, partner.gender);
     avatarModalName.textContent = name + (partner.username ? ' · @' + partner.username : '');
     const bio = typeof partner.bio === 'string' ? partner.bio : '';
     avatarBio.textContent = bio;
@@ -2538,6 +2484,18 @@
       const o = JSON.parse(localStorage.getItem(UNREAD_KEY) || '{}');
       return o && typeof o === 'object' ? o : {};
     } catch { return {}; }
+  }
+  function getDmLast() {
+    try {
+      const o = JSON.parse(localStorage.getItem(DMLAST_KEY) || '{}');
+      return o && typeof o === 'object' ? o : {};
+    } catch { return {}; }
+  }
+  function setDmLast(friendId, text, mine) {
+    if (!friendId || !text) return;
+    const o = getDmLast();
+    o[friendId] = { text: String(text).slice(0, 80), mine: !!mine, at: Date.now() };
+    localStorage.setItem(DMLAST_KEY, JSON.stringify(o));
   }
   function saveUnread(o) { localStorage.setItem(UNREAD_KEY, JSON.stringify(o)); }
   function bumpUnread(friendId, name) {
@@ -2649,8 +2607,8 @@
     const row = document.createElement('div');
     row.className = 'user-card';
     const av = document.createElement('span');
-    av.className = 'avatar avatar--small avatar--' + (user.gender === 'girl' ? 'girl' : 'boy');
-    av.textContent = ((user.name || '؟').trim()[0] || '؟').toUpperCase();
+    av.className = 'avatar avatar--small';
+    paintAvatar(av, user.gender);
     row.appendChild(av);
     const meta = document.createElement('div');
     meta.className = 'friend-meta';
@@ -2760,7 +2718,6 @@
             friendId: pendingJoin.friendId,
             name: partner.name,
             gender: partner.gender || 'boy',
-            avatar: safeAvatar(partner.avatar),
             peerId: partner.deviceId || '',
           });
         }
@@ -2788,12 +2745,14 @@
           const audio = safeAudio(msg.audio);
           if (audio) addVoiceBubble('theirs', audio, msg.duration, msg.id || uid(), msg.replyTo);
           appendHistoryMessage('theirs', t('voiceMsg'), 'voice');
+          if (state === 'dm') setDmLast(dmFriendId, t('voiceMsg'), false);
           typingRow.hidden = true;
           clearTimeout(typingTimer);
           hideNetBanner();
         } else if (inChatView() && typeof msg.text === 'string') {
           addBubble('theirs', msg.text, msg.id || uid(), msg.replyTo);
           appendHistoryMessage('theirs', msg.text);
+          if (state === 'dm') setDmLast(dmFriendId, msg.text, false);
           typingRow.hidden = true;
           clearTimeout(typingTimer);
           hideNetBanner();
@@ -2971,6 +2930,8 @@
           else addBubble(side, typeof m.text === 'string' ? m.text : '', m.id, m.replyTo);
         });
         if (!msgs.length) addBubble('system', t('dmEmpty'));
+        const last = msgs[msgs.length - 1];
+        if (last) setDmLast(dmFriendId, last.kind === 'voice' ? t('voiceMsg') : (last.text || ''), last.from === myId);
         break;
       }
       case 'friend_presence':
@@ -3016,7 +2977,7 @@
       }
       case 'friend_added': {
         const f = msg.friend || {};
-        addFriendLocal({ friendId: msg.friendId, name: f.name || t('stranger'), gender: f.gender || 'boy', avatar: safeAvatar(f.avatar), peerId: f.deviceId || '', username: f.username || '', gov: f.gov || '' });
+        addFriendLocal({ friendId: msg.friendId, name: f.name || t('stranger'), gender: f.gender || 'boy', peerId: f.deviceId || '', username: f.username || '', gov: f.gov || '' });
         if (f.deviceId) {
           notifications = notifications.filter((n) => !n.from || (n.from.deviceId || '') !== f.deviceId);
           renderNotifications();
@@ -3063,8 +3024,28 @@
   /* =============================== اللغة والثيم =============================== */
   $('langBtn').addEventListener('click', toggleLang);
   $('chatLangBtn').addEventListener('click', toggleLang);
-  $('themeBtn').addEventListener('click', toggleTheme);
-  $('themeBtnChat').addEventListener('click', toggleTheme);
+  const themeOptions = [
+    ['dark', $('themeOptDark')],
+    ['light', $('themeOptLight')],
+    ['night', $('themeOptNight')],
+    ['sand', $('themeOptSand')],
+  ];
+  themeOptions.forEach(([name, btn]) => {
+    if (!btn) return;
+    btn.addEventListener('click', () => {
+      localStorage.setItem(THEME_KEY, name);
+      applyTheme(name);
+      themeMenu.hidden = true;
+    });
+  });
+  $('themeBtn').addEventListener('click', (e) => { if (e.stopPropagation) e.stopPropagation(); toggleThemeMenu($('themeBtn')); });
+  $('themeBtnChat').addEventListener('click', (e) => { if (e.stopPropagation) e.stopPropagation(); toggleThemeMenu($('themeBtnChat')); });
+  document.addEventListener('click', (e) => {
+    if (themeMenu.hidden) return;
+    if (themeMenu.contains(e.target)) return;
+    if (e.target && e.target.closest && e.target.closest('.theme-btn')) return;
+    themeMenu.hidden = true;
+  });
 
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') {

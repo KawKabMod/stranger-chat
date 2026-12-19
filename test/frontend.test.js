@@ -101,7 +101,7 @@ const initiallyHidden = new Set([
   'chatForm', 'chatBody', 'cancelSearchBtn', 'reportModal', 'rxPicker',
   'friendReqModal', 'friendCodeModal', 'friendsModal', 'toast', 'notifModal', 'historyModal', 'recUi',
   'blockModal', 'blockedBar', 'replyPreview', 'deletedGate', 'accountModal', 'profileAccountRow', 'endedBar', 'emojiPanel', 'avatarModal',
-  'peerUser', 'peerGov', 'dmBadge', 'userResult', 'blocksModal', 'requestTag', 'govLockHint', 'avatarBio',
+  'peerUser', 'peerGov', 'dmBadge', 'userResult', 'blocksModal', 'requestTag', 'govLockHint', 'avatarBio', 'themeMenu', 'peerBio',
 ]);
 const els = {};
 for (const id of htmlIds) els[id] = new FakeEl(id, initiallyHidden.has(id));
@@ -245,8 +245,9 @@ const tick = () => new Promise((r) => setImmediate(r));
   assert.equal(els.profileGate.hidden, false, 'بانتظار التحقق من اسم المستخدم');
   ws.server({ type: 'username_ok', username: 'noor_1' });
   assert.equal(els.profileGate.hidden, true);
-  assert.deepEqual(JSON.parse(store['tayf:profile']), { name: 'نور', username: 'noor_1', gender: 'girl', birth: '1990-05-05', avatar: '', gov: '', bio: '', bioPrivacy: 'friends', showGov: true, showAge: true });
-  assert.equal(els.myAvatar.textContent, 'ن');
+  assert.deepEqual(JSON.parse(store['tayf:profile']), { name: 'نور', username: 'noor_1', gender: 'girl', birth: '1990-05-05', gov: '', bio: '', bioPrivacy: 'all', showGov: true, showAge: true });
+  assert.ok(els.myAvatar.innerHTML.includes('<svg'), 'أفاتار بالجنس');
+  assert.ok(els.myAvatar.classList.contains('avatar--girl'));
   assert.equal(els.myName.textContent, 'نور');
   // كود الحساب بيظهر أول مرة وبعدها يتقفل
   assert.equal(els.accountModal.hidden, false);
@@ -254,17 +255,23 @@ const tick = () => new Promise((r) => setImmediate(r));
   els.closeAccount.dispatch('click');
   assert.equal(els.accountModal.hidden, true);
 
-  // 5) زر الثيم
+  // 5) الثيمات في قائمة اختيار
   els.themeBtn.dispatch('click');
+  assert.equal(els.themeMenu.hidden, false);
+  els.themeOptLight.dispatch('click');
   assert.equal(document.documentElement.getAttribute('data-theme'), 'light');
   assert.equal(store['tayf:theme'], 'light');
-  assert.ok(els.themeBtn.innerHTML.includes('<svg'), 'أيقونة الثيم SVG');
+  assert.equal(els.themeMenu.hidden, true);
   els.themeBtn.dispatch('click');
+  els.themeOptNight.dispatch('click');
   assert.equal(document.documentElement.getAttribute('data-theme'), 'night');
   els.themeBtn.dispatch('click');
+  els.themeOptSand.dispatch('click');
   assert.equal(document.documentElement.getAttribute('data-theme'), 'sand');
   els.themeBtn.dispatch('click');
+  els.themeOptDark.dispatch('click');
   assert.equal(document.documentElement.getAttribute('data-theme'), 'dark');
+  assert.ok(els.themeBtn.innerHTML.includes('<svg'), 'أيقونة الثيم SVG');
 
   // 6) بدء الدردشة يملأ الشاشة ويرسل الملف + تأكيد الميلاد
   els.startBtn.dispatch('click');
@@ -336,7 +343,6 @@ const tick = () => new Promise((r) => setImmediate(r));
   assert.equal(els.birthInput.disabled, true);
   assert.equal(els.genderLockHint.hidden, false);
   assert.equal(els.birthLockHint.hidden, false);
-  assert.equal(els.photoRemove.hidden, true);
   els.profileCancel.dispatch('click');
   assert.equal(els.profileGate.hidden, true);
 
@@ -346,28 +352,19 @@ const tick = () => new Promise((r) => setImmediate(r));
   els.birthInput.value = '1980-01-01'; // قيمة مزروعة لا تغيّر التاريخ المحفوظ
   els.nameInput.value = 'نور الهدى';
   els.govInput.value = 'giza';
-  els.photoInput.files = [{ type: 'image/png', size: 2048 }];
-  els.photoInput.dispatch('change');
-  await tick();
-  await tick();
-  assert.equal(els.photoRemove.hidden, false);
-  assert.equal(els.photoPick.textContent, 'تغيير الصورة');
-  assert.equal(els.profileAvatar.classList.contains('avatar--photo'), true);
-  assert.equal(els.profileError.textContent, '');
   els.profileSave.dispatch('click');
   assert.equal(els.profileGate.hidden, true);
   assert.deepEqual(JSON.parse(store['tayf:profile']), {
-    name: 'نور الهدى', username: 'noor_1', gender: 'girl', birth: '1990-05-05', avatar: AVATAR_DATA, gov: 'giza',
-    bio: '', bioPrivacy: 'friends', showGov: true, showAge: true,
+    name: 'نور الهدى', username: 'noor_1', gender: 'girl', birth: '1990-05-05', gov: 'giza',
+    bio: '', bioPrivacy: 'all', showGov: true, showAge: true,
   });
-  assert.deepEqual(ws.last('profile_update'), { type: 'profile_update', name: 'نور الهدى', avatar: AVATAR_DATA, username: 'noor_1', gov: 'giza', bio: '', bioPrivacy: 'friends', showGov: true, showAge: true });
-  assert.equal(els.myAvatar.classList.contains('avatar--photo'), true);
+  assert.deepEqual(ws.last('profile_update'), { type: 'profile_update', name: 'نور الهدى', username: 'noor_1', gov: 'giza', bio: '', bioPrivacy: 'all', showGov: true, showAge: true });
   assert.equal(els.myName.textContent, 'نور الهدى');
 
-  // صورة الطرف الآخر القادمة من السيرفر تظهر في الرأس، وغير الصالحة تُتجاهل
-  ws.server({ type: 'peer_profile', profile: { name: 'سامي', gender: 'boy', country: 'EG', avatar: AVATAR_DATA, bio: 'أهلًا بيك' } });
-  assert.equal(els.peerAvatar.classList.contains('avatar--photo'), true);
-  assert.equal(els.peerAvatar.textContent, '');
+  // بروفايل الطرف الآخر: أفاتار بالجنس وبايو
+  ws.server({ type: 'peer_profile', profile: { name: 'سامي', gender: 'boy', country: 'EG', bio: 'أهلًا بيك' } });
+  assert.ok(els.peerAvatar.innerHTML.includes('<svg'));
+  assert.ok(els.peerAvatar.classList.contains('avatar--boy'));
   els.peerAvatar.dispatch('click');
   assert.equal(els.avatarModal.hidden, false);
   assert.equal(els.avatarModalName.textContent, 'سامي');
@@ -375,9 +372,6 @@ const tick = () => new Promise((r) => setImmediate(r));
   assert.equal(els.avatarBio.hidden, false);
   els.closeAvatar.dispatch('click');
   assert.equal(els.avatarModal.hidden, true);
-  ws.server({ type: 'peer_profile', profile: { name: 'سامي', gender: 'boy', country: 'EG', avatar: 'javascript:alert(1)' } });
-  assert.equal(els.peerAvatar.classList.contains('avatar--photo'), false);
-  assert.equal(els.peerAvatar.textContent, 'س');
 
   // 8) إرسال رسالة بمعرّف
   els.emojiBtn.dispatch('click');
