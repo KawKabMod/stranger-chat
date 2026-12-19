@@ -505,6 +505,11 @@ html[dir="rtl"] .icon-back { transform: scaleX(-1); }
 .check-row { display: flex; align-items: center; gap: 9px; font-size: 0.85rem; color: var(--muted); margin: 8px 0; cursor: pointer; }
 .check-row input { width: 16px; height: 16px; accent-color: var(--accent); }
 .profile-note { font-size: 0.74rem; color: var(--faint); line-height: 1.8; margin: 10px 0 2px; text-align: start; }
+.login-or {
+  font-size: 0.72rem; color: var(--faint); text-align: center;
+  margin: 16px 0 4px; display: flex; align-items: center; gap: 10px;
+}
+.login-or::before, .login-or::after { content: ""; height: 1px; background: var(--line); flex: 1; }
 .friend-tag--pending { color: var(--sand); background: var(--sand-soft); border-color: var(--line); }
 .peer-info { min-width: 0; }
 .peer-info strong { display: block; font-size: 0.96rem; font-weight: 500; line-height: 1.4; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

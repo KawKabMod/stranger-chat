@@ -62,6 +62,16 @@ const assertNone = async (c, type) => {
   assert.equal(c.has(type), false, `${c.name}: unexpected "${type}" in ${JSON.stringify(c.inbox)}`);
 };
 
+const waitNext = async (c, type, ms = 3000) => {
+  const start = Date.now();
+  while (Date.now() - start < ms) {
+    const m = c.take(type);
+    if (m) return m;
+    await new Promise((r) => setTimeout(r, 20));
+  }
+  throw new Error(`${c.name ? c.name + ': ' : ''}timeout waiting for "${type}"`);
+};
+
 (async () => {
   const A = new FakeSocket('A', '10.0.0.1');
   const B = new FakeSocket('B', '10.0.0.2');
@@ -304,6 +314,16 @@ const assertNone = async (c, type) => {
   await assertNext(U, 'login_failed');
   U.json({ type: 'account_login', deviceId: 'dev-u', secret: 'sec-u', username: 'other_1' });
   await assertNext(U, 'login_failed');
+  U.json({ type: 'set_password', deviceId: 'dev-u', secret: 'sec-u', password: 'strong-pass-1' });
+  await waitNext(U, 'password_set');
+  U.json({ type: 'password_login', username: 'mariam_1', password: 'strong-pass-1' });
+  const pwOk = await waitNext(U, 'login_ok');
+  assert.equal(pwOk.deviceId, 'dev-u');
+  assert.equal(pwOk.secret, 'sec-u');
+  U.json({ type: 'password_login', username: 'mariam_1', password: 'wrong-pass' });
+  await waitNext(U, 'login_failed');
+  U.json({ type: 'set_password', deviceId: 'dev-u', secret: 'sec-u', password: 'short' });
+  assert.equal((await assertNext(U, 'error')).code, 'weak_password');
 
   U.json({ type: 'delete_account', deviceId: 'dev-u', secret: 'sec-u' });
   const del = await assertNext(U, 'account_deleted');

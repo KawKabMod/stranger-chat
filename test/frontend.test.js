@@ -240,6 +240,7 @@ const tick = () => new Promise((r) => setImmediate(r));
   assert.match(els.profileError.textContent, /اسم/);
   els.nameInput.value = 'نور';
   els.usernameInput.value = 'noor_1';
+  els.profilePassword.value = 'strong-pass';
   els.showGovInput.checked = true;
   els.showAgeInput.checked = true;
   els.profileSave.dispatch('click');
@@ -248,6 +249,8 @@ const tick = () => new Promise((r) => setImmediate(r));
   assert.equal(els.profileGate.hidden, false, 'بانتظار التحقق من اسم المستخدم');
   ws.server({ type: 'username_ok', username: 'noor_1' });
   assert.equal(els.profileGate.hidden, true);
+  await tick();
+  assert.equal(ws.last('set_password').password, 'strong-pass');
   assert.deepEqual(JSON.parse(store['tayf:profile']), { name: 'نور', username: 'noor_1', gender: 'girl', birth: '1990-05-05', gov: '', bio: '', bioPrivacy: 'all', showGov: true, showAge: true });
   assert.ok(els.myAvatar.innerHTML.includes('<svg'), 'أفاتار بالجنس');
   assert.ok(els.myAvatar.classList.contains('avatar--girl'));
@@ -683,6 +686,18 @@ const tick = () => new Promise((r) => setImmediate(r));
   assert.equal(els.accountModal.hidden, true);
   assert.equal(store['tayf:device'], savedDevice);
   assert.equal(store['tayf:secret'], savedSecret);
+
+  // تسجيل الدخول باسم المستخدم وكلمة السر
+  els.accountBtn.dispatch('click');
+  els.loginUsername.value = 'noor_1';
+  els.loginPassword.value = 'strong-pass';
+  els.passwordLoginBtn.dispatch('click');
+  await tick();
+  assert.deepEqual(ws.last('password_login'), { type: 'password_login', username: 'noor_1', password: 'strong-pass' });
+  ws.server({ type: 'login_ok', deviceId: 'dev-z', secret: 'sec-z' });
+  assert.equal(store['tayf:device'], 'dev-z');
+  assert.equal(store['tayf:secret'], 'sec-z');
+  assert.equal(els.accountModal.hidden, true);
 
   console.log('✓ اختبار الواجهة نجح');
   process.exit(0);

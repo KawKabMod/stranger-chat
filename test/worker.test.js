@@ -63,6 +63,16 @@ const assertNone = async (c, type) => {
   assert.equal(c.has(type), false, `unexpected "${type}" in ${JSON.stringify(c.inbox)}`);
 };
 
+const waitNext = async (c, type, ms = 3000) => {
+  const start = Date.now();
+  while (Date.now() - start < ms) {
+    const m = c.take(type);
+    if (m) return m;
+    await new Promise((r) => setTimeout(r, 20));
+  }
+  throw new Error(`${c.name ? c.name + ': ' : ''}timeout waiting for "${type}"`);
+};
+
 (async () => {
   const { Lobby } = await import('../worker/chat-worker.js');
   const storageData = new Map();
@@ -249,6 +259,16 @@ const assertNone = async (c, type) => {
   await assertNext(X, 'login_failed');
   X.json({ type: 'account_login', deviceId: 'dev-x', secret: 'sec-x', username: 'other_1' });
   await assertNext(X, 'login_failed');
+  X.json({ type: 'set_password', deviceId: 'dev-x', secret: 'sec-x', password: 'strong-pass-1' });
+  await waitNext(X, 'password_set');
+  X.json({ type: 'password_login', username: 'sara_1', password: 'strong-pass-1' });
+  const pwOk = await waitNext(X, 'login_ok');
+  assert.equal(pwOk.deviceId, 'dev-x');
+  assert.equal(pwOk.secret, 'sec-x');
+  X.json({ type: 'password_login', username: 'sara_1', password: 'wrong-pass' });
+  await waitNext(X, 'login_failed');
+  X.json({ type: 'set_password', deviceId: 'dev-x', secret: 'sec-x', password: 'short' });
+  assert.equal((await assertNext(X, 'error')).code, 'weak_password');
 
   // 10ج) طلب صداقة مكرر لنفس الصديق مرفوض
   [X, Y].forEach((c) => c.clear());

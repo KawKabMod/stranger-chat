@@ -58,6 +58,22 @@ function cleanUsername(raw) {
   if (typeof raw !== 'string') return '';
   return raw.trim().replace(/^@/, '').replace(/[^a-zA-Z0-9_]/g, '').slice(0, 20);
 }
+
+const PBKDF2_ITERATIONS = 120000;
+
+function randomHex(bytes) {
+  const arr = new Uint8Array(bytes);
+  crypto.getRandomValues(arr);
+  return [...arr].map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+async function pbkdf2Hex(password, saltHex, iterations = PBKDF2_ITERATIONS) {
+  const enc = new TextEncoder();
+  const salt = Uint8Array.from((saltHex.match(/.{2}/g) || []).map((h) => parseInt(h, 16)));
+  const key = await crypto.subtle.importKey('raw', enc.encode(password), 'PBKDF2', false, ['deriveBits']);
+  const bits = await crypto.subtle.deriveBits({ name: 'PBKDF2', salt, iterations, hash: 'SHA-256' }, key, 256);
+  return [...new Uint8Array(bits)].map((b) => b.toString(16).padStart(2, '0')).join('');
+}
 const BAD_NAME_WORDS = ['fuck', 'shit', 'bitch', 'cunt', 'pussy', 'whore', 'slut', 'nazi', 'hitler', 'rape', 'شرموط', 'قحبة', 'قحبه', 'عاهرة', 'عاهره', 'كسم', 'طيز', 'زانية', 'زانيه', 'منيوك', 'متناك', 'خول'];
 function safeDisplayName(raw) {
   const s = String(raw || '').toLowerCase().replace(/[\s'\-_]/g, '');
@@ -200,6 +216,7 @@ export class Lobby {
     await this.storageDelete('lastSeen:' + deviceId);
     await this.storageDelete('pendingDelete:' + deviceId);
     await this.storageDelete('deviceSecret:' + deviceId);
+    await this.storageDelete('password:' + deviceId);
   }
 
   async purgeExpiredDeletes() {
@@ -943,14 +960,46 @@ export class Lobby {
       }
 
       case 'account_login': {
+        state.loginTries = (state.loginTries || 0) + 1;
+        if (state.loginTries > 8) { safeSend(ws, { type: 'login_failed' }); break; }
         const deviceId = cleanId(msg.deviceId);
         const username = cleanUsername(msg.username);
         const acc = deviceId ? await this.storageGet('account:' + deviceId) : null;
         const okUser = acc && username && acc.username && acc.username.toLowerCase() === username.toLowerCase();
         const okSecret = okUser && (await this.rememberSecret(deviceId, cleanId(msg.secret)));
         if (!okUser || !okSecret) { safeSend(ws, { type: 'login_failed' }); break; }
+        state.loginTries = 0;
         await this.storageDelete('pendingDelete:' + deviceId);
         safeSend(ws, { type: 'login_ok', deviceId });
+        break;
+      }
+
+      case 'set_password': {
+        const deviceId = cleanId(msg.deviceId);
+        if (!(await this.rememberSecret(deviceId, cleanId(msg.secret)))) { safeSend(ws, { type: 'error', code: 'bad_secret' }); break; }
+        const password = typeof msg.password === 'string' ? msg.password : '';
+        if (password.length < 8 || password.length > 128) { safeSend(ws, { type: 'error', code: 'weak_password' }); break; }
+        const salt = randomHex(16);
+        await this.storagePut('password:' + deviceId, { salt, hash: await pbkdf2Hex(password, salt), iterations: PBKDF2_ITERATIONS });
+        safeSend(ws, { type: 'password_set' });
+        break;
+      }
+
+      case 'password_login': {
+        state.loginTries = (state.loginTries || 0) + 1;
+        if (state.loginTries > 8) { safeSend(ws, { type: 'login_failed' }); break; }
+        const uname = cleanUsername(msg.username);
+        const password = typeof msg.password === 'string' ? msg.password : '';
+        const owner = uname ? await this.storageGet('username:' + uname.toLowerCase()) : '';
+        const cred = owner ? await this.storageGet('password:' + owner) : null;
+        if (!cred || !password) { safeSend(ws, { type: 'login_failed' }); break; }
+        const hash = await pbkdf2Hex(password, cred.salt, cred.iterations);
+        if (hash !== cred.hash) { safeSend(ws, { type: 'login_failed' }); break; }
+        state.loginTries = 0;
+        let secret = await this.storageGet('deviceSecret:' + owner);
+        if (!secret) { secret = randomHex(16); await this.storagePut('deviceSecret:' + owner, secret); }
+        await this.storageDelete('pendingDelete:' + owner);
+        safeSend(ws, { type: 'login_ok', deviceId: owner, secret });
         break;
       }
 

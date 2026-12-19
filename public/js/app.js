@@ -186,6 +186,15 @@
       usernameHint: 'حروف إنجليزية وأرقام و _ بس، وبيظهر للطرف الآخر وتقدر تبحث بيه.',
       usernameInvalid: 'اسم المستخدم لازم ٣–٢٠ حرف إنجليزي أو رقم أو _.',
       usernameTaken: 'اسم المستخدم ده محجوز، جرّب غيره.',
+      passwordLabel: 'كلمة السر (اختياري)',
+      passwordHint: '٨ حروف على الأقل — عشان تدخل من جهاز تاني باليوزر والباسورد.',
+      passwordShort: 'كلمة السر',
+      passwordLogin: 'تسجيل الدخول',
+      passwordFailed: 'اسم المستخدم أو كلمة السر غلط.',
+      orUseCode: 'أو سجّل الدخول بكود الحساب',
+      passwordSet: 'تم حفظ كلمة السر.',
+      weakPassword: 'كلمة السر قصيرة، ٨ حروف على الأقل.',
+      badSecret: 'الجلسة قديمة، سجّل دخول تاني.',
       govLabel: 'المحافظة (اختياري)',
       govNone: 'بدون',
       bioLabel: 'البايو (اختياري)',
@@ -473,6 +482,15 @@
       usernameHint: 'English letters, numbers and _ only. It is shown to the other person and used for search.',
       usernameInvalid: 'Username must be 3–20 English letters, numbers or _.',
       usernameTaken: 'That username is taken. Try another.',
+      passwordLabel: 'Password (optional)',
+      passwordHint: 'At least 8 characters — to log in from another device with your username and password.',
+      passwordShort: 'Password',
+      passwordLogin: 'Log in',
+      passwordFailed: 'The username or password is not correct.',
+      orUseCode: 'Or log in with your account code',
+      passwordSet: 'Password saved.',
+      weakPassword: 'That password is too short, use at least 8 characters.',
+      badSecret: 'This session is old, please log in again.',
       govLabel: 'Governorate (optional)',
       govNone: 'None',
       bioLabel: 'Bio (optional)',
@@ -638,6 +656,7 @@
   const profileLoginRow = $('profileLoginRow');
   const profileLoginBtn = $('profileLoginBtn');
   const loginUsername = $('loginUsername');
+  const passwordInput = $('profilePassword');
   const birthInput = $('birthInput');
   const profileSave = $('profileSave');
   const profileError = $('profileError');
@@ -707,6 +726,8 @@
   const restoreInput = $('restoreInput');
   const restoreError = $('restoreError');
   const restoreBtn = $('restoreBtn');
+  const loginPassword = $('loginPassword');
+  const passwordLoginBtn = $('passwordLoginBtn');
   const deleteAccountBtn = $('deleteAccountBtn');
   const logoutBtn = $('logoutBtn');
   const userSearchInput = $('userSearchInput');
@@ -1031,6 +1052,7 @@
     birthLocked = !!p.birth;
     nameInput.value = p.name || '';
     usernameInput.value = p.username || '';
+    passwordInput.value = '';
     govInput.value = p.gov || '';
     bioInput.value = p.bio || '';
     showGovInput.checked = p.showGov !== false;
@@ -1073,6 +1095,13 @@
   let pendingProfile = null;
   function finishProfileSave(data) {
     saveProfile(data);
+    const pass = passwordInput.value;
+    passwordInput.value = '';
+    if (pass) {
+      ensureSocket()
+        .then(() => send({ type: 'set_password', deviceId: getDeviceId(), secret: getDeviceSecret(), password: pass }))
+        .catch(() => {});
+    }
     profileError.textContent = '';
     hideProfileGate();
     renderMyProfile();
@@ -1098,6 +1127,8 @@
     if (age > 120) { profileError.textContent = t('birthInvalid'); return; }
     const usernameError = validateUsername(username);
     if (usernameError) { profileError.textContent = usernameError; usernameInput.focus(); return; }
+    const pass = passwordInput.value;
+    if (pass && pass.length < 8) { profileError.textContent = t('weakPassword'); passwordInput.focus(); return; }
     const gender = genderLocked && (existing.gender === 'girl' || existing.gender === 'boy') ? existing.gender : myGender;
     const data = { name, username, gender, birth, gov: govInput.value || '', bio: bioInput.value.trim().slice(0, 120), bioPrivacy: bioPrivacyInput.value || 'all', showGov: showGovInput.checked, showAge: showAgeInput.checked };
     if (existing.username && existing.username.toLowerCase() === username.toLowerCase()) {
@@ -2484,6 +2515,7 @@
   function openAccount() {
     accountCode.textContent = formatRecoveryCode(getDeviceId());
     loginUsername.value = '';
+    loginPassword.value = '';
     restoreInput.value = '';
     restoreError.textContent = '';
     deleteArmed = false;
@@ -2513,6 +2545,16 @@
       .then(() => send({ type: 'account_login', deviceId: parsed.id, secret: parsed.secret, username: uname }))
       .catch(() => { restoreError.textContent = t('connectError'); });
     pendingLogin = parsed;
+  });
+  passwordLoginBtn.addEventListener('click', () => {
+    const uname = loginUsername.value.trim().replace(/^@/, '');
+    const pass = loginPassword.value;
+    if (!uname || !pass) { restoreError.textContent = t('passwordFailed'); return; }
+    pendingLogin = { id: null, secret: null };
+    restoreError.textContent = '';
+    ensureSocket()
+      .then(() => send({ type: 'password_login', username: uname, password: pass }))
+      .catch(() => { restoreError.textContent = t('connectError'); });
   });
   logoutBtn.addEventListener('click', () => {
     if (!logoutArmed) {
@@ -2948,19 +2990,25 @@
         profileError.textContent = t('usernameTaken');
         usernameInput.focus();
         break;
-      case 'login_ok':
-        if (!pendingLogin) break;
-        localStorage.setItem(DEVICE_KEY, pendingLogin.id);
-        localStorage.setItem(SECRET_KEY, pendingLogin.secret);
+      case 'login_ok': {
+        const id = msg.deviceId || (pendingLogin && pendingLogin.id);
+        const secret = msg.secret || (pendingLogin && pendingLogin.secret);
+        if (!id || !secret) { pendingLogin = null; break; }
+        localStorage.setItem(DEVICE_KEY, id);
+        localStorage.setItem(SECRET_KEY, secret);
         localStorage.setItem('tayf:takeover', '1');
         pendingLogin = null;
         accountModal.hidden = true;
         toast(t('restoreDone'));
         if (typeof location !== 'undefined' && typeof location.reload === 'function') location.reload();
         break;
+      }
       case 'login_failed':
         pendingLogin = null;
         restoreError.textContent = t('loginFailed');
+        break;
+      case 'password_set':
+        toast(t('passwordSet'));
         break;
       case 'user_found':
         renderUserResult(msg.user);
@@ -3138,6 +3186,8 @@
           goIdle();
           showProfileGate();
         }
+        else if (msg.code === 'weak_password') toast(t('weakPassword'));
+        else if (msg.code === 'bad_secret') toast(t('badSecret'));
         break;
     }
   }

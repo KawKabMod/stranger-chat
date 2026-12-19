@@ -72,6 +72,9 @@
       <label class="field-label" for="usernameInput" data-i18n="usernameLabel">اسم المستخدم</label>
       <input type="text" class="field-input" id="usernameInput" maxlength="20" autocomplete="username" placeholder="username" dir="ltr" spellcheck="false" />
       <p class="profile-lock-hint" data-i18n="usernameHint">حروف إنجليزية وأرقام و _ بس، وبيظهر للطرف الآخر وتقدر تبحث بيه.</p>
+      <label class="field-label" for="profilePassword" data-i18n="passwordLabel">كلمة السر (اختياري)</label>
+      <input type="password" class="field-input" id="profilePassword" maxlength="128" autocomplete="new-password" />
+      <p class="profile-lock-hint" data-i18n="passwordHint">٨ حروف على الأقل — عشان تدخل من جهاز تاني باليوزر والباسورد.</p>
       <span class="field-label" data-i18n="genderLabel">أنا</span>
       <div class="gender-pick" role="radiogroup" aria-label="الجنس">
         <button type="button" class="gender-opt is-active" id="genderBoy" data-gender="boy" role="radio" aria-checked="true">
@@ -575,7 +578,11 @@
       </div>
       <label class="field-label" for="loginUsername" data-i18n="usernameLabel">اسم المستخدم</label>
       <input type="text" class="field-input" id="loginUsername" maxlength="20" autocomplete="username" dir="ltr" spellcheck="false" />
-      <label class="field-label" for="restoreInput" data-i18n="loginLabel">تسجيل الدخول بكود الحساب</label>
+      <label class="field-label" for="loginPassword" data-i18n="passwordShort">كلمة السر</label>
+      <input type="password" class="field-input" id="loginPassword" maxlength="128" autocomplete="current-password" />
+      <button type="button" class="btn btn-primary btn-block" id="passwordLoginBtn" data-i18n="passwordLogin">تسجيل الدخول</button>
+      <div class="login-or" data-i18n="orUseCode">أو سجّل الدخول بكود الحساب</div>
+      <label class="field-label" for="restoreInput" data-i18n="loginLabel">كود الحساب</label>
       <input type="text" class="field-input" id="restoreInput" placeholder="TAYF.…" autocomplete="off" spellcheck="false" />
       <p class="field-hint" id="restoreError" role="status" aria-live="polite"></p>
       <button type="button" class="btn btn-ghost btn-block" id="restoreBtn" data-i18n="login">تسجيل الدخول</button>

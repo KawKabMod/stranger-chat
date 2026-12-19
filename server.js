@@ -141,6 +141,25 @@ function rememberSecret(deviceId, secret) {
   if (!cur) { deviceSecrets.set(deviceId, secret); return true; }
   return cur === secret;
 }
+
+/** deviceId -> { salt, hash, iterations } */
+const passwordStore = new Map();
+const PBKDF2_ITERATIONS = 120000;
+const webcrypto = globalThis.crypto || crypto.webcrypto;
+
+function randomHex(bytes) {
+  const arr = new Uint8Array(bytes);
+  webcrypto.getRandomValues(arr);
+  return [...arr].map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+async function pbkdf2Hex(password, saltHex, iterations = PBKDF2_ITERATIONS) {
+  const enc = new TextEncoder();
+  const salt = Uint8Array.from((saltHex.match(/.{2}/g) || []).map((h) => parseInt(h, 16)));
+  const key = await webcrypto.subtle.importKey('raw', enc.encode(password), 'PBKDF2', false, ['deriveBits']);
+  const bits = await webcrypto.subtle.deriveBits({ name: 'PBKDF2', salt, iterations, hash: 'SHA-256' }, key, 256);
+  return [...new Uint8Array(bits)].map((b) => b.toString(16).padStart(2, '0')).join('');
+}
 /** عدد الاتصالات النشطة/المتاحة للإحصاء */
 let onlineCount = 0;
 /** friendId -> { friendId, members, createdAt } — في الذاكرة فقط */
@@ -246,6 +265,7 @@ function purgeDevice(deviceId) {
   lastSeen.delete(deviceId);
   pendingDeletes.delete(deviceId);
   deviceSecrets.delete(deviceId);
+  passwordStore.delete(deviceId);
 }
 
 function purgeExpiredDeletes() {
@@ -518,7 +538,7 @@ function handleConnection(ws, req) {
   onlineCount = clients.size;
   broadcastOnline();
 
-  ws.on('message', (raw) => {
+  ws.on('message', async (raw) => {
     let msg;
     try {
       msg = JSON.parse(raw.toString());
@@ -879,14 +899,46 @@ function handleConnection(ws, req) {
       }
 
       case 'account_login': {
+        state.loginTries = (state.loginTries || 0) + 1;
+        if (state.loginTries > 8) { safeSend(ws, { type: 'login_failed' }); break; }
         const deviceId = cleanId(msg.deviceId);
         const username = cleanUsername(msg.username);
         const acc = deviceId ? accounts.get(deviceId) : null;
         const okUser = acc && username && acc.username.toLowerCase() === username.toLowerCase();
         const okSecret = okUser && rememberSecret(deviceId, cleanId(msg.secret));
         if (!okUser || !okSecret) { safeSend(ws, { type: 'login_failed' }); break; }
+        state.loginTries = 0;
         pendingDeletes.delete(deviceId);
         safeSend(ws, { type: 'login_ok', deviceId });
+        break;
+      }
+
+      case 'set_password': {
+        const deviceId = cleanId(msg.deviceId);
+        if (!rememberSecret(deviceId, cleanId(msg.secret))) { safeSend(ws, { type: 'error', code: 'bad_secret' }); break; }
+        const password = typeof msg.password === 'string' ? msg.password : '';
+        if (password.length < 8 || password.length > 128) { safeSend(ws, { type: 'error', code: 'weak_password' }); break; }
+        const salt = randomHex(16);
+        passwordStore.set(deviceId, { salt, hash: await pbkdf2Hex(password, salt), iterations: PBKDF2_ITERATIONS });
+        safeSend(ws, { type: 'password_set' });
+        break;
+      }
+
+      case 'password_login': {
+        state.loginTries = (state.loginTries || 0) + 1;
+        if (state.loginTries > 8) { safeSend(ws, { type: 'login_failed' }); break; }
+        const uname = cleanUsername(msg.username);
+        const password = typeof msg.password === 'string' ? msg.password : '';
+        const owner = uname ? usernames.get(uname.toLowerCase()) : '';
+        const cred = owner ? passwordStore.get(owner) : null;
+        if (!cred || !password) { safeSend(ws, { type: 'login_failed' }); break; }
+        const hash = await pbkdf2Hex(password, cred.salt, cred.iterations);
+        if (hash !== cred.hash) { safeSend(ws, { type: 'login_failed' }); break; }
+        state.loginTries = 0;
+        let secret = deviceSecrets.get(owner);
+        if (!secret) { secret = randomHex(16); deviceSecrets.set(owner, secret); }
+        pendingDeletes.delete(owner);
+        safeSend(ws, { type: 'login_ok', deviceId: owner, secret });
         break;
       }
 
