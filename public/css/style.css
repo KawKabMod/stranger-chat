@@ -900,6 +900,8 @@ html[dir="rtl"] .friend-go { transform: scaleX(-1); }
   border: 1px solid var(--accent); border-radius: 999px; padding: 3px 10px;
   background: var(--accent-soft); flex: 0 0 auto;
 }
+.dm-dot { width: 8px; height: 8px; flex: 0 0 8px; border-radius: 50%; background: var(--danger); }
+#friendsBtnHome { position: relative; }
 .friend-code {
   display: block; text-align: center; font-size: 0.9rem; font-weight: 500; letter-spacing: 0.04em;
   background: var(--bg); border: 1px dashed var(--line-strong); color: var(--accent);

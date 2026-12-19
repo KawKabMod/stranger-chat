@@ -254,7 +254,7 @@ const assertNone = async (c, type) => {
   Y.json({ type: 'leave' });
   await assertNext(Y, 'idle');
   X.json({ type: 'message', text: 'أوفلاين', id: 'dm2' });
-  assert.equal((await assertNext(X, 'ack')).state, 'sent');
+  assert.equal((await assertNext(X, 'ack')).state, 'delivered');
   X.json({ type: 'friend_ask', friendId: aX.friendId });
   await assertNext(X, 'friend_ask_sent');
   Y.json({ type: 'friend_join', friendId: aY.friendId, deviceId: 'dev-y' });

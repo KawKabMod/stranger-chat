@@ -727,6 +727,7 @@
   const friendsBtn = $('friendsBtn');
   const friendsBtnHome = $('friendsBtnHome');
   const dmBadge = $('dmBadge');
+  const dmBadgeHome = $('dmBadgeHome');
   const typingRow = $('typingRow');
   const exitChatBtn = $('exitChatBtn');
 
@@ -780,6 +781,7 @@
   const FRIENDS_KEY = 'tayf:friends';
   const HISTORY_KEY = 'tayf:history';
   const UNREAD_KEY = 'tayf:unread';
+  const DMREAD_KEY = 'tayf:dmRead';
   const DMLAST_KEY = 'tayf:dmLast';
   const HISTORY_TTL = 24 * 60 * 60 * 1000;
   const THEME_KEY = 'tayf:theme';
@@ -814,6 +816,7 @@
   let dmFriendId = null;
   let dmAsked = false;
   let activeHistoryKey = null;
+  let friendsLoaded = false;
 
   function uid() {
     return 't' + Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-6);
@@ -1145,6 +1148,7 @@
         ws = socket;
         socket.addEventListener('open', () => {
           hideNetBanner();
+          friendsLoaded = false;
           if (!localStorage.getItem('tayf:deletedAt')) send({ type: 'friend_sync', deviceId: getDeviceId(), secret: getDeviceSecret() });
           send({ type: 'ping', at: Date.now() });
           if (!pingTimer) {
@@ -1202,7 +1206,7 @@
     const showGov = p.showGov !== false;
     const showAge = p.showAge !== false;
     if (join.mode === 'friend') {
-      send({ type: 'friend_join', friendId: join.friendId, deviceId: getDeviceId(), secret: getDeviceSecret(), name: p.name || '', gender: p.gender || 'boy', age, username, gov, bio, bioPrivacy, showGov, showAge });
+      send({ type: 'friend_join', friendId: join.friendId, peerId: join.peerId || '', deviceId: getDeviceId(), secret: getDeviceSecret(), name: p.name || '', gender: p.gender || 'boy', age, username, gov, bio, bioPrivacy, showGov, showAge });
     } else {
       const takeover = localStorage.getItem('tayf:takeover') === '1';
       if (takeover) localStorage.removeItem('tayf:takeover');
@@ -2066,7 +2070,7 @@
     if (!list.length) {
       const p = document.createElement('p');
       p.className = 'friends-empty';
-      p.textContent = t('friendsEmpty');
+      p.textContent = friendsLoaded ? t('friendsEmpty') : t('friendsLoading');
       friendsList.appendChild(p);
       return;
     }
@@ -2096,9 +2100,14 @@
       chat.className = 'friend-chat';
       chat.textContent = t('chatAction');
       row.appendChild(chat);
+      if (getUnread()[f.friendId]) {
+        const dot = document.createElement('span');
+        dot.className = 'dm-dot';
+        row.appendChild(dot);
+      }
       row.addEventListener('click', () => {
         friendsModal.hidden = true;
-        startJoin({ mode: 'friend', friendId: f.friendId, name });
+        startJoin({ mode: 'friend', friendId: f.friendId, name, peerId: f.peerId || '' });
       });
       friendsList.appendChild(row);
     });
@@ -2392,7 +2401,7 @@
   function openHistoryEntry(h) {
     historyModal.hidden = true;
     if (h.friendId) {
-      startJoin({ mode: 'friend', friendId: h.friendId, name: h.name });
+      startJoin({ mode: 'friend', friendId: h.friendId, name: h.name, peerId: h.peerId || '' });
       return;
     }
     openChatScreen();
@@ -2515,11 +2524,23 @@
       return o && typeof o === 'object' ? o : {};
     } catch { return {}; }
   }
-  function setDmLast(friendId, text, mine) {
+  function setDmLast(friendId, text, mine, at) {
     if (!friendId || !text) return;
     const o = getDmLast();
-    o[friendId] = { text: String(text).slice(0, 80), mine: !!mine, at: Date.now() };
+    o[friendId] = { text: String(text).slice(0, 80), mine: !!mine, at: at || Date.now() };
     localStorage.setItem(DMLAST_KEY, JSON.stringify(o));
+  }
+  function getDmRead() {
+    try {
+      const o = JSON.parse(localStorage.getItem(DMREAD_KEY) || '{}');
+      return o && typeof o === 'object' ? o : {};
+    } catch { return {}; }
+  }
+  function setDmRead(friendId) {
+    if (!friendId) return;
+    const o = getDmRead();
+    o[friendId] = Date.now();
+    localStorage.setItem(DMREAD_KEY, JSON.stringify(o));
   }
   function saveUnread(o) { localStorage.setItem(UNREAD_KEY, JSON.stringify(o)); }
   function bumpUnread(friendId, name) {
@@ -2591,7 +2612,11 @@
   function renderUnread() {    const o = getUnread();
     const entries = Object.entries(o);
     const total = entries.reduce((n, [, e]) => n + ((e && e.count) || 1), 0);
-    if (dmBadge) { dmBadge.hidden = total === 0; dmBadge.textContent = ar(total); }
+    [dmBadge, dmBadgeHome].forEach((badge) => {
+      if (!badge) return;
+      badge.hidden = total === 0;
+      badge.textContent = ar(total);
+    });
     if (!dmList) return;
     dmList.innerHTML = '';
     if (!entries.length) {
@@ -2617,7 +2642,7 @@
       row.addEventListener('click', () => {
         notifModal.hidden = true;
         const friend = getFriends().find((f) => f.friendId === friendId);
-        startJoin({ mode: 'friend', friendId, name: (friend && friend.name) || (e && e.name) || '' });
+        startJoin({ mode: 'friend', friendId, name: (friend && friend.name) || (e && e.name) || '', peerId: (friend && friend.peerId) || '' });
       });
       dmList.appendChild(row);
     });
@@ -2660,7 +2685,7 @@
         chat.textContent = t('chatAction');
         chat.addEventListener('click', () => {
           friendsModal.hidden = true;
-          startJoin({ mode: 'friend', friendId: localFriend.friendId, name: localFriend.name });
+          startJoin({ mode: 'friend', friendId: localFriend.friendId, name: localFriend.name, peerId: localFriend.peerId || '' });
         });
         row.appendChild(chat);
       } else {
@@ -2881,8 +2906,21 @@
             username: f.username || '',
             gov: f.gov || '',
           });
+          if (f.last) {
+            const lastText = f.last.kind === 'voice' ? t('voiceMsg') : (f.last.text || '');
+            setDmLast(f.friendId, lastText, f.last.from === getDeviceId(), f.last.at);
+            if (f.last.from && f.last.from !== getDeviceId() && (f.last.at || 0) > (getDmRead()[f.friendId] || 0)) {
+              const unread = getUnread();
+              if (!unread[f.friendId] || (unread[f.friendId].at || 0) < f.last.at) {
+                unread[f.friendId] = { count: (unread[f.friendId] && unread[f.friendId].count) || 1, name: f.name || '', at: f.last.at };
+                saveUnread(unread);
+              }
+            }
+          }
         });
+        friendsLoaded = true;
         renderFriends();
+        renderUnread();
         break;
       case 'username_ok':
         profileSave.disabled = false;
@@ -2903,6 +2941,8 @@
         break;
       case 'dm_new':
         bumpUnread(msg.friendId, msg.from && msg.from.name);
+        if (msg.kind === 'voice' || msg.preview) setDmLast(msg.friendId, msg.kind === 'voice' ? t('voiceMsg') : msg.preview, false, msg.at);
+        renderFriends();
         toast(t('newDm', { name: (msg.from && msg.from.name) || t('dmFriend') }));
         break;
       case 'session_kicked':
@@ -2930,6 +2970,7 @@
         dmLastSeen = Number(msg.lastSeen) || 0;
         dmAsked = false;
         state = 'dm';
+        setDmRead(dmFriendId);
         clearUnread(dmFriendId);
         const peer = msg.peer || {};
         const partner = {
@@ -2946,6 +2987,20 @@
         setPeer('dm', partner);
         updateHeadForState();
         hideNetBanner();
+        if (pendingJoin && pendingJoin.friendId && msg.friendId && pendingJoin.friendId !== msg.friendId) {
+          saveFriends(getFriends().filter((f) => f.friendId !== pendingJoin.friendId));
+          addFriendLocal({
+            friendId: msg.friendId,
+            peerId: peer.deviceId || pendingJoin.peerId || '',
+            name: partner.name,
+            gender: partner.gender,
+            username: partner.username,
+            gov: partner.gov,
+            age: partner.age,
+          });
+          pendingJoin.friendId = msg.friendId;
+        }
+        renderFriends();
         const msgs = Array.isArray(msg.messages) ? msg.messages : [];
         const myId = getDeviceId();
         if (!outgoing.size) {

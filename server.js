@@ -672,9 +672,9 @@ function handleConnection(ws, req) {
           if (peerWs) safeSend(peerWs, payload);
           else {
             const peerAny = findWsByDevice(state.dmPeerId);
-            if (peerAny) safeSend(peerAny, { type: 'dm_new', friendId: state.dmFriendId, from: profileOf(state) });
+            if (peerAny) safeSend(peerAny, { type: 'dm_new', friendId: state.dmFriendId, from: profileOf(state), kind: isVoice ? 'voice' : 'text', preview: isVoice ? '' : text.slice(0, 80), at: Date.now() });
           }
-          safeSend(ws, { type: 'ack', id, state: 'sent' });
+          safeSend(ws, { type: 'ack', id, state: 'delivered' });
           break;
         }
         if (state.partner && safeSend(state.partner, payload)) {
@@ -849,12 +849,17 @@ function handleConnection(ws, req) {
           const me = rec.members.find((m) => m.deviceId === deviceId);
           if (!me) continue;
           const other = rec.members.find((m) => m.deviceId !== deviceId) || me;
+          const chat = dmChats.get(friendId) || [];
+          const lastMsg = chat[chat.length - 1];
           out.push({
             friendId,
             peerId: other.deviceId || '',
             name: other.name || '',
             gender: other.gender === 'girl' ? 'girl' : 'boy',
             country: other.country || 'XX',
+            last: lastMsg
+              ? { kind: lastMsg.kind || 'text', text: lastMsg.kind === 'voice' ? '' : (lastMsg.text || ''), at: lastMsg.at || 0, from: lastMsg.from || '' }
+              : null,
           });
         }
         safeSend(ws, { type: 'friend_list', friends: out });
@@ -965,7 +970,18 @@ function handleConnection(ws, req) {
       case 'friend_join': {
         const friendId = cleanId(msg.friendId);
         const deviceId = cleanId(msg.deviceId);
-        const record = friendId ? friends.get(friendId) : null;
+        const peerHint = cleanId(msg.peerId);
+        let record = friendId ? friends.get(friendId) : null;
+        let actualId = friendId;
+        if ((!record || !record.members.some((m) => m.deviceId === deviceId)) && peerHint) {
+          for (const [fid, rec] of friends) {
+            if (rec.members.some((m) => m.deviceId === deviceId) && rec.members.some((m) => m.deviceId === peerHint)) {
+              record = rec;
+              actualId = fid;
+              break;
+            }
+          }
+        }
         if (!record || !record.members.some((m) => m.deviceId === deviceId)) {
           safeSend(ws, { type: 'error', code: 'friend_not_found' });
           return;
@@ -989,15 +1005,15 @@ function handleConnection(ws, req) {
         leaveDm(ws);
         const other = record.members.find((m) => m.deviceId !== deviceId) || record.members[0];
         const otherAcc = accounts.get(other.deviceId);
-        state.dmFriendId = friendId;
+        state.dmFriendId = actualId;
         state.dmPeerId = other.deviceId || '';
-        const opens = dmOpenMap(friendId);
+        const opens = dmOpenMap(actualId);
         opens.set(state.deviceId, ws);
         const peerOpen = other.deviceId ? opens.get(other.deviceId) : null;
         safeSend(ws, {
           type: 'friend_history',
-          friendId,
-          messages: historySlice(dmChats.get(friendId) || []),
+          friendId: actualId,
+          messages: historySlice(dmChats.get(actualId) || []),
           online: deviceOnline(other.deviceId),
           lastSeen: lastSeen.get(other.deviceId) || 0,
           peer: {
