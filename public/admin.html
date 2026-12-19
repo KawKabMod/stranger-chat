@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>لوحة التحكم | طيف</title>
+  <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+  <link rel="stylesheet" href="/css/style.css" />
+  <link rel="stylesheet" href="/css/admin.css" />
+</head>
+<body class="admin-body">
+  <header class="admin-header">
+    <a class="brand" href="/">
+      <svg class="brand-logo" viewBox="0 0 32 32" aria-hidden="true">
+        <rect x="5.4" y="12" width="3.4" height="8" rx="1.7" fill="currentColor" opacity=".55"/>
+        <rect x="14.3" y="7" width="3.4" height="18" rx="1.7" fill="currentColor"/>
+        <rect x="23.2" y="14" width="3.4" height="4" rx="1.7" fill="currentColor" opacity=".38"/>
+      </svg>
+      <span>طيف</span>
+    </a>
+    <span class="admin-header-tag">لوحة التحكم</span>
+  </header>
+
+  <main class="admin-main">
+    <section class="admin-card admin-login" id="adminLogin">
+      <h1>دخول المشرفين</h1>
+      <p>الدخول مخصص لفريق الإدارة فقط.</p>
+      <label class="field-label" for="adminUser">اسم المستخدم</label>
+      <input class="field-input" id="adminUser" autocomplete="username" dir="ltr" />
+      <label class="field-label" for="adminPass">كلمة السر</label>
+      <input class="field-input" id="adminPass" type="password" autocomplete="current-password" />
+      <p class="field-hint" id="adminErr" role="status" aria-live="polite"></p>
+      <button class="btn btn-primary btn-block" id="adminLoginBtn" type="button">دخول</button>
+    </section>
+
+    <section id="adminDash" hidden>
+      <div class="admin-top">
+        <span id="adminWho"></span>
+        <button class="btn btn-soft" id="adminOut" type="button">خروج</button>
+      </div>
+
+      <nav class="admin-tabs" aria-label="أقسام اللوحة">
+        <button type="button" class="admin-tab is-active" data-tab="chats">المحادثات</button>
+        <button type="button" class="admin-tab" data-tab="admins">المشرفون</button>
+        <button type="button" class="admin-tab" data-tab="bans">المحظورون</button>
+      </nav>
+
+      <div class="admin-pane" id="paneChats">
+        <div class="admin-grid">
+          <div class="admin-col">
+            <h2>المحادثات النشطة <span class="admin-count" id="chatsCount">٠</span></h2>
+            <div class="admin-list" id="chatList"></div>
+          </div>
+          <div class="admin-col">
+            <h2>المتابعة</h2>
+            <div class="admin-watch" id="watchBox"><p class="admin-muted">اختار محادثة من القائمة للمتابعة.</p></div>
+            <div class="admin-controls">
+              <input class="field-input" id="warnText" placeholder="سبب التحذير…" maxlength="200" />
+              <div class="admin-actions">
+                <button class="btn btn-soft" id="warnBtn" type="button">إرسال تحذير</button>
+                <button class="btn btn-soft btn-report" id="endBtn" type="button">إنهاء المحادثة</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="admin-pane" id="paneAdmins" hidden>
+        <div class="admin-grid">
+          <div class="admin-col">
+            <h2>المشرفون</h2>
+            <div class="admin-list" id="adminList"></div>
+          </div>
+          <div class="admin-col">
+            <h2>منح وصول</h2>
+            <input class="field-input" id="grantUser" placeholder="username" dir="ltr" />
+            <input class="field-input" id="grantPass" type="password" placeholder="password (8+)" />
+            <select class="field-input" id="grantRole">
+              <option value="admin">مشرف</option>
+              <option value="owner">أونر</option>
+            </select>
+            <button class="btn btn-primary btn-block" id="grantBtn" type="button">منح الوصول</button>
+            <p class="admin-muted" id="grantMsg"></p>
+          </div>
+        </div>
+      </div>
+
+      <div class="admin-pane" id="paneBans" hidden>
+        <div class="admin-col">
+          <h2>المحظورون</h2>
+          <div class="admin-inline">
+            <input class="field-input" id="banDevice" placeholder="device id" dir="ltr" />
+            <button class="btn btn-danger" id="banBtn" type="button">حظر</button>
+          </div>
+          <div class="admin-list" id="banList"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="/js/admin.js"></script>
+</body>
+</html>

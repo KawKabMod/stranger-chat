@@ -391,22 +391,30 @@ const waitNext = async (c, type, ms = 3000) => {
   const synced = await assertNext(X, 'friend_list');
   assert.ok(synced.friends.length >= 1);
   X.json({ type: 'delete_account', deviceId: 'dev-x', secret: 'sec-x' });
-  const del = await assertNext(X, 'account_deleted');
-  assert.ok(del.deleteAfter > Date.now());
-  X.json({ type: 'account_check', deviceId: 'dev-x', secret: 'sec-x' });
-  assert.equal((await assertNext(X, 'account_restored')).type, 'account_restored');
-
-  X.json({ type: 'delete_account', deviceId: 'dev-x', secret: 'sec-x' });
-  await assertNext(X, 'account_deleted');
-  const realNow = Date.now;
-  Date.now = () => realNow() + 31 * 24 * 60 * 60 * 1000;
-  X.json({ type: 'account_check', deviceId: 'dev-x', secret: 'sec-x' });
-  assert.equal((await assertNext(X, 'account_purged')).type, 'account_purged');
-  Date.now = realNow;
+  await assertNext(X, 'account_purged');
   const leftover = [...storageData.entries()].filter(
     ([k, rec]) => k.startsWith('friend:') && rec && Array.isArray(rec.members) && rec.members.some((m) => m.deviceId === 'dev-x')
   );
   assert.equal(leftover.length, 0, 'لا تبقى سجلات صداقة بعد الحذف النهائي');
+
+  // لوحة الإدارة: دخول، منح وصول، وحظر جهاز
+  const Adm = await connect('10.0.6.1');
+  Adm.clear();
+  Adm.json({ type: 'admin_login', username: 'Owner', password: 'admin123' });
+  assert.equal((await waitNext(Adm, 'admin_ok')).role, 'owner');
+  Adm.json({ type: 'admin_grant', username: 'mod_1', password: 'mod-pass-1', role: 'admin' });
+  await waitNext(Adm, 'admin_granted');
+  Adm.json({ type: 'admin_list' });
+  assert.ok((await waitNext(Adm, 'admin_list')).admins.some((a) => a.username === 'mod_1'));
+  Adm.json({ type: 'admin_ban', deviceId: 'dev-q' });
+  await waitNext(Adm, 'admin_ban_list');
+  await waitNext(Q, 'banned_notice');
+  const Q2 = await connect('10.0.6.2');
+  Q2.clear();
+  Q2.json({ type: 'join', ageOk: true, birthOk: true, deviceId: 'dev-q' });
+  assert.equal((await assertNext(Q2, 'error')).code, 'banned');
+  Q2.close();
+  Adm.close();
 
   console.log('✓ اختبار منطق Cloudflare Workers نجح');
   process.exit(0);

@@ -1,0 +1,81 @@
+/* لوحة تحكم طيف */
+.admin-body { min-height: 100vh; min-height: 100dvh; }
+.admin-header {
+  display: flex; align-items: center; gap: 14px;
+  height: 64px; padding: 0 24px;
+  border-bottom: 1px solid var(--line); background: var(--header);
+  position: sticky; top: 0; z-index: 10;
+  backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
+}
+.admin-header .brand { font-size: 1.12rem; }
+.admin-header .brand-logo { width: 24px; height: 24px; flex-basis: 24px; }
+.admin-header-tag {
+  font-size: 0.76rem; color: var(--muted);
+  border-inline-start: 1px solid var(--line-strong); padding-inline-start: 14px;
+}
+.admin-main { max-width: 1100px; margin: 0 auto; padding: 24px; }
+.admin-card {
+  background: var(--surface); border: 1px solid var(--line);
+  border-radius: 18px; padding: 28px;
+}
+.admin-login { max-width: 430px; margin: 6vh auto 0; }
+.admin-login h1 { font-size: 1.45rem; font-weight: 600; margin-bottom: 6px; }
+.admin-login p { color: var(--muted); font-size: 0.86rem; margin-bottom: 20px; line-height: 1.9; }
+.admin-login .field-input { margin-bottom: 4px; }
+.admin-top {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 12px; margin-bottom: 16px;
+}
+#adminWho { font-size: 0.86rem; color: var(--muted); }
+.admin-tabs { display: flex; gap: 6px; margin-bottom: 16px; flex-wrap: wrap; }
+.admin-tab {
+  padding: 8px 16px; border-radius: 999px; border: 1px solid var(--line);
+  background: transparent; color: var(--muted); font-size: 0.84rem;
+}
+.admin-tab.is-active { background: var(--accent-soft); color: var(--accent); border-color: var(--accent); }
+.admin-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.admin-col {
+  background: var(--surface); border: 1px solid var(--line);
+  border-radius: 16px; padding: 18px; min-height: 220px;
+}
+.admin-col h2 { font-size: 0.95rem; font-weight: 600; margin-bottom: 12px; display: flex; align-items: center; gap: 8px; }
+.admin-count {
+  font-size: 0.72rem; color: var(--accent);
+  background: var(--accent-soft); border-radius: 999px; padding: 1px 8px;
+}
+.admin-list { display: flex; flex-direction: column; gap: 8px; max-height: 52vh; overflow-y: auto; }
+.admin-item {
+  border: 1px solid var(--line); border-radius: 11px;
+  padding: 10px 12px; background: var(--bg); font-size: 0.82rem;
+}
+.admin-item b { font-weight: 500; }
+.admin-item small { color: var(--muted); display: block; margin-top: 2px; line-height: 1.7; }
+.admin-item-actions { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
+.admin-item-actions .btn { padding: 5px 10px; font-size: 0.74rem; }
+.admin-watch {
+  background: var(--bg); border: 1px solid var(--line); border-radius: 12px;
+  padding: 12px; height: 300px; overflow-y: auto;
+  display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px;
+}
+.admin-msg {
+  font-size: 0.8rem; line-height: 1.6; padding: 6px 10px;
+  border-radius: 9px; background: var(--surface-2);
+  max-width: 85%; overflow-wrap: anywhere;
+}
+.admin-msg small { display: block; color: var(--faint); font-size: 0.66rem; }
+.admin-msg--mine { align-self: flex-end; background: var(--accent-soft); }
+.admin-msg--system {
+  align-self: center; background: transparent; color: var(--sand);
+  border: 1px dashed var(--line-strong); text-align: center;
+}
+.admin-controls .field-input { margin-bottom: 8px; }
+.admin-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.admin-muted { color: var(--faint); font-size: 0.78rem; line-height: 1.8; }
+.admin-inline { display: flex; gap: 8px; margin-bottom: 12px; max-width: 520px; }
+.admin-inline .field-input { flex: 1; margin: 0; }
+.admin-body .field-input { margin-bottom: 8px; }
+@media (max-width: 800px) {
+  .admin-grid { grid-template-columns: 1fr; }
+  .admin-main { padding: 16px; }
+  .admin-watch { height: 220px; }
+}

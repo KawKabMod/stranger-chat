@@ -182,10 +182,18 @@
       accountRestored: 'تم استرجاع الحساب.',
       accountPurged: 'الحساب اتحذف نهائيًا.',
       accountNone: 'مفيش حساب مجدول للحذف.',
+      accountDeleted: 'تم حذف الحساب. تقدر تعمل حساب جديد عادي.',
+      adminWarningMsg: 'تحذير من الإدارة: {text}',
+      adminEndedMsg: 'المحادثة اتقفلت من الإدارة.',
+      bannedTitle: 'تم حظرك من الموقع',
+      bannedDesc: 'الحساب ده اتحظر بسبب مخالفة الشروط. لو عندك اعتراض تواصل مع الدعم.',
       usernameLabel: 'اسم المستخدم',
       usernameHint: 'حروف إنجليزية وأرقام و _ بس، وبيظهر للطرف الآخر وتقدر تبحث بيه.',
       usernameInvalid: 'اسم المستخدم لازم ٣–٢٠ حرف إنجليزي أو رقم أو _.',
       usernameTaken: 'اسم المستخدم ده محجوز، جرّب غيره.',
+      usernameReserved: 'الاسم ده محجوز للموقع، اختار اسم تاني.',
+      passwordRequired: 'لازم تحدد كلمة سر لحسابك.',
+      passwordKeep: 'اتركها فاضية لو مش عايز تغيّرها.',
       passwordLabel: 'كلمة السر (اختياري)',
       passwordHint: '٨ حروف على الأقل — عشان تدخل من جهاز تاني باليوزر والباسورد.',
       passwordShort: 'كلمة السر',
@@ -478,10 +486,18 @@
       accountRestored: 'Account restored.',
       accountPurged: 'Account permanently deleted.',
       accountNone: 'No scheduled deletion found.',
+      accountDeleted: 'Account deleted. You can create a new one normally.',
+      adminWarningMsg: 'Warning from the team: {text}',
+      adminEndedMsg: 'The chat was closed by the team.',
+      bannedTitle: 'You are banned from the site',
+      bannedDesc: 'This account was banned for breaking the terms. If you object, contact support.',
       usernameLabel: 'Username',
       usernameHint: 'English letters, numbers and _ only. It is shown to the other person and used for search.',
       usernameInvalid: 'Username must be 3–20 English letters, numbers or _.',
       usernameTaken: 'That username is taken. Try another.',
+      usernameReserved: 'That name is reserved, pick another one.',
+      passwordRequired: 'Please set a password for your account.',
+      passwordKeep: 'Leave empty to keep it unchanged.',
       passwordLabel: 'Password (optional)',
       passwordHint: 'At least 8 characters — to log in from another device with your username and password.',
       passwordShort: 'Password',
@@ -733,8 +749,6 @@
   const userSearchInput = $('userSearchInput');
   const userSearchBtn = $('userSearchBtn');
   const userResult = $('userResult');
-  const deletedGate = $('deletedGate');
-  const undeleteBtn = $('undeleteBtn');
 
   const siteHeader = $('siteHeader');
   const landing = $('landing');
@@ -919,9 +933,11 @@
     return '';
   }
 
+  const RESERVED_USERNAMES = ['admin', 'administrator', 'owner', 'root', 'system', 'tayf', 'support', 'moderator', 'mod', 'staff', 'official', 'help', 'security', 'user', 'test', 'guest', 'anonymous', 'stranger', 'null', 'undefined'];
   function validateUsername(raw) {
     const u = String(raw || '').trim().replace(/^@/, '');
     if (!/^[a-zA-Z0-9_]{3,20}$/.test(u)) return t('usernameInvalid');
+    if (RESERVED_USERNAMES.includes(u.toLowerCase())) return t('usernameReserved');
     return '';
   }
 
@@ -1053,6 +1069,7 @@
     nameInput.value = p.name || '';
     usernameInput.value = p.username || '';
     passwordInput.value = '';
+    passwordInput.placeholder = localStorage.getItem('tayf:hasPassword') === '1' ? t('passwordKeep') : '';
     govInput.value = p.gov || '';
     bioInput.value = p.bio || '';
     showGovInput.checked = p.showGov !== false;
@@ -1128,6 +1145,8 @@
     const usernameError = validateUsername(username);
     if (usernameError) { profileError.textContent = usernameError; usernameInput.focus(); return; }
     const pass = passwordInput.value;
+    const hasPassword = localStorage.getItem('tayf:hasPassword') === '1';
+    if (!hasPassword && !pass) { profileError.textContent = t('passwordRequired'); passwordInput.focus(); return; }
     if (pass && pass.length < 8) { profileError.textContent = t('weakPassword'); passwordInput.focus(); return; }
     const gender = genderLocked && (existing.gender === 'girl' || existing.gender === 'boy') ? existing.gender : myGender;
     const data = { name, username, gender, birth, gov: govInput.value || '', bio: bioInput.value.trim().slice(0, 120), bioPrivacy: bioPrivacyInput.value || 'all', showGov: showGovInput.checked, showAge: showAgeInput.checked };
@@ -2775,18 +2794,15 @@
       deleteAccountBtn.textContent = t('deleteConfirm');
       return;
     }
-    ensureSocket().then(() => send({ type: 'delete_account', deviceId: getDeviceId(), secret: getDeviceSecret() })).catch(() => {});
-    ['tayf:profile', 'tayf:friends', 'tayf:history', 'tayf:active', 'tayf:age', 'tayf:lang', 'tayf:theme']
+    const delDevice = getDeviceId();
+    const delSecret = getDeviceSecret();
+    ensureSocket().then(() => send({ type: 'delete_account', deviceId: delDevice, secret: delSecret })).catch(() => {});
+    ['tayf:device', 'tayf:secret', 'tayf:profile', 'tayf:friends', 'tayf:history', 'tayf:unread', 'tayf:dmRead', 'tayf:dmLast', 'tayf:age', 'tayf:hasPassword', 'tayf:takeover', 'tayf:deletedAt', 'tayf:codeShown', 'tayf:active']
       .forEach((k) => localStorage.removeItem(k));
-    localStorage.setItem('tayf:deletedAt', String(Date.now()));
     accountModal.hidden = true;
     profileGate.hidden = true;
-    deletedGate.hidden = false;
-    goIdle();
-    closeChatScreen();
-  });
-  undeleteBtn.addEventListener('click', () => {
-    ensureSocket().then(() => send({ type: 'account_check', deviceId: getDeviceId(), secret: getDeviceSecret() })).catch(() => {});
+    toast(t('accountDeleted'));
+    if (typeof location !== 'undefined' && typeof location.reload === 'function') location.reload();
   });
 
   copyFriendCode.addEventListener('click', async () => {
@@ -2932,6 +2948,17 @@
         dropUnread(msg.friendId);
         goIdle({ title: t('blockedNoticeTitle'), text: t('blockedNoticeDesc') });
         break;
+      case 'admin_warning':
+        addBubble('system', t('adminWarningMsg', { text: msg.text || '' }));
+        toast(t('adminWarningMsg', { text: msg.text || '' }));
+        break;
+      case 'admin_ended':
+        goEnded(t('adminEndedMsg'));
+        break;
+      case 'banned_notice':
+        goIdle({ title: t('bannedTitle'), text: t('bannedDesc') });
+        closeChatScreen();
+        break;
       case 'unblocked':
         if (msg.peerId) blockedList = blockedList.filter((b) => b.id !== msg.peerId);
         renderBlocks();
@@ -3008,6 +3035,7 @@
         restoreError.textContent = t('loginFailed');
         break;
       case 'password_set':
+        localStorage.setItem('tayf:hasPassword', '1');
         toast(t('passwordSet'));
         break;
       case 'user_found':
@@ -3028,19 +3056,12 @@
         goIdle();
         closeChatScreen();
         break;
+      case 'account_purged':
+        toast(t('accountPurged'));
+        break;
+      case 'account_none':
       case 'account_restored':
         localStorage.removeItem('tayf:deletedAt');
-        deletedGate.hidden = true;
-        toast(t('accountRestored'));
-        if (localStorage.getItem('tayf:age') !== 'yes') ageGate.hidden = false;
-        else if (!getProfile() || !getProfile().birth) showProfileGate();
-        break;
-      case 'account_purged':
-      case 'account_none':
-        localStorage.removeItem('tayf:deletedAt');
-        deletedGate.hidden = true;
-        toast(t(msg.type === 'account_purged' ? 'accountPurged' : 'accountNone'));
-        ageGate.hidden = false;
         break;
       case 'friend_history': {
         dmFriendId = msg.friendId || (pendingJoin && pendingJoin.friendId) || null;
@@ -3188,6 +3209,10 @@
         }
         else if (msg.code === 'weak_password') toast(t('weakPassword'));
         else if (msg.code === 'bad_secret') toast(t('badSecret'));
+        else if (msg.code === 'banned') {
+          goIdle({ title: t('bannedTitle'), text: t('bannedDesc') });
+          closeChatScreen();
+        }
         break;
     }
   }
@@ -3269,17 +3294,10 @@
   }, 60000);
   yearEl.textContent = ar(new Date().getFullYear());
 
-  const DELETE_TTL = 30 * 24 * 60 * 60 * 1000;
-  const deletedAt = Number(localStorage.getItem('tayf:deletedAt') || 0);
-  if (deletedAt && Date.now() - deletedAt < DELETE_TTL) {
-    deletedGate.hidden = false;
-  } else {
-    if (deletedAt) localStorage.removeItem('tayf:deletedAt');
-    if (localStorage.getItem('tayf:age') !== 'yes') {
-      ageGate.hidden = false;
-    } else if (!getProfile() || !getProfile().birth) {
-      showProfileGate();
-    }
+  if (localStorage.getItem('tayf:age') !== 'yes') {
+    ageGate.hidden = false;
+  } else if (!getProfile() || !getProfile().birth) {
+    showProfileGate();
   }
 
   // عدّاد المتصلين بدون دخول للدردشة

@@ -325,23 +325,45 @@ const waitNext = async (c, type, ms = 3000) => {
   U.json({ type: 'set_password', deviceId: 'dev-u', secret: 'sec-u', password: 'short' });
   assert.equal((await assertNext(U, 'error')).code, 'weak_password');
 
-  U.json({ type: 'delete_account', deviceId: 'dev-u', secret: 'sec-u' });
-  const del = await assertNext(U, 'account_deleted');
-  assert.ok(del.deleteAfter > Date.now());
-  U.json({ type: 'account_check', deviceId: 'dev-u', secret: 'sec-u' });
-  assert.equal((await assertNext(U, 'account_restored')).type, 'account_restored');
+  // لوحة الإدارة: دخول، متابعة، تحذير، إنهاء، ومنح وصول
+  const Adm = new FakeSocket('Adm', '10.0.5.1');
+  await tick();
+  Adm.clear();
+  Adm.json({ type: 'admin_login', username: 'Owner', password: 'admin123' });
+  assert.equal((await waitNext(Adm, 'admin_ok')).role, 'owner');
+  Adm.json({ type: 'admin_chats' });
+  const chatsMsg = await waitNext(Adm, 'admin_chats');
+  const target = chatsMsg.chats.find((c) => [c.a.deviceId, c.b.deviceId].includes('dev-u'));
+  assert.ok(target, 'المحادثة النشطة ظاهرة للأدمن');
+  Adm.json({ type: 'admin_watch', key: target.key });
+  await waitNext(Adm, 'admin_watching');
+  U.json({ type: 'message', text: 'رسالة متابعة', id: 'mon1' });
+  const mirror = await waitNext(Adm, 'admin_message');
+  assert.equal(mirror.text, 'رسالة متابعة');
+  Adm.json({ type: 'admin_warn', key: target.key, text: 'التزم بالشروط' });
+  assert.equal((await waitNext(U, 'admin_warning')).text, 'التزم بالشروط');
+  assert.equal((await waitNext(V, 'admin_warning')).text, 'التزم بالشروط');
+  Adm.json({ type: 'admin_end', key: target.key });
+  await waitNext(U, 'admin_ended');
+  await waitNext(V, 'admin_ended');
 
   U.json({ type: 'delete_account', deviceId: 'dev-u', secret: 'sec-u' });
-  await assertNext(U, 'account_deleted');
-  const realNow = Date.now;
-  Date.now = () => realNow() + 31 * 24 * 60 * 60 * 1000;
-  U.json({ type: 'account_check', deviceId: 'dev-u', secret: 'sec-u' });
-  assert.equal((await assertNext(U, 'account_purged')).type, 'account_purged');
-  Date.now = realNow;
+  await assertNext(U, 'account_purged');
 
   V.json({ type: 'friend_join', friendId: addedU.friendId, deviceId: 'dev-v' });
   assert.equal((await assertNext(V, 'error')).code, 'friend_not_found');
-  U.close(); V.close();
+
+  // حظر من اللوحة: الطرف الحالي بيتطرد وأي دخول جديد بيترفض
+  Adm.json({ type: 'admin_ban', deviceId: 'dev-v' });
+  await waitNext(Adm, 'admin_ban_list');
+  await waitNext(V, 'banned_notice');
+  const V2 = new FakeSocket('V2', '10.0.5.9');
+  await tick();
+  V2.clear();
+  V2.json({ type: 'join', ageOk: true, birthOk: true, deviceId: 'dev-v' });
+  assert.equal((await assertNext(V2, 'error')).code, 'banned');
+  V2.close();
+  U.close(); V.close(); Adm.close();
 
   // 13) إغلاق كل الاتصالات
   A.close();

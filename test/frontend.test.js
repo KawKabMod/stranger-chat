@@ -100,7 +100,7 @@ const initiallyHidden = new Set([
   'ageGate', 'ageDenied', 'profileGate', 'chatScreen', 'searchRing', 'typingRow',
   'chatForm', 'chatBody', 'cancelSearchBtn', 'reportModal', 'rxPicker',
   'friendReqModal', 'friendCodeModal', 'friendsModal', 'toast', 'notifModal', 'historyModal', 'recUi',
-  'blockModal', 'blockedBar', 'replyPreview', 'deletedGate', 'accountModal', 'profileAccountRow', 'endedBar', 'emojiPanel', 'avatarModal',
+  'blockModal', 'blockedBar', 'replyPreview', 'accountModal', 'profileAccountRow', 'endedBar', 'emojiPanel', 'avatarModal',
   'peerUser', 'peerGov', 'dmBadge', 'userResult', 'blocksModal', 'requestTag', 'govLockHint', 'avatarBio', 'themeMenu', 'peerBio', 'profileExtra', 'dmBadgeHome',
 ]);
 const els = {};
@@ -251,6 +251,8 @@ const tick = () => new Promise((r) => setImmediate(r));
   assert.equal(els.profileGate.hidden, true);
   await tick();
   assert.equal(ws.last('set_password').password, 'strong-pass');
+  ws.server({ type: 'password_set' });
+  assert.equal(store['tayf:hasPassword'], '1');
   assert.deepEqual(JSON.parse(store['tayf:profile']), { name: 'نور', username: 'noor_1', gender: 'girl', birth: '1990-05-05', gov: '', bio: '', bioPrivacy: 'all', showGov: true, showAge: true });
   assert.ok(els.myAvatar.innerHTML.includes('<svg'), 'أفاتار بالجنس');
   assert.ok(els.myAvatar.classList.contains('avatar--girl'));
@@ -635,59 +637,33 @@ const tick = () => new Promise((r) => setImmediate(r));
   assert.ok(els.chatBody.children.length >= 1);
   els.exitChatBtn.dispatch('click');
 
-  // 18) الحساب: مزامنة الأصدقاء، كود الاسترجاع، والحذف المجدول
+  // 18) الحساب: مزامنة الأصدقاء، الدخول بالكود أو الباسورد، وحذف الحساب
   ws.server({ type: 'friend_list', friends: [{ friendId: 'friend-9', name: 'وائل', gender: 'boy', peerId: 'dev-w' }] });
   assert.ok(JSON.parse(store['tayf:friends']).some((f) => f.friendId === 'friend-9'));
 
-  const deviceBeforeDelete = store['tayf:device'];
   els.chatProfileBtn.dispatch('click');
   assert.equal(els.profileGate.hidden, false);
   assert.equal(els.profileAccountRow.hidden, false);
   els.accountBtn.dispatch('click');
   assert.equal(els.accountModal.hidden, false);
   assert.ok(els.accountCode.textContent.startsWith('TAYF.'));
-  els.restoreInput.value = 'not-a-code';
-  els.restoreBtn.dispatch('click');
-  assert.match(els.restoreError.textContent, /مش صح/);
 
-  els.deleteAccountBtn.dispatch('click');
-  assert.equal(els.deleteAccountBtn.textContent, 'اضغط تاني للتأكيد');
-  els.deleteAccountBtn.dispatch('click');
-  await tick();
-  assert.equal(ws.last('delete_account').deviceId, deviceBeforeDelete);
-  assert.equal(store['tayf:profile'], undefined);
-  assert.ok(store['tayf:deletedAt']);
-  assert.equal(els.deletedGate.hidden, false);
-  assert.equal(els.accountModal.hidden, true);
-
-  els.undeleteBtn.dispatch('click');
-  await tick();
-  assert.equal(ws.last('account_check').deviceId, store['tayf:device']);
-  ws.server({ type: 'account_restored' });
-  assert.equal(els.deletedGate.hidden, true);
-  assert.equal(store['tayf:deletedAt'], undefined);
-
-  // تسجيل الدخول باليوزر والكود على جهاز تاني
+  // الدخول بكود الحساب
   const savedDevice = store['tayf:device'];
   const savedSecret = store['tayf:secret'];
-  els.accountBtn.dispatch('click');
   els.loginUsername.value = 'noor_1';
   els.restoreInput.value = 'TAYF.' + savedDevice + '.' + savedSecret;
   els.restoreBtn.dispatch('click');
   await tick();
-  assert.deepEqual(ws.last('account_login'), {
-    type: 'account_login', deviceId: savedDevice, secret: savedSecret, username: 'noor_1',
-  });
+  assert.deepEqual(ws.last('account_login'), { type: 'account_login', deviceId: savedDevice, secret: savedSecret, username: 'noor_1' });
   ws.server({ type: 'login_failed' });
   assert.match(els.restoreError.textContent, /مش صح/);
   els.restoreBtn.dispatch('click');
   await tick();
   ws.server({ type: 'login_ok', deviceId: savedDevice });
   assert.equal(els.accountModal.hidden, true);
-  assert.equal(store['tayf:device'], savedDevice);
-  assert.equal(store['tayf:secret'], savedSecret);
 
-  // تسجيل الدخول باسم المستخدم وكلمة السر
+  // الدخول باليوزر والباسورد
   els.accountBtn.dispatch('click');
   els.loginUsername.value = 'noor_1';
   els.loginPassword.value = 'strong-pass';
@@ -698,6 +674,17 @@ const tick = () => new Promise((r) => setImmediate(r));
   assert.equal(store['tayf:device'], 'dev-z');
   assert.equal(store['tayf:secret'], 'sec-z');
   assert.equal(els.accountModal.hidden, true);
+
+  // حذف الحساب: مسح الجهاز كله عشان يقدر يعمل حساب جديد
+  const deviceBeforeDelete = store['tayf:device'];
+  els.accountBtn.dispatch('click');
+  els.deleteAccountBtn.dispatch('click');
+  assert.equal(els.deleteAccountBtn.textContent, 'اضغط تاني للتأكيد');
+  els.deleteAccountBtn.dispatch('click');
+  await tick();
+  assert.equal(ws.last('delete_account').deviceId, deviceBeforeDelete);
+  assert.equal(store['tayf:profile'], undefined);
+  assert.equal(store['tayf:device'], undefined, 'الجهاز بيتمسح عشان يقدر يعمل حساب جديد');
 
   console.log('✓ اختبار الواجهة نجح');
   process.exit(0);

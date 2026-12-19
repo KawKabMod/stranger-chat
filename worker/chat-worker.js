@@ -54,6 +54,7 @@ function cleanId(raw) {
   if (typeof raw !== 'string') return '';
   return raw.replace(/[^a-zA-Z0-9_-]/g, '').slice(0, MAX_ID_LENGTH);
 }
+const RESERVED_USERNAMES = new Set(['admin', 'administrator', 'owner', 'root', 'system', 'tayf', 'support', 'moderator', 'mod', 'staff', 'official', 'help', 'security', 'user', 'test', 'guest', 'anonymous', 'stranger', 'null', 'undefined']);
 function cleanUsername(raw) {
   if (typeof raw !== 'string') return '';
   return raw.trim().replace(/^@/, '').replace(/[^a-zA-Z0-9_]/g, '').slice(0, 20);
@@ -153,6 +154,8 @@ export class Lobby {
     this.dmOpen = new Map();
     /** deviceId -> { fromWs, friendId } طلبات دردشة معلقة */
     this.dmAsks = new Map();
+    /** pairKey -> Set(admin ws) */
+    this.adminWatch = new Map();
   }
 
   /* --------------------------- تخزين (للدردشة مع الأصدقاء) --------------------------- */
@@ -217,6 +220,9 @@ export class Lobby {
     await this.storageDelete('pendingDelete:' + deviceId);
     await this.storageDelete('deviceSecret:' + deviceId);
     await this.storageDelete('password:' + deviceId);
+    const acc = await this.storageGet('account:' + deviceId);
+    if (acc && acc.username) await this.storageDelete('username:' + acc.username.toLowerCase());
+    await this.storageDelete('account:' + deviceId);
   }
 
   async purgeExpiredDeletes() {
@@ -288,6 +294,7 @@ export class Lobby {
   async registerAccount(state) {
     if (!state.deviceId || !state.username) return { ok: true };
     const lower = state.username.toLowerCase();
+    if (RESERVED_USERNAMES.has(lower)) return { ok: false };
     const owner = await this.storageGet('username:' + lower);
     if (owner && owner !== state.deviceId) return { ok: false };
     const prev = await this.storageGet('account:' + state.deviceId);
@@ -423,14 +430,18 @@ export class Lobby {
     if (!state || !state.partner) return false;
     const partner = state.partner;
     const partnerState = this.clients.get(partner);
+    const pairKey = state.pairKey;
     state.partner = null;
     state.privateFriend = null;
+    state.pairKey = null;
     this.clearFriendRequests(state);
     if (partnerState) {
       partnerState.partner = null;
       partnerState.privateFriend = null;
+      partnerState.pairKey = null;
       this.clearFriendRequests(partnerState);
     }
+    if (pairKey) this.endAdminWatch(pairKey);
     if (notifyReason) {
       safeSend(partner, { type: 'partner_left', reason: notifyReason });
     }
@@ -447,6 +458,10 @@ export class Lobby {
     sb.partner = a;
     sa.privateFriend = null;
     sb.privateFriend = null;
+    const key = crypto.randomUUID();
+    sa.pairKey = sb.pairKey = key;
+    sa.pairStartedAt = sb.pairStartedAt = Date.now();
+    this.adminWatch.set(key, new Set());
     safeSend(a, { type: 'matched', partner: profileOf(sb) });
     safeSend(b, { type: 'matched', partner: profileOf(sa) });
   }
@@ -457,6 +472,31 @@ export class Lobby {
       (a.friendPeerIds && a.friendPeerIds.has(b.deviceId)) ||
       (b.friendPeerIds && b.friendPeerIds.has(a.deviceId))
     );
+  }
+
+  async verifyAdmin(username, password, ownerPassword) {
+    const lower = String(username || '').toLowerCase();
+    if (!lower || !password) return null;
+    const acc = await this.storageGet('admin:' + lower);
+    if (!acc) {
+      if (lower === 'owner' && password === (ownerPassword || 'admin123')) return { username: 'Owner', role: 'owner' };
+      return null;
+    }
+    const hash = await pbkdf2Hex(password, acc.salt, acc.iterations);
+    return hash === acc.hash ? { username: acc.username, role: acc.role } : null;
+  }
+
+  mirrorToAdmins(key, payload) {
+    const set = key && this.adminWatch.get(key);
+    if (!set) return;
+    for (const aws of set) safeSend(aws, payload);
+  }
+
+  endAdminWatch(key) {
+    const set = key && this.adminWatch.get(key);
+    if (!set) return;
+    for (const aws of set) safeSend(aws, { type: 'admin_chat_ended', key });
+    this.adminWatch.delete(key);
   }
 
   async loadFriendPeers(state) {
@@ -607,6 +647,7 @@ export class Lobby {
         state.gender = msg.gender === 'girl' ? 'girl' : 'boy';
         state.age = cleanAge(msg.age);
         state.deviceId = cleanId(msg.deviceId);
+        if (await this.storageGet('banned:' + state.deviceId)) { safeSend(ws, { type: 'error', code: 'banned' }); return; }
         state.avatar = cleanAvatar(msg.avatar);
         state.birthOk = msg.birthOk === true;
         await this.loadBlocks(state.deviceId);
@@ -743,6 +784,7 @@ export class Lobby {
           break;
         }
         if (state.partner && safeSend(state.partner, payload)) {
+          this.mirrorToAdmins(state.pairKey, { type: 'admin_message', key: state.pairKey, from: profileOf(state), kind: isVoice ? 'voice' : 'text', text: isVoice ? '' : text, at: Date.now() });
           safeSend(ws, { type: 'ack', id, state: 'sent' });
         } else if (state.parkedFor && this.pending && this.pending.has(state.parkedFor)) {
           this.pending.get(state.parkedFor).msgs.push({ id, payload });
@@ -863,6 +905,147 @@ export class Lobby {
         break;
       }
 
+      case 'admin_login': {
+        state.loginTries = (state.loginTries || 0) + 1;
+        if (state.loginTries > 8) { safeSend(ws, { type: 'admin_failed' }); break; }
+        const username = cleanUsername(msg.username);
+        const password = typeof msg.password === 'string' ? msg.password : '';
+        const who = await this.verifyAdmin(username, password, this.env.OWNER_PASSWORD);
+        if (!who) { safeSend(ws, { type: 'admin_failed' }); break; }
+        state.loginTries = 0;
+        state.adminUser = who.username;
+        state.adminRole = who.role;
+        safeSend(ws, { type: 'admin_ok', username: who.username, role: who.role });
+        break;
+      }
+
+      case 'admin_logout':
+        state.adminUser = null;
+        state.adminRole = null;
+        state.watchKey = null;
+        safeSend(ws, { type: 'admin_out' });
+        break;
+
+      case 'admin_chats': {
+        if (!state.adminRole) return;
+        const chats = [];
+        const seen = new Set();
+        for (const st of this.clients.values()) {
+          if (!st.pairKey || seen.has(st.pairKey) || !st.partner) continue;
+          const pst = this.clients.get(st.partner);
+          if (!pst) continue;
+          seen.add(st.pairKey);
+          chats.push({ key: st.pairKey, startedAt: st.pairStartedAt || 0, a: profileOf(st), b: profileOf(pst) });
+        }
+        safeSend(ws, { type: 'admin_chats', chats });
+        break;
+      }
+
+      case 'admin_watch': {
+        if (!state.adminRole) return;
+        const key = cleanId(msg.key);
+        if (!key || !this.adminWatch.has(key)) { safeSend(ws, { type: 'admin_chat_ended', key }); break; }
+        if (state.watchKey && this.adminWatch.get(state.watchKey)) this.adminWatch.get(state.watchKey).delete(ws);
+        state.watchKey = key;
+        this.adminWatch.get(key).add(ws);
+        safeSend(ws, { type: 'admin_watching', key });
+        break;
+      }
+
+      case 'admin_unwatch':
+        if (state.watchKey && this.adminWatch.get(state.watchKey)) this.adminWatch.get(state.watchKey).delete(ws);
+        state.watchKey = null;
+        safeSend(ws, { type: 'admin_watching', key: '' });
+        break;
+
+      case 'admin_warn': {
+        if (!state.adminRole) return;
+        const key = cleanId(msg.key);
+        const text = cleanName(msg.text).slice(0, 200);
+        if (!key || !text) return;
+        const targets = new Set();
+        for (const [cws, st] of this.clients) {
+          if (st.pairKey !== key) continue;
+          targets.add(cws);
+          if (st.partner) targets.add(st.partner);
+        }
+        if (!targets.size) { safeSend(ws, { type: 'admin_chat_ended', key }); break; }
+        for (const tws of targets) safeSend(tws, { type: 'admin_warning', text });
+        this.mirrorToAdmins(key, { type: 'admin_action', key, action: 'warn', text, by: state.adminUser });
+        break;
+      }
+
+      case 'admin_end': {
+        if (!state.adminRole) return;
+        const key = cleanId(msg.key);
+        let done = false;
+        for (const [cws, st] of this.clients) {
+          if (st.pairKey === key && st.partner) {
+            safeSend(cws, { type: 'admin_ended' });
+            safeSend(st.partner, { type: 'admin_ended' });
+            this.unpair(cws, null);
+            done = true;
+            break;
+          }
+        }
+        if (done) this.mirrorToAdmins(key, { type: 'admin_action', key, action: 'end', by: state.adminUser });
+        break;
+      }
+
+      case 'admin_ban': {
+        if (state.adminRole !== 'owner') return;
+        const deviceId = cleanId(msg.deviceId);
+        if (!deviceId) return;
+        await this.storagePut('banned:' + deviceId, Date.now());
+        const targetWs = this.findWsByDevice(deviceId);
+        if (targetWs) { safeSend(targetWs, { type: 'banned_notice' }); try { targetWs.close(); } catch { /* تجاهل */ } }
+        const all = await this.storageList('banned:');
+        safeSend(ws, { type: 'admin_ban_list', banned: [...all.keys()].map((k) => k.slice('banned:'.length)) });
+        break;
+      }
+
+      case 'admin_unban': {
+        if (state.adminRole !== 'owner') return;
+        await this.storageDelete('banned:' + cleanId(msg.deviceId));
+        const all = await this.storageList('banned:');
+        safeSend(ws, { type: 'admin_ban_list', banned: [...all.keys()].map((k) => k.slice('banned:'.length)) });
+        break;
+      }
+
+      case 'admin_ban_list': {
+        if (state.adminRole !== 'owner') return;
+        const all = await this.storageList('banned:');
+        safeSend(ws, { type: 'admin_ban_list', banned: [...all.keys()].map((k) => k.slice('banned:'.length)) });
+        break;
+      }
+
+      case 'admin_grant': {
+        if (state.adminRole !== 'owner') return;
+        const username = cleanUsername(msg.username);
+        const password = typeof msg.password === 'string' ? msg.password : '';
+        const role = msg.role === 'owner' ? 'owner' : 'admin';
+        if (!username || password.length < 8) { safeSend(ws, { type: 'error', code: 'weak_password' }); break; }
+        const salt = randomHex(16);
+        await this.storagePut('admin:' + username.toLowerCase(), { username, salt, hash: await pbkdf2Hex(password, salt), iterations: PBKDF2_ITERATIONS, role });
+        safeSend(ws, { type: 'admin_granted', username, role });
+        break;
+      }
+
+      case 'admin_list': {
+        if (state.adminRole !== 'owner') return;
+        const all = await this.storageList('admin:');
+        safeSend(ws, { type: 'admin_list', admins: [...all.values()].map((a) => ({ username: a.username, role: a.role })) });
+        break;
+      }
+
+      case 'admin_revoke': {
+        if (state.adminRole !== 'owner') return;
+        await this.storageDelete('admin:' + cleanUsername(msg.username).toLowerCase());
+        const all = await this.storageList('admin:');
+        safeSend(ws, { type: 'admin_list', admins: [...all.values()].map((a) => ({ username: a.username, role: a.role })) });
+        break;
+      }
+
       case 'presence': {
         const ids = Array.isArray(msg.deviceIds)
           ? [...new Set(msg.deviceIds.map(cleanId).filter(Boolean))].slice(0, 50)
@@ -951,11 +1134,11 @@ export class Lobby {
         if (!deviceId) return;
         if (!(await this.rememberSecret(deviceId, cleanId(msg.secret)))) { safeSend(ws, { type: 'error', code: 'bad_secret' }); break; }
         this.leaveDm(ws);
-        const deleteAfter = Date.now() + 30 * 24 * 60 * 60 * 1000;
-        await this.storagePut('pendingDelete:' + deviceId, deleteAfter);
+        this.leaveDm(ws);
         this.unpair(ws, 'ended');
         this.dequeue(ws);
-        safeSend(ws, { type: 'account_deleted', deleteAfter });
+        await this.purgeDevice(deviceId);
+        safeSend(ws, { type: 'account_purged' });
         break;
       }
 
@@ -1236,7 +1419,7 @@ export default {
       });
     }
 
-    const pageMap = { '/terms': '/terms.html', '/privacy': '/privacy.html', '/support': '/support.html' };
+    const pageMap = { '/terms': '/terms.html', '/privacy': '/privacy.html', '/support': '/support.html', '/admin': '/admin.html' };
     const assetPath = pageMap[url.pathname];
     if (assetPath) {
       return env.ASSETS.fetch(new Request(new URL(assetPath, url), request));
