@@ -1427,6 +1427,26 @@
     setPeer('friend_wait');
     updateHeadForState();
   }
+  function goDmView(join) {
+    state = 'dm';
+    dmFriendId = join.friendId || null;
+    dmOnline = false;
+    dmLastSeen = 0;
+    dmAsked = false;
+    activeHistoryKey = null;
+    clearChat();
+    setOverlay('chatting');
+    const friend = getFriends().find((f) => f.friendId === join.friendId) || {};
+    setPeer('dm', {
+      name: join.name || friend.name || t('dmFriend'),
+      gender: friend.gender === 'girl' ? 'girl' : 'boy',
+      country: friend.country || 'XX',
+      age: friend.age || 0,
+      username: friend.username || '',
+      deviceId: friend.peerId || '',
+    });
+    updateHeadForState();
+  }
   function goChatting(partner, resumed) {
     state = 'chatting';
     friendRequestPending = false;
@@ -1954,7 +1974,7 @@
     pendingJoin = join;
     try {
       await ensureSocket();
-      if (join.mode === 'friend') goDmLoading(join.name);
+      if (join.mode === 'friend') goDmView(join);
       else goWaiting();
       sendJoin(join);
     } catch {
@@ -2911,13 +2931,15 @@
         dmAsked = false;
         state = 'dm';
         clearUnread(dmFriendId);
-        clearChat();
         const peer = msg.peer || {};
         const partner = {
           name: peer.name || (pendingJoin && pendingJoin.name) || t('dmFriend'),
           gender: peer.gender === 'girl' ? 'girl' : 'boy',
           country: peer.country || 'XX',
           age: peer.age || 0,
+          username: peer.username || '',
+          gov: peer.gov || '',
+          bio: peer.bio || '',
           deviceId: peer.deviceId || '',
         };
         setOverlay('chatting');
@@ -2926,14 +2948,17 @@
         hideNetBanner();
         const msgs = Array.isArray(msg.messages) ? msg.messages : [];
         const myId = getDeviceId();
-        msgs.forEach((m) => {
-          if (!m || !m.id) return;
-          seenIncoming.add(String(m.id));
-          const side = m.from === myId ? 'mine' : 'theirs';
-          if (m.kind === 'voice') addVoiceBubble(side, m.audio, m.duration, m.id, m.replyTo, true);
-          else addBubble(side, typeof m.text === 'string' ? m.text : '', m.id, m.replyTo);
-        });
-        if (!msgs.length) addBubble('system', t('dmEmpty'));
+        if (!outgoing.size) {
+          clearChat();
+          msgs.forEach((m) => {
+            if (!m || !m.id) return;
+            seenIncoming.add(String(m.id));
+            const side = m.from === myId ? 'mine' : 'theirs';
+            if (m.kind === 'voice') addVoiceBubble(side, m.audio, m.duration, m.id, m.replyTo, true);
+            else addBubble(side, typeof m.text === 'string' ? m.text : '', m.id, m.replyTo);
+          });
+          if (!msgs.length) addBubble('system', t('dmEmpty'));
+        }
         const last = msgs[msgs.length - 1];
         if (last) setDmLast(dmFriendId, last.kind === 'voice' ? t('voiceMsg') : (last.text || ''), last.from === myId);
         break;
